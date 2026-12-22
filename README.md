@@ -8,7 +8,7 @@
 
 회원은 웹과 앱에서, 관리자는 웹에서 이용합니다.
 
-> 개발 중입니다. 지금은 웹과 앱에서 서버 연결을 확인하는 화면까지 있습니다.
+> 개발 중입니다. 지금은 웹에서 회원가입까지 할 수 있습니다.
 
 ## 기술 스택
 
@@ -103,6 +103,8 @@ npm run android
 Android 휴대폰을 USB로 연결했다면 `adb reverse tcp:4000 tcp:4000`을 먼저 실행해야 서버에 접속됩니다.
 
 ### 검사
+
+서버 테스트는 MySQL을 켜고 실행합니다. 개발용과 다른 `booknest_test` DB를 매번 새로 만들어 쓰므로 `booknest` DB는 바뀌지 않습니다.
 
 ```bash
 cd backend && npm run typecheck && npm test
