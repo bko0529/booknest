@@ -6,13 +6,16 @@
 - **직매입 중고**: 북네스트가 회원의 책을 사서 검수한 뒤 판매
 - **회원 간 거래**: 회원끼리 거래하고, 구매확정 후 판매자에게 정산
 
-> 현재 설계를 마치고 개발을 준비하는 단계입니다.
+회원은 웹과 앱에서, 관리자는 웹에서 이용합니다.
+
+> 개발 중입니다. 지금은 웹과 앱에서 서버 연결을 확인하는 화면까지 있습니다.
 
 ## 기술 스택
 
 | 구분 | 기술 |
 |---|---|
-| 화면 | Next.js 16, TypeScript, Tailwind CSS |
+| 웹 | Next.js 16, TypeScript, Tailwind CSS |
+| 앱 | React Native 0.89, TypeScript |
 | 서버 | Node.js 26, Express 5, TypeScript |
 | DB | MySQL 8.4 |
 | 테스트 | Vitest, Supertest |
@@ -21,8 +24,9 @@
 
 | 폴더 | 내용 |
 |---|---|
-| `frontend/` | 화면 (개발 예정) |
-| `backend/` | API 서버 (개발 예정) |
+| `web/` | 웹 (회원, 관리자) |
+| `mobile/` | iOS, Android 앱 (회원) |
+| `backend/` | API 서버 |
 | `db/` | 테이블 생성 SQL |
 | `docs/` | 요구사항 정의서, 기술 정의서, ERD |
 
@@ -34,13 +38,75 @@
 
 ![전체 ERD](docs/erd/ERD_1_전체_관계.png)
 
-## DB 만들기
+## 실행 방법
+
+Node.js 26과 MySQL 8.4가 필요합니다.
+
+### 1. DB 만들기 (처음 한 번)
 
 ```bash
 mysql -u root -p < db/booknest_schema.sql
 ```
 
 다시 실행하면 `booknest` DB의 기존 데이터가 모두 지워집니다.
+
+### 2. 서버
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+`npm run dev` 전에 `.env`의 `DB_PASSWORD`에 MySQL 비밀번호를 적습니다.
+http://localhost:4000/api/health 에서 확인합니다.
+
+### 3. 웹 (새 터미널)
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+http://localhost:3000 에서 확인합니다.
+
+### 4. 앱 (새 터미널)
+
+맥에서 처음 한 번 준비합니다. [React Native 공식 설치 안내](https://reactnative.dev/docs/set-up-your-environment)도 참고합니다.
+
+- 공통: `brew install watchman`
+- iOS: App Store에서 Xcode를 설치하고 한 번 실행한 뒤 iOS 시뮬레이터를 받습니다.
+- Android: JDK 17과 Android Studio를 설치하고 에뮬레이터를 만듭니다.
+
+```bash
+cd mobile
+npm install
+```
+
+iOS는 아래 명령으로 실행합니다. `bundle`로 시작하는 두 줄은 처음 한 번, 그리고 앱 라이브러리를 추가했을 때만 실행합니다.
+
+```bash
+bundle install
+bundle exec pod install --project-directory=ios
+npm run ios
+```
+
+Android는 에뮬레이터를 켜고 실행합니다.
+
+```bash
+npm run android
+```
+
+Android 휴대폰을 USB로 연결했다면 `adb reverse tcp:4000 tcp:4000`을 먼저 실행해야 서버에 접속됩니다.
+
+### 검사
+
+```bash
+cd backend && npm run typecheck && npm test
+cd ../mobile && npm run typecheck && npm run lint && npm test
+```
 
 ## 개발 단계
 
