@@ -1,0 +1,9 @@
+# 줄바꿈을 LF로 통일한다. 윈도우 전용 파일만 CRLF를 쓴다.
+* text=auto eol=lf
+*.bat text eol=crlf
+
+*.docx binary
+*.png binary
+*.jpg binary
+*.jar binary
+*.keystore binary

@@ -106,8 +106,33 @@ Android 휴대폰을 USB로 연결했다면 `adb reverse tcp:4000 tcp:4000`을 �
 
 ```bash
 cd backend && npm run typecheck && npm test
+cd ../web && npm run typecheck && npm run lint && npm run build
 cd ../mobile && npm run typecheck && npm run lint && npm test
 ```
+
+## 깃 사용 방법
+
+`main`에는 바로 푸시하지 않고, 할 일마다 브랜치를 만들어 Pull Request로 합칩니다.
+
+```bash
+git switch main
+git pull
+git switch -c feature/signup
+# 코드 작성
+git add .
+git commit -m "feat: 회원가입 API 추가 (FR-UM-01)"
+git push -u origin feature/signup
+```
+
+| 시작 글자 | 쓰는 때 | 브랜치 예 |
+|---|---|---|
+| `feat` | 새 기능 | `feature/signup` |
+| `fix` | 오류 수정 | `fix/login-error` |
+| `docs` | 문서 | `docs/erd` |
+| `test` | 테스트 | `test/refund` |
+| `chore` | 설정, 라이브러리 | `chore/ci` |
+
+Pull Request를 만들면 GitHub Actions가 서버와 DB, 웹, 앱을 자동으로 검사합니다. 세 가지가 모두 초록색일 때 합칩니다.
 
 ## 개발 단계
 
@@ -119,5 +144,5 @@ cd ../mobile && npm run typecheck && npm run lint && npm test
 - [ ] S4. 주문 이후: 발송, 취소, 반품, 구매확정이 규칙대로 처리된다.
 - [ ] S5. 회원 간 거래: 회원끼리 중고 책을 사고팔고 정산까지 된다.
 - [ ] S6. 매입과 운영: 북네스트가 중고 책을 사들여 팔고, 관리자 기능이 모두 된다.
-- [ ] S7. 북네스트만의 기능: 가격 제안, 독서 기록, AI 도우미를 웹에서 쓸 수 있다.
+- [ ] S7. 북네스트만의 기능: 가격 제안, 독서 기록, AI 도우미, 제일 싼 조합 찾기를 웹에서 쓸 수 있다.
 - [ ] S8. 앱과 배포: 휴대폰 앱에서 구매하고, 인터넷 주소로 접속할 수 있다.
