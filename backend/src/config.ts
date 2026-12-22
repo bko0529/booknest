@@ -9,6 +9,7 @@ const schema = z.object({
   DB_USER: z.string().min(1),
   DB_PASSWORD: z.string().default(""),
   DB_NAME: z.string().default("booknest"),
+  UPLOAD_DIR: z.string().default("uploads"), // 회원이 올린 사진을 두는 폴더
 });
 
 export const config = schema.parse(process.env);

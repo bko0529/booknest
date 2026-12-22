@@ -7,6 +7,7 @@ import { Lines } from "@/components/lines";
 import { getOrder } from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import { formatPhone } from "@/lib/format-phone";
+import { returnStatuses } from "@/lib/labels";
 import { OrderedItemRow } from "../ordered-item";
 
 export const metadata: Metadata = { title: "주문 상세 | 북네스트" };
@@ -61,6 +62,21 @@ async function Order({ params }: { params: Props["params"] }) {
                       <p className="break-keep text-neutral-600">
                         환불 {won(item.refundAmount)}, 돌려받은 적립금 {won(item.refundPoint ?? 0)}
                       </p>
+                    )}
+                    {item.returnStatus && (
+                      <p className="break-words text-neutral-600">
+                        반품 처리 상태: {returnStatuses[item.returnStatus]}
+                        {item.rejectReason && ` (사유: ${item.rejectReason})`}
+                      </p>
+                    )}
+                    {item.canReturn && (
+                      <Link
+                        href={`/my-page/orders/${order.id}/return/${item.id}`}
+                        aria-label={`${item.title} 반품 요청`}
+                        className="mt-1 inline-block underline"
+                      >
+                        반품 요청
+                      </Link>
                     )}
                     {(item.status === "READY" || item.status === "PREPARING") && (
                       <Link

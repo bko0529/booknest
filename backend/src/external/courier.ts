@@ -20,3 +20,8 @@ export const trackDelivery = defineExternal(
     return "SHIPPING";
   },
 );
+
+export type PickupRequest = { requestId: string; name: string; phone: string; zipcode: string; address: string };
+
+// 회원의 집에서 상품을 가져오도록 접수한다. requestId가 같으면 여러 번 요청해도 한 번만 접수한다.
+export const requestPickup = defineExternal("상품 회수 접수", async (_signal, _request: PickupRequest): Promise<void> => {});
