@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
@@ -15,7 +16,8 @@ type Errors = Partial<Record<FieldName | "form", string>>;
 // 이 오류를 받으면 본인인증을 해야 로그인할 수 있다.
 const purposes: Record<string, string> = { LOGIN_LOCKED: "UNLOCK_LOGIN", ACCOUNT_DORMANT: "REACTIVATE" };
 
-export function LoginForm() {
+// next는 로그인한 뒤 돌아갈 주소이다.
+export function LoginForm({ next }: { next: string }) {
   const ready = useReady();
   const router = useRouter();
   const [values, setValues] = useState(emptyValues);
@@ -59,7 +61,7 @@ export function LoginForm() {
     const error = await requestLogin();
     setPending(false);
     if (!error) {
-      router.replace("/");
+      router.replace(next as Route);
       router.refresh();
       return;
     }

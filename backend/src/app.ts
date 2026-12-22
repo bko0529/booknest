@@ -7,6 +7,7 @@ import { authRouter } from "./modules/users/auth.routes.ts";
 import { identityRouter } from "./modules/users/identity.routes.ts";
 import { termsRouter } from "./modules/users/terms.routes.ts";
 import { usersRouter } from "./modules/users/users.routes.ts";
+import { wishlistsRouter } from "./modules/wishlists/wishlists.routes.ts";
 
 export const app = express();
 
@@ -20,6 +21,7 @@ app.use("/api/users", usersRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/books", booksRouter);
+app.use("/api/wishlists", wishlistsRouter);
 
 // /api/admin으로 시작하는 주소는 모두 관리자만 쓸 수 있다.
 app.use("/api/admin", requireLogin, requireAdmin, adminBooksRouter);

@@ -12,6 +12,12 @@ export default function MyPage() {
       <Suspense fallback={<p className="text-neutral-600">불러오는 중...</p>}>
         <AccountInfo />
       </Suspense>
+      <section className="mt-10">
+        <h2 className="mb-3 font-bold">내 활동</h2>
+        <Link href="/my-page/wishlist" className="font-medium text-green-700 underline">
+          관심 도서
+        </Link>
+      </section>
     </main>
   );
 }

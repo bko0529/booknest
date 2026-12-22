@@ -25,14 +25,19 @@ export type Me = {
 };
 
 // 브라우저가 보낸 로그인 쿠키를 Express에 그대로 전달한다. 로그인하지 않았으면 null.
-async function fetchMe(): Promise<Me | null> {
+async function fetchWithSession(path: string): Promise<Response | null> {
   const session = (await cookies()).get("session")?.value;
   if (!session) return null;
-  const res = await fetch(`${backendUrl}/api/users/me`, {
+  const res = await fetch(`${backendUrl}${path}`, {
     cache: "no-store",
     headers: { Cookie: `session=${session}` },
   });
-  if (res.status === 401) return null;
+  return res.status === 401 ? null : res;
+}
+
+async function fetchMe(): Promise<Me | null> {
+  const res = await fetchWithSession("/api/users/me");
+  if (!res) return null;
   if (!res.ok) throw new Error(`내 정보 조회 실패: ${res.status}`);
   return res.json();
 }
@@ -86,11 +91,7 @@ export type AdminBookList = { books: (AdminBook & { lowStock: boolean })[]; tota
 
 // 로그인 쿠키를 붙여 관리자 API를 부른다. requireAdmin()으로 확인한 뒤에 쓴다.
 async function fetchAdmin(path: string): Promise<Response> {
-  const session = (await cookies()).get("session")?.value ?? "";
-  const res = await fetch(`${backendUrl}/api/admin${path}`, {
-    cache: "no-store",
-    headers: { Cookie: `session=${session}` },
-  });
+  const res = (await fetchWithSession(`/api/admin${path}`)) ?? redirect("/login");
   if (!res.ok && res.status !== 404) throw new Error(`관리자 API 조회 실패: ${path} ${res.status}`);
   return res;
 }
@@ -189,3 +190,17 @@ export const getBook = cache(async (id: string): Promise<BookDetail | null> => {
   if (!res.ok) throw new Error(`도서 조회 실패: ${res.status}`);
   return res.json();
 });
+
+// 관심 도서인지 알려준다. 로그인하지 않았으면 null
+export async function getWished(bookId: number): Promise<boolean | null> {
+  const res = await fetchWithSession(`/api/wishlists/${bookId}`);
+  if (!res) return null;
+  if (!res.ok) throw new Error(`관심 도서 확인 실패: ${res.status}`);
+  return (await res.json()).wished;
+}
+
+export async function getWishlist(): Promise<BookCard[]> {
+  const res = (await fetchWithSession("/api/wishlists")) ?? redirect("/login");
+  if (!res.ok) throw new Error(`관심 도서 조회 실패: ${res.status}`);
+  return (await res.json()).books;
+}
