@@ -14,9 +14,9 @@ export async function postJson<T>(path: string, body: unknown): Promise<ApiResul
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    const data = await res.json();
+    const data = res.status === 204 ? null : await res.json();
     if (res.ok) return { ok: true, data };
-    return { ok: false, error: data.code && data.message ? data : unknownError };
+    return { ok: false, error: data?.code && data?.message ? data : unknownError };
   } catch {
     return { ok: false, error: unknownError };
   }

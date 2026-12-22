@@ -1,0 +1,91 @@
+import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import type { PoolConnection } from "mysql2/promise";
+import { pool } from "../../db.ts";
+
+export type Client = "WEB" | "APP";
+export type LoginUser = { id: number; nickname: string; role: "USER" | "ADMIN" };
+export type Account = LoginUser & {
+  passwordHash: string;
+  name: string;
+  birthDate: string | null;
+  phone: string | null;
+  status: "ACTIVE" | "DORMANT";
+};
+
+export async function findAccountByEmail(email: string): Promise<Account | null> {
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT id, nickname, role, password_hash AS passwordHash, name,
+            DATE_FORMAT(birth_date, '%Y-%m-%d') AS birthDate, phone, status
+       FROM users WHERE email = ? AND status <> 'WITHDRAWN'`,
+    [email],
+  );
+  return (rows[0] as Account | undefined) ?? null;
+}
+
+// 비밀번호를 비교하기 전에 횟수를 먼저 1 늘린다. 동시에 여러 번 시도해도 limit번만 통과한다.
+export async function reserveLoginAttempt(userId: number, limit: number): Promise<boolean> {
+  const [result] = await pool.execute<ResultSetHeader>(
+    "UPDATE users SET login_fail_count = login_fail_count + 1 WHERE id = ? AND login_fail_count < ?",
+    [userId, limit],
+  );
+  return result.affectedRows === 1;
+}
+
+export async function getLoginFailCount(userId: number): Promise<number> {
+  const [rows] = await pool.execute<RowDataPacket[]>("SELECT login_fail_count AS count FROM users WHERE id = ?", [
+    userId,
+  ]);
+  return rows[0]?.count ?? 0;
+}
+
+export async function resetLoginFailCount(conn: Pick<PoolConnection, "execute">, userId: number): Promise<void> {
+  await conn.execute("UPDATE users SET login_fail_count = 0 WHERE id = ?", [userId]);
+}
+
+export async function reactivateUser(conn: PoolConnection, userId: number): Promise<void> {
+  await conn.execute("UPDATE users SET status = 'ACTIVE' WHERE id = ? AND status = 'DORMANT'", [userId]);
+}
+
+export async function updateLastActive(conn: PoolConnection, userId: number): Promise<void> {
+  await conn.execute("UPDATE users SET last_active_at = NOW() WHERE id = ?", [userId]);
+}
+
+export async function insertSession(
+  conn: PoolConnection,
+  userId: number,
+  tokenHash: string,
+  client: Client,
+  minutes: number,
+): Promise<void> {
+  await conn.execute(
+    `INSERT INTO sessions (user_id, token_hash, client, expires_at)
+     VALUES (?, ?, ?, NOW() + INTERVAL ? MINUTE)`,
+    [userId, tokenHash, client, minutes],
+  );
+}
+
+export async function findSessionUser(tokenHash: string, client: Client): Promise<LoginUser | null> {
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT u.id, u.nickname, u.role
+       FROM sessions s JOIN users u ON u.id = s.user_id
+      WHERE s.token_hash = ? AND s.client = ? AND s.expires_at > NOW() AND u.status = 'ACTIVE'`,
+    [tokenHash, client],
+  );
+  return (rows[0] as LoginUser | undefined) ?? null;
+}
+
+export async function extendSession(tokenHash: string, minutes: number): Promise<void> {
+  await pool.execute(
+    "UPDATE sessions SET expires_at = NOW() + INTERVAL ? MINUTE WHERE token_hash = ? AND expires_at > NOW()",
+    [minutes, tokenHash],
+  );
+}
+
+export async function deleteSession(tokenHash: string): Promise<void> {
+  await pool.execute("DELETE FROM sessions WHERE token_hash = ?", [tokenHash]);
+}
+
+export async function deleteExpiredSessions(): Promise<number> {
+  const [result] = await pool.execute<ResultSetHeader>("DELETE FROM sessions WHERE expires_at <= NOW()");
+  return result.affectedRows;
+}

@@ -1,3 +1,6 @@
+import { cookies } from "next/headers";
+
+
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
 
 export type Health = { status: "ok"; tables: number };
@@ -18,6 +21,23 @@ export async function getTerms(): Promise<Term[] | null> {
   try {
     const res = await fetch(`${backendUrl}/api/terms`, { cache: "no-store" });
     return res.ok ? (await res.json()).terms : null;
+  } catch {
+    return null;
+  }
+}
+
+export type Me = { id: number; nickname: string; role: "USER" | "ADMIN" };
+
+// 브라우저가 보낸 로그인 쿠키를 Express에 그대로 전달한다. 로그인하지 않았으면 null.
+export async function getMe(): Promise<Me | null> {
+  const session = (await cookies()).get("session")?.value;
+  if (!session) return null;
+  try {
+    const res = await fetch(`${backendUrl}/api/users/me`, {
+      cache: "no-store",
+      headers: { Cookie: `session=${session}` },
+    });
+    return res.ok ? await res.json() : null;
   } catch {
     return null;
   }

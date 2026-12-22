@@ -3,13 +3,13 @@ import { withTransaction } from "../../db.ts";
 import type { Person } from "../../external/identity.ts";
 import { AppError } from "../../middlewares/error.ts";
 import { ageOn, todayInKorea } from "./age.ts";
-import { consumeVerification, getVerifiedPerson } from "./identity.service.ts";
+import { checkVerifiedPerson, consumeVerification } from "./identity.service.ts";
 import { terms } from "./terms.data.ts";
 import { duplicatedUserColumn, insertAgreement, insertSignupPoint, insertUser } from "./users.repository.ts";
 
 const SIGNUP_POINT = 1000;
 const MIN_AGE = 14;
-const BCRYPT_ROUNDS = 12;
+export const BCRYPT_ROUNDS = 12;
 
 export type SignupInput = Person & {
   email: string;
@@ -25,15 +25,8 @@ export async function signUp(input: SignupInput) {
     if (!agreed) throw new AppError(400, "AGREEMENT_REQUIRED", `${term.title} 동의가 필요합니다.`);
   }
 
-  const verified = await getVerifiedPerson(input.verificationToken, "SIGNUP");
-  if (
-    verified.name !== input.name ||
-    verified.birthDate !== input.birthDate ||
-    verified.phone !== input.phone
-  ) {
-    throw new AppError(400, "IDENTITY_MISMATCH", "입력한 정보가 본인인증 결과와 다릅니다.");
-  }
-  if (ageOn(verified.birthDate, todayInKorea()) < MIN_AGE) {
+  await checkVerifiedPerson(input.verificationToken, "SIGNUP", input);
+  if (ageOn(input.birthDate, todayInKorea()) < MIN_AGE) {
     throw new AppError(400, "UNDER_AGE", "만 14세 미만은 가입할 수 없습니다.");
   }
 
@@ -50,6 +43,7 @@ export async function signUp(input: SignupInput) {
         nickname: input.nickname,
         phone: input.phone,
         birthDate: input.birthDate,
+        role: "USER",
         pointBalance: SIGNUP_POINT,
       });
       for (const term of terms) await insertAgreement(conn, id, term.type, term.version);
@@ -57,12 +51,28 @@ export async function signUp(input: SignupInput) {
       return { id, email: input.email, nickname: input.nickname, pointBalance: SIGNUP_POINT };
     });
   } catch (error) {
-    // 동시에 가입해도 DB의 UNIQUE 제약이 하나만 통과시킨다.
-    const column = duplicatedUserColumn(error);
-    if (column === "nickname") {
-      throw new AppError(409, "NICKNAME_TAKEN", "이미 사용 중인 닉네임입니다. 다른 닉네임을 입력해 주세요.");
-    }
-    if (column) throw new AppError(409, "ALREADY_REGISTERED", "이미 가입된 회원입니다.");
-    throw error;
+    throw duplicateError(error) ?? error;
   }
+}
+
+// 관리자 계정은 회원가입 API가 아니라 서버의 명령으로만 만든다 (FR-UM-02).
+export async function createAdmin(input: Person & { email: string; password: string; nickname: string }) {
+  const { password, ...account } = input;
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  try {
+    return await withTransaction((conn) =>
+      insertUser(conn, { ...account, passwordHash, role: "ADMIN", pointBalance: 0 }),
+    );
+  } catch (error) {
+    throw duplicateError(error) ?? error;
+  }
+}
+
+// 동시에 가입해도 DB의 UNIQUE 제약이 하나만 통과시킨다. 그때 난 오류를 안내 문구로 바꾼다.
+function duplicateError(error: unknown): AppError | null {
+  const column = duplicatedUserColumn(error);
+  if (!column) return null;
+  return column === "nickname"
+    ? new AppError(409, "NICKNAME_TAKEN", "이미 사용 중인 닉네임입니다. 다른 닉네임을 입력해 주세요.")
+    : new AppError(409, "ALREADY_REGISTERED", "이미 가입된 회원입니다.");
 }

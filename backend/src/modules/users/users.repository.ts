@@ -8,14 +8,24 @@ export type NewUser = {
   nickname: string;
   phone: string;
   birthDate: string;
+  role: "USER" | "ADMIN";
   pointBalance: number;
 };
 
 export async function insertUser(conn: PoolConnection, user: NewUser): Promise<number> {
   const [result] = await conn.execute<ResultSetHeader>(
-    `INSERT INTO users (email, password_hash, name, nickname, phone, birth_date, point_balance)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [user.email, user.passwordHash, user.name, user.nickname, user.phone, user.birthDate, user.pointBalance],
+    `INSERT INTO users (email, password_hash, name, nickname, phone, birth_date, role, point_balance)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      user.email,
+      user.passwordHash,
+      user.name,
+      user.nickname,
+      user.phone,
+      user.birthDate,
+      user.role,
+      user.pointBalance,
+    ],
   );
   return result.insertId;
 }
