@@ -7,6 +7,7 @@ import { pool, withTransaction } from "../src/db.ts";
 import { updateLastActive } from "../src/modules/users/auth.repository.ts";
 import { maskEmail } from "../src/modules/users/auth.service.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
+import { clearDb } from "./clear-db.ts";
 
 const person = { name: "김독서", birthDate: "2000-01-02", phone: "01012345678" };
 const other = { name: "이독서", birthDate: "2001-03-04", phone: "01087654321" };
@@ -33,9 +34,7 @@ async function loginCookie(account = email): Promise<string> {
 }
 
 beforeEach(async () => {
-  for (const table of ["sessions", "point_histories", "user_agreements", "identity_verifications", "users"]) {
-    await pool.query(`DELETE FROM ${table}`);
-  }
+  await clearDb();
   userId = await withTransaction((conn) =>
     insertUser(conn, { email, passwordHash, nickname: "책벌레", ...person, role: "USER", pointBalance: 0 }),
   );

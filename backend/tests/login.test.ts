@@ -7,6 +7,7 @@ import { pool, withTransaction } from "../src/db.ts";
 import { deleteExpiredSessions } from "../src/modules/users/auth.repository.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { createAdmin } from "../src/modules/users/users.service.ts";
+import { clearDb } from "./clear-db.ts";
 
 const person = { name: "김독서", birthDate: "2000-01-02", phone: "01012345678" };
 const email = "reader@example.com";
@@ -39,9 +40,7 @@ async function verify(purpose: string, who = person): Promise<string> {
 }
 
 beforeEach(async () => {
-  for (const table of ["sessions", "point_histories", "user_agreements", "identity_verifications", "users"]) {
-    await pool.query(`DELETE FROM ${table}`);
-  }
+  await clearDb();
   userId = await withTransaction((conn) =>
     insertUser(conn, { email, passwordHash, nickname: "책벌레", ...person, role: "USER", pointBalance: 0 }),
   );

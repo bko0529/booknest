@@ -1,6 +1,9 @@
 import Link from "next/link";
 
-const menu = [{ href: "/admin/books/new", label: "도서 등록" }];
+const menu = [
+  { href: "/admin/books", label: "도서 목록" },
+  { href: "/admin/books/new", label: "도서 등록" },
+];
 
 // 권한은 화면마다 requireAdmin()으로 확인한다.
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
