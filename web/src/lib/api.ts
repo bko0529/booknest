@@ -17,13 +17,11 @@ export async function getHealth(): Promise<Health | null> {
 
 export type Term = { type: string; version: string; title: string; content: string };
 
-export async function getTerms(): Promise<Term[] | null> {
-  try {
-    const res = await fetch(`${backendUrl}/api/terms`, { cache: "no-store" });
-    return res.ok ? (await res.json()).terms : null;
-  } catch {
-    return null;
-  }
+// 서버에 연결하지 못하면 오류를 던진다. 화면에는 app/error.tsx의 공통 안내가 나온다.
+export async function getTerms(): Promise<Term[]> {
+  const res = await fetch(`${backendUrl}/api/terms`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`약관 조회 실패: ${res.status}`);
+  return (await res.json()).terms;
 }
 
 export type Me = {
@@ -38,21 +36,31 @@ export type Me = {
 };
 
 // 브라우저가 보낸 로그인 쿠키를 Express에 그대로 전달한다. 로그인하지 않았으면 null.
-export async function getMe(): Promise<Me | null> {
+async function fetchMe(): Promise<Me | null> {
   const session = (await cookies()).get("session")?.value;
   if (!session) return null;
+  const res = await fetch(`${backendUrl}/api/users/me`, {
+    cache: "no-store",
+    headers: { Cookie: `session=${session}` },
+  });
+  if (res.status === 401) return null;
+  if (!res.ok) throw new Error(`내 정보 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+// 상단 메뉴에서 쓴다. 서버에 문제가 있어도 화면 전체가 멈추지 않게 null로 답한다.
+export async function getMe(): Promise<Me | null> {
+  // cookies()는 요청이 올 때까지 기다리게 하므로 try 밖에서 먼저 부른다.
+  await cookies();
   try {
-    const res = await fetch(`${backendUrl}/api/users/me`, {
-      cache: "no-store",
-      headers: { Cookie: `session=${session}` },
-    });
-    return res.ok ? await res.json() : null;
+    return await fetchMe();
   } catch {
     return null;
   }
 }
 
-// 로그인해야 볼 수 있는 화면에서 쓴다. 로그인하지 않았으면 로그인 화면으로 보낸다.
+// 로그인해야 볼 수 있는 화면에서 쓴다. 로그인하지 않았으면 로그인 화면으로 보내고,
+// 서버에 문제가 있으면 오류를 던져 공통 안내를 보여준다.
 export async function requireMe(): Promise<Me> {
-  return (await getMe()) ?? redirect("/login");
+  return (await fetchMe()) ?? redirect("/login");
 }

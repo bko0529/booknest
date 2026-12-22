@@ -8,12 +8,7 @@ export const metadata: Metadata = { title: "회원가입 | 북네스트" };
 
 async function SignupSection() {
   await connection();
-  const terms = await getTerms();
-  return terms ? (
-    <SignupForm terms={terms} />
-  ) : (
-    <p className="text-red-700">약관을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
-  );
+  return <SignupForm terms={await getTerms()} />;
 }
 
 export default function SignupPage() {
