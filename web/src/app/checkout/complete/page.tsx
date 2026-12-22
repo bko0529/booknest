@@ -23,7 +23,7 @@ async function Complete({ searchParams }: { searchParams: Props["searchParams"] 
   const { order: id } = await searchParams;
   if (typeof id !== "string") notFound();
   const order = await getOrder(id, `/checkout/complete?order=${id}`);
-  if (order?.status !== "PAID") notFound();
+  if (!order) notFound();
   const lines = [
     ["주문번호", order.orderNo],
     ["결제 금액", won(order.payAmount)],
@@ -40,9 +40,14 @@ async function Complete({ searchParams }: { searchParams: Props["searchParams"] 
           </div>
         ))}
       </dl>
-      <Link href="/" className="mt-6 inline-block text-green-700 underline">
-        다른 책 둘러보기
-      </Link>
+      <p className="mt-6 flex gap-4 text-green-700">
+        <Link href={`/my-page/orders/${order.id}`} className="underline">
+          주문 상세 보기
+        </Link>
+        <Link href="/" className="underline">
+          다른 책 둘러보기
+        </Link>
+      </p>
     </>
   );
 }

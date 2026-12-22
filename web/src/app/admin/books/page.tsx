@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Pagination } from "@/components/pagination";
 import { getAdminBooks, requireAdmin, type StockLevel } from "@/lib/api";
 import { BookTable } from "./book-table";
 
@@ -37,7 +38,6 @@ async function Books({ searchParams }: { searchParams: SearchParams }) {
     stock,
     Number.isInteger(requested) && requested > 0 ? requested : 1,
   );
-  const lastPage = Math.max(1, Math.ceil(total / pageSize));
   const href = (level: StockLevel | undefined, value: number) => ({
     pathname: "/admin/books",
     query: { ...(query && { query }), ...(level && { stock: level }), ...(value > 1 && { page: value }) },
@@ -78,24 +78,10 @@ async function Books({ searchParams }: { searchParams: SearchParams }) {
         <BookTable key={`${query}/${stock}/${page}`} books={books} total={total} />
       ) : (
         <p className="py-8 text-neutral-600">
-          {page > lastPage ? "이 페이지에는 도서가 없습니다." : query || stock ? "조건에 맞는 도서가 없습니다." : "등록한 도서가 없습니다."}
+          {total > 0 ? "이 페이지에는 도서가 없습니다." : query || stock ? "조건에 맞는 도서가 없습니다." : "등록한 도서가 없습니다."}
         </p>
       )}
-      <nav aria-label="페이지" className="mt-6 flex items-center justify-center gap-6 text-sm">
-        {page > 1 && (
-          <Link href={href(stock, Math.min(page - 1, lastPage))} className="underline">
-            이전
-          </Link>
-        )}
-        <span>
-          {page} / {lastPage}
-        </span>
-        {page < lastPage && (
-          <Link href={href(stock, page + 1)} className="underline">
-            다음
-          </Link>
-        )}
-      </nav>
+      <Pagination page={page} pageSize={pageSize} total={total} href={(value) => href(stock, value)} />
     </>
   );
 }

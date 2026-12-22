@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import type { orderStatuses } from "./labels";
 import { loginPath } from "./login-path";
 
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
@@ -283,8 +284,38 @@ export type Order = {
   paymentMethod: string | null;
 };
 
-// 내 주문이 아니거나 없으면 null
-export async function getOrder(id: string, path: string): Promise<Order | null> {
+export type OrderedItem = Pick<
+  CartItem,
+  "productId" | "bookId" | "title" | "coverUrl" | "type" | "grade" | "price" | "quantity"
+> & { id: number; status: keyof typeof orderStatuses };
+type OrderSummary = { id: number; orderNo: string; orderedAt: string; payAmount: number };
+export type OrderHistory = {
+  orders: (OrderSummary & { items: OrderedItem[] })[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+export type OrderDetail = OrderSummary & {
+  itemsAmount: number;
+  shippingFee: number;
+  pointUsed: number;
+  paymentMethod: string;
+  recipient: string;
+  phone: string;
+  zipcode: string;
+  address: string;
+  deliveryMessage: string | null;
+  groups: { sellerId: number | null; sellerNickname: string | null; shippingFee: number; items: OrderedItem[] }[];
+};
+
+export async function getOrders(page: string, path: string): Promise<OrderHistory> {
+  const res = (await fetchWithSession(`/api/orders?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`주문 내역 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+// 결제한 내 주문이 아니면 null
+export async function getOrder(id: string, path: string): Promise<OrderDetail | null> {
   const res = (await fetchWithSession(`/api/orders/${encodeURIComponent(id)}`)) ?? redirect(loginPath(path));
   if (res.status === 400 || res.status === 404) return null;
   if (!res.ok) throw new Error(`주문 조회 실패: ${res.status}`);

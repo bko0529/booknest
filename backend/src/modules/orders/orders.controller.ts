@@ -2,8 +2,9 @@ import type { RequestHandler } from "express";
 import { z } from "zod";
 import { validate } from "../../validate.ts";
 import { recipient, recipientPhone } from "../addresses/addresses.schema.ts";
+import { getOrderDetail, getOrderHistory } from "./order-history.service.ts";
 import { orderLines } from "./orders.schema.ts";
-import { cancelOrderPayment, createOrder, getOrder, payOrder } from "./orders.service.ts";
+import { cancelOrderPayment, createOrder, payOrder } from "./orders.service.ts";
 
 const addressError = "배송지를 선택해 주세요.";
 const keyError = "결제 정보를 확인해 주세요.";
@@ -24,14 +25,19 @@ const orderSchema = z.object(
   },
   "주문 정보를 입력해 주세요.",
 );
+const pageSchema = z.object({ page: z.coerce.number().int().min(1).max(100_000).catch(1) });
 const paySchema = z.object({ paymentKey: z.string(keyError).regex(/^[\w-]{1,200}$/, keyError) }, keyError);
 
 export const postOrder: RequestHandler = async (req, res) => {
   res.status(201).json(await createOrder(res.locals.user.id, validate(orderSchema, req.body)));
 };
 
+export const getOrders: RequestHandler = async (req, res) => {
+  res.json(await getOrderHistory(res.locals.user.id, validate(pageSchema, req.query).page));
+};
+
 export const getOrderById: RequestHandler = async (req, res) => {
-  res.json(await getOrder(res.locals.user.id, validate(orderId, req.params.id)));
+  res.json(await getOrderDetail(res.locals.user.id, validate(orderId, req.params.id)));
 };
 
 export const postPay: RequestHandler = async (req, res) => {

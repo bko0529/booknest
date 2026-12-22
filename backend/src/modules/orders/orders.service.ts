@@ -108,7 +108,7 @@ export async function createOrder(userId: number, input: OrderInput): Promise<Or
   return getOrder(userId, id);
 }
 
-export async function getOrder(userId: number, id: number): Promise<Order> {
+async function getOrder(userId: number, id: number): Promise<Order> {
   const order = await findOrder(userId, id);
   if (!order) throw new AppError(404, "ORDER_NOT_FOUND", "주문을 찾을 수 없습니다.");
   return order;
