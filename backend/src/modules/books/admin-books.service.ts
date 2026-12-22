@@ -1,6 +1,7 @@
 import { withTransaction } from "../../db.ts";
 import { AppError } from "../../middlewares/error.ts";
 import {
+  addStock,
   type AdminBookDetails,
   type BookChanges,
   findNewBook,
@@ -9,17 +10,33 @@ import {
   lockNewProducts,
   markDeleted,
   resumeSelling,
+  type StockFilter,
   stopSelling,
   updateNewBook,
 } from "./admin-books.repository.ts";
+import { MAX_STOCK } from "./books.schema.ts";
 import { checkNewBookPrice } from "./books.service.ts";
 
 const PAGE_SIZE = 20;
+// 재고가 이만큼 이하이면 재고 부족이다 (FR-MF-06). 품절도 들어간다.
+const LOW_STOCK = 5;
+
+export type StockLevel = "SOLD_OUT" | "LOW";
+const stockFilters: Record<StockLevel, StockFilter> = {
+  SOLD_OUT: { status: "SOLD_OUT" },
+  LOW: { maxStock: LOW_STOCK },
+};
 
 const bookNotFound = () => new AppError(404, "BOOK_NOT_FOUND", "도서를 찾을 수 없습니다.");
 
-export async function listBooks(query: string, page: number) {
-  return { ...(await findNewBooks(query, page, PAGE_SIZE)), page, pageSize: PAGE_SIZE };
+export async function listBooks(query: string, stock: StockLevel | undefined, page: number) {
+  const { books, total } = await findNewBooks(query, stock ? stockFilters[stock] : {}, page, PAGE_SIZE);
+  return {
+    books: books.map((book) => ({ ...book, lowStock: book.stock <= LOW_STOCK })),
+    total,
+    page,
+    pageSize: PAGE_SIZE,
+  };
 }
 
 export async function getBook(bookId: number): Promise<AdminBookDetails> {
@@ -62,4 +79,14 @@ export async function editBook(bookId: number, changes: BookChanges): Promise<vo
   if (!(await updateNewBook(bookId, listPrice, changes))) {
     throw new AppError(409, "BOOK_CHANGED", "그사이 도서가 바뀌었습니다. 새로고침한 뒤 다시 시도해 주세요.");
   }
+}
+
+// 재입고 알림(FR-SC-08)은 알림함과 함께 S3-6에서 붙인다.
+export async function restock(bookId: number, quantity: number) {
+  const added = await addStock(bookId, quantity, MAX_STOCK);
+  const { stock, status } = await getBook(bookId);
+  if (!added) {
+    throw new AppError(409, "STOCK_LIMIT_EXCEEDED", `재고는 ${MAX_STOCK.toLocaleString("ko-KR")}권까지 둘 수 있습니다.`);
+  }
+  return { stock, status };
 }

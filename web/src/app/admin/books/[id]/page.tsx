@@ -2,16 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getAdminBook, requireAdmin } from "@/lib/api";
+import { statusLabels } from "../rules";
 import { EditForm } from "./edit-form";
+import { RestockForm } from "./restock-form";
 
-export const metadata: Metadata = { title: "도서 정보 수정 | 북네스트" };
+export const metadata: Metadata = { title: "도서 관리 | 북네스트" };
 
 type Params = PageProps<"/admin/books/[id]">["params"];
 
 export default function EditBookPage({ params }: PageProps<"/admin/books/[id]">) {
   return (
     <main className="mx-auto max-w-lg px-6 py-12">
-      <h1 className="mb-8 text-2xl font-bold">도서 정보 수정</h1>
+      <h1 className="mb-8 text-2xl font-bold">도서 관리</h1>
       <Suspense fallback={<p className="text-neutral-600">불러오는 중...</p>}>
         <Book params={params} />
       </Suspense>
@@ -40,7 +42,12 @@ async function Book({ params }: { params: Params }) {
         <dd>{book.isbn}</dd>
         <dt className="text-neutral-600">정가</dt>
         <dd>{book.listPrice.toLocaleString("ko-KR")}원</dd>
+        <dt className="text-neutral-600">상태</dt>
+        <dd>{statusLabels[book.status]}</dd>
+        <dt className="text-neutral-600">재고</dt>
+        <dd>{book.stock.toLocaleString("ko-KR")}권</dd>
       </dl>
+      <RestockForm bookId={book.id} />
       <EditForm book={book} />
     </>
   );
