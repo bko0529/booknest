@@ -14,3 +14,19 @@ export const pool = mysql.createPool({
   // 내 컴퓨터 안의 DB는 암호화 없이 연결하고, 외부 DB는 반드시 암호화(TLS)해서 연결한다.
   ...(isLocal ? { allowPublicKeyRetrieval: true } : { ssl: {} }),
 });
+
+// 여러 SQL을 하나로 묶는다. 중간에 오류가 나면 모두 없던 일로 되돌린다.
+export async function withTransaction<T>(work: (conn: mysql.PoolConnection) => Promise<T>): Promise<T> {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await work(conn);
+    await conn.commit();
+    return result;
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}

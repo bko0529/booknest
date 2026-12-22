@@ -11,3 +11,14 @@ export async function getHealth(): Promise<Health | null> {
     return null;
   }
 }
+
+export type Term = { type: string; version: string; title: string; content: string };
+
+export async function getTerms(): Promise<Term[] | null> {
+  try {
+    const res = await fetch(`${backendUrl}/api/terms`, { cache: "no-store" });
+    return res.ok ? (await res.json()).terms : null;
+  } catch {
+    return null;
+  }
+}
