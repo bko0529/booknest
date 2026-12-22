@@ -1,0 +1,70 @@
+"use client";
+
+import type { ChangeEvent } from "react";
+
+const MAX_IMAGES = 3;
+const MAX_BYTES = 4 * 1024 * 1024;
+const TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+type Props = {
+  label: string;
+  images: File[];
+  error?: string;
+  onChange: (images: File[], error?: string) => void;
+};
+
+// 사진을 여러 번 나눠서 고를 수 있다. 서버도 개수, 용량, 형식을 다시 검사한다.
+export function ImageInput({ label, images, error, onChange }: Props) {
+  function add(event: ChangeEvent<HTMLInputElement>) {
+    const picked = [...(event.target.files ?? [])];
+    // 같은 사진을 지웠다가 다시 고를 수 있게 비운다.
+    event.target.value = "";
+    if (picked.some((file) => !TYPES.includes(file.type))) {
+      return onChange(images, "사진은 JPG, PNG, WebP 파일만 올릴 수 있습니다.");
+    }
+    if (picked.some((file) => file.size > MAX_BYTES)) return onChange(images, "사진은 한 장에 4MB까지 올릴 수 있습니다.");
+    if (images.length + picked.length > MAX_IMAGES) {
+      return onChange(images, `사진은 ${MAX_IMAGES}장까지 올릴 수 있습니다.`);
+    }
+    onChange([...images, ...picked]);
+  }
+
+  return (
+    <div>
+      <label htmlFor="images" className="mb-1 block text-sm font-medium">
+        {label}
+      </label>
+      <input
+        id="images"
+        type="file"
+        // 고른 사진은 아래 목록에 보여주므로 브라우저의 "선택된 파일 없음" 글자는 숨긴다.
+        accept={TYPES.join(",")}
+        multiple
+        aria-invalid={Boolean(error)}
+        aria-describedby="images-message"
+        onChange={add}
+        className="w-full text-sm text-transparent file:text-neutral-900 file:rounded-md file:border file:border-solid file:border-neutral-400 file:bg-white file:px-3 file:py-2 file:font-medium"
+      />
+      <p id="images-message" className={`mt-1 text-sm ${error ? "text-red-700" : "text-neutral-600"}`}>
+        {error ?? `JPG, PNG, WebP 파일을 ${MAX_IMAGES}장까지, 한 장에 4MB까지 올릴 수 있습니다.`}
+      </p>
+      {images.length > 0 && (
+        <ul className="mt-2 space-y-1 text-sm">
+          {images.map((image, index) => (
+            <li key={`${index}-${image.name}`} className="flex justify-between gap-4">
+              <span className="min-w-0 break-all">{image.name}</span>
+              <button
+                type="button"
+                aria-label={`${image.name} 빼기`}
+                onClick={() => onChange(images.filter((_, other) => other !== index))}
+                className="shrink-0 underline"
+              >
+                빼기
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

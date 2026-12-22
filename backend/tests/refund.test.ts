@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateCancelRefund } from "../src/modules/orders/refund.ts";
+import { calculateCancelRefund, calculateReturnRefund, type ReturnReason } from "../src/modules/orders/refund.ts";
 
 const item = (price: number, pointUsed = 0, quantity = 1) => ({ price, pointUsed, quantity });
 const booknest = (target: ReturnType<typeof item>, remaining: ReturnType<typeof item>[], shippingFee = 0, refundable = 1e9) =>
@@ -59,5 +59,45 @@ describe("취소 환불 금액 (FR-PO-09)", () => {
     expect(calculateCancelRefund(item(9000), { ...member, remaining: [] })).toMatchObject({
       shippingRefund: 3000, refundAmount: 12000, shippingFee: 0,
     });
+  });
+});
+
+describe("반품 환불 금액 (FR-PO-04, FR-PO-09)", () => {
+  const back = (
+    target: ReturnType<typeof item>,
+    { reason = "CHANGE_OF_MIND" as ReturnReason, allReturned = false, shippingFee = 0, refundable = 1e9 } = {},
+  ) => calculateReturnRefund(target, { reason, allReturned, shippingFee, refundable });
+
+  it("단순 변심이면 무료 배송은 5,000원, 배송비를 낸 주문은 2,500원을 뺀다", () => {
+    expect(back(item(20000, 1000))).toEqual({
+      itemsAmount: 20000, shippingRefund: 0, shippingDeduction: 5000, refundPoint: 1000, refundAmount: 14000,
+      shippingFee: 2500,
+    });
+    expect(back(item(19999), { shippingFee: 2500 })).toMatchObject({
+      shippingDeduction: 2500, refundAmount: 17499, shippingFee: 2500,
+    });
+    // 일부를 취소하면서 배송비를 1,000원만 받은 배송
+    expect(back(item(9000), { shippingFee: 1000 })).toMatchObject({ shippingDeduction: 4000, shippingFee: 2500 });
+  });
+
+  it("뺄 배송비가 결제한 금액보다 크면 적립금에서 빼고, 상품 금액보다 크면 더 청구하지 않는다", () => {
+    expect(back(item(6000, 1000))).toMatchObject({ refundAmount: 0, refundPoint: 1000 });
+    expect(back(item(5999, 1000))).toMatchObject({ refundAmount: 0, refundPoint: 999 });
+    expect(back(item(6001, 1000))).toMatchObject({ refundAmount: 1, refundPoint: 1000 });
+    expect(back(item(5000))).toMatchObject({ shippingDeduction: 5000, refundAmount: 0, shippingFee: 2500 });
+    expect(back(item(3000))).toMatchObject({ shippingDeduction: 3000, refundAmount: 0, refundPoint: 0, shippingFee: 500 });
+    expect(back(item(2000))).toMatchObject({ shippingDeduction: 2000, refundAmount: 0, shippingFee: 0 });
+  });
+
+  it("판매한 쪽의 잘못이면 배송비를 빼지 않고, 한 배송이 모두 환불될 때만 배송비를 돌려준다", () => {
+    for (const reason of ["DEFECT", "WRONG_ITEM", "GRADE_MISMATCH"] as const) {
+      expect(back(item(9000, 500), { reason, shippingFee: 2500 })).toMatchObject({
+        shippingRefund: 0, shippingDeduction: 0, refundPoint: 500, refundAmount: 8500, shippingFee: 2500,
+      });
+      expect(back(item(9000, 500), { reason, shippingFee: 2500, allReturned: true })).toMatchObject({
+        shippingRefund: 2500, refundPoint: 500, refundAmount: 11000, shippingFee: 0,
+      });
+    }
+    expect(back(item(9000), { allReturned: true, shippingFee: 2500 })).toMatchObject({ shippingRefund: 0 });
   });
 });

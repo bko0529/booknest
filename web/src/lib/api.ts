@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { orderStatuses } from "./labels";
+import type { orderStatuses, returnReasons, returnStatuses } from "./labels";
 import { loginPath } from "./login-path";
 
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
@@ -137,6 +137,55 @@ export async function getCarriers(): Promise<string[]> {
   const res = await fetch(`${backendUrl}/api/carriers`, { cache: "no-store" });
   if (!res.ok) throw new Error(`택배사 조회 실패: ${res.status}`);
   return (await res.json()).carriers;
+}
+
+export type ReturnReason = keyof typeof returnReasons;
+export type ReturnStatus = keyof typeof returnStatuses;
+export type Claim = {
+  orderId: number;
+  orderNo: string;
+  orderedAt: string;
+  nickname: string;
+  itemId: number;
+  title: string;
+  type: CartItem["type"];
+  grade: Grade | null;
+  price: number;
+  quantity: number;
+  payAmount: number;
+  paymentMethod: string;
+  refundAmount: number | null;
+  refundPoint: number | null;
+};
+export type ReturnSummary = Claim & { id: number; reason: ReturnReason; status: ReturnStatus; requestedAt: string };
+export type ReturnRequest = ReturnSummary & {
+  detail: string;
+  imageUrls: string[];
+  rejectReason: string | null;
+  recipient: string;
+  phone: string;
+  zipcode: string;
+  address: string;
+  // 아직 환불하지 않은 요청에만 있다.
+  estimate: Refund | null;
+};
+type Page = { total: number; page: number; pageSize: number };
+
+export async function getCanceledItems(page: string): Promise<Page & { items: Claim[] }> {
+  const res = await fetchAdmin(`/canceled-items?${new URLSearchParams({ page })}`);
+  return res.json();
+}
+
+export async function getReturns(page: string): Promise<Page & { requests: ReturnSummary[] }> {
+  const res = await fetchAdmin(`/return-requests?${new URLSearchParams({ page })}`);
+  return res.json();
+}
+
+// 없는 요청이면 null
+export async function getReturn(id: string): Promise<ReturnRequest | null> {
+  if (!/^[1-9]\d{0,14}$/.test(id)) return null;
+  const res = await fetchAdmin(`/return-requests/${id}`);
+  return res.ok ? res.json() : null;
 }
 
 export type BookCard = {
@@ -336,8 +385,14 @@ export type OrderDetail = OrderSummary & {
     shippingFee: number;
     carrier: string | null;
     trackingNo: string | null;
-    // 취소하거나 환불한 상품에만 금액이 있다.
-    items: (OrderedItem & { refundAmount: number | null; refundPoint: number | null })[];
+    // 취소하거나 환불한 상품에만 금액이 있고, 반품을 요청한 적이 있는 상품에만 처리 상태가 있다.
+    items: (OrderedItem & {
+      refundAmount: number | null;
+      refundPoint: number | null;
+      canReturn: boolean;
+      returnStatus: ReturnStatus | null;
+      rejectReason: string | null;
+    })[];
   }[];
 };
 
@@ -355,22 +410,32 @@ export async function getOrder(id: string, path: string): Promise<OrderDetail | 
   return res.json();
 }
 
-export type CancelPreview = {
-  orderId: number;
-  title: string;
-  quantity: number;
+export type Refund = {
   itemsAmount: number;
   shippingRefund: number;
   shippingDeduction: number;
   refundPoint: number;
   refundAmount: number;
 };
+export type CancelPreview = Refund & { orderId: number; title: string; quantity: number };
+export type ReturnPreview = {
+  orderId: number;
+  title: string;
+  type: CartItem["type"];
+  quantity: number;
+  changeOfMind: Refund;
+  sellerFault: Refund;
+};
 
-// 취소할 수 없으면 이유를, 내 주문 상품이 아니면 null을 돌려준다.
-export async function getCancelPreview(itemId: string, path: string): Promise<CancelPreview | { reason: string } | null> {
+export const getCancelPreview = (itemId: string, path: string) =>
+  getRefundPreview<CancelPreview>(itemId, "cancel-preview", path);
+export const getReturnPreview = (itemId: string, path: string) =>
+  getRefundPreview<ReturnPreview>(itemId, "return-preview", path);
+
+// 취소나 반품을 할 수 없으면 이유를, 내 주문 상품이 아니면 null을 돌려준다.
+async function getRefundPreview<T>(itemId: string, name: string, path: string): Promise<T | { reason: string } | null> {
   const res =
-    (await fetchWithSession(`/api/order-items/${encodeURIComponent(itemId)}/cancel-preview`)) ??
-    redirect(loginPath(path));
+    (await fetchWithSession(`/api/order-items/${encodeURIComponent(itemId)}/${name}`)) ?? redirect(loginPath(path));
   if (res.status === 400 || res.status === 404) return null;
   if (res.status === 409) return { reason: (await res.json()).message };
   if (!res.ok) throw new Error(`환불 금액 조회 실패: ${res.status}`);

@@ -29,7 +29,14 @@ export async function getOrderDetail(userId: number, id: number) {
     shippingFee: items[0]!.shippingFee,
     carrier: items[0]!.carrier,
     trackingNo: items[0]!.trackingNo,
-    items: items.map((item) => ({ ...toItem(item), refundAmount: item.refundAmount, refundPoint: item.refundPoint })),
+    items: items.map((item) => ({
+      ...toItem(item),
+      refundAmount: item.refundAmount,
+      refundPoint: item.refundPoint,
+      canReturn: item.canReturn === 1,
+      returnStatus: item.returnStatus,
+      rejectReason: item.rejectReason,
+    })),
   }));
   return { ...order, groups };
 }

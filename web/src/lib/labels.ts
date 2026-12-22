@@ -12,3 +12,10 @@ export const orderStatuses = {
   DISPUTED: "분쟁 중",
   REFUNDED: "환불 완료",
 };
+export const returnReasons = {
+  CHANGE_OF_MIND: "단순 변심",
+  DEFECT: "상품 불량",
+  WRONG_ITEM: "오배송",
+  GRADE_MISMATCH: "등급 불일치",
+};
+export const returnStatuses = { REQUESTED: "요청", APPROVED: "승인", REJECTED: "거절", COMPLETED: "완료" };
