@@ -27,6 +27,8 @@ export async function getOrderDetail(userId: number, id: number) {
     sellerId,
     sellerNickname: items[0]!.sellerNickname,
     shippingFee: items[0]!.shippingFee,
+    carrier: items[0]!.carrier,
+    trackingNo: items[0]!.trackingNo,
     items: items.map(toItem),
   }));
   return { ...order, groups };

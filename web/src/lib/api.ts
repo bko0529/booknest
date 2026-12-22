@@ -114,6 +114,31 @@ export async function getAdminBook(id: number): Promise<AdminBookDetails | null>
   return res.ok ? res.json() : null;
 }
 
+export type WaitingDelivery = {
+  id: number;
+  status: "READY" | "PREPARING";
+  orderNo: string;
+  orderedAt: string;
+  recipient: string;
+  phone: string;
+  zipcode: string;
+  address: string;
+  deliveryMessage: string | null;
+  items: (Pick<CartItem, "title" | "type" | "grade" | "quantity"> & { id: number })[];
+};
+export type WaitingDeliveryList = { deliveries: WaitingDelivery[]; total: number; page: number; pageSize: number };
+
+export async function getWaitingDeliveries(page: string): Promise<WaitingDeliveryList> {
+  const res = await fetchAdmin(`/deliveries?${new URLSearchParams({ page })}`);
+  return res.json();
+}
+
+export async function getCarriers(): Promise<string[]> {
+  const res = await fetch(`${backendUrl}/api/carriers`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`택배사 조회 실패: ${res.status}`);
+  return (await res.json()).carriers;
+}
+
 export type BookCard = {
   id: number;
   title: string;
@@ -305,7 +330,14 @@ export type OrderDetail = OrderSummary & {
   zipcode: string;
   address: string;
   deliveryMessage: string | null;
-  groups: { sellerId: number | null; sellerNickname: string | null; shippingFee: number; items: OrderedItem[] }[];
+  groups: {
+    sellerId: number | null;
+    sellerNickname: string | null;
+    shippingFee: number;
+    carrier: string | null;
+    trackingNo: string | null;
+    items: OrderedItem[];
+  }[];
 };
 
 export async function getOrders(page: string, path: string): Promise<OrderHistory> {
