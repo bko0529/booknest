@@ -13,9 +13,9 @@ async function renderHome() {
 test('서버에 연결되면 테이블 수를 보여준다', async () => {
   globalThis.fetch = jest.fn().mockResolvedValue({
     ok: true,
-    json: async () => ({ status: 'ok', tables: 30 }),
+    json: async () => ({ status: 'ok', tables: 31 }),
   });
-  expect(await renderHome()).toContain('서버 연결 성공 (테이블 30개)');
+  expect(await renderHome()).toContain('서버 연결 성공 (테이블 31개)');
 });
 
 test('서버가 꺼져 있으면 안내 문구를 보여준다', async () => {

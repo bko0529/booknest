@@ -17,7 +17,7 @@ CREATE TABLE users (
   role                  ENUM('USER','ADMIN') NOT NULL DEFAULT 'USER',
   status                ENUM('ACTIVE','DORMANT','WITHDRAWN') NOT NULL DEFAULT 'ACTIVE' COMMENT '정상/휴면/탈퇴',
   login_fail_count      INT NOT NULL DEFAULT 0,
-  last_login_at         DATETIME NULL COMMENT '1년 지나면 휴면',
+  last_active_at        DATETIME NULL COMMENT '최종 접속일. 이용할 때 하루 한 번 갱신하고, 1년 지나면 휴면. NULL이면 가입일 기준',
   bank_name             VARCHAR(30) NULL COMMENT '정산 계좌',
   account_number        VARCHAR(50) NULL,
   account_holder        VARCHAR(50) NULL,
@@ -39,6 +39,9 @@ CREATE TABLE addresses (
   address        VARCHAR(200) NOT NULL,
   address_detail VARCHAR(200) NOT NULL,
   is_default     BOOLEAN NOT NULL DEFAULT FALSE,
+  default_user_id BIGINT GENERATED ALWAYS AS (CASE WHEN is_default THEN user_id END) VIRTUAL
+                 COMMENT '자동 계산: 기본 배송지를 회원당 1개로 제한',
+  UNIQUE KEY uq_default_address (default_user_id),
   FOREIGN KEY (user_id) REFERENCES users(id)
 ) COMMENT='배송지 (회원당 최대 5개)';
 
@@ -52,6 +55,20 @@ CREATE TABLE sessions (
   FOREIGN KEY (user_id) REFERENCES users(id),
   INDEX (expires_at)
 ) COMMENT='로그인 세션';
+
+CREATE TABLE identity_verifications (
+  id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+  token_hash CHAR(64) NOT NULL UNIQUE COMMENT '인증을 마친 화면에 준 토큰의 SHA-256',
+  purpose    ENUM('SIGNUP','FIND_EMAIL','RESET_PASSWORD','CHANGE_PHONE','UNLOCK_LOGIN','REACTIVATE') NOT NULL
+             COMMENT '회원가입/아이디 찾기/비밀번호 재설정/전화번호 변경/로그인 제한 해제/휴면 해제',
+  name       VARCHAR(50) NOT NULL,
+  birth_date DATE NOT NULL,
+  phone      VARCHAR(20) NOT NULL,
+  expires_at DATETIME NOT NULL COMMENT '인증 후 10분',
+  used_at    DATETIME NULL COMMENT '한 번 쓰면 다시 쓸 수 없다',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (expires_at)
+) COMMENT='본인인증 결과 (만료되면 삭제)';
 
 CREATE TABLE user_agreements (
   user_id   BIGINT NOT NULL,
@@ -134,7 +151,7 @@ CREATE TABLE buyback_requests (
   pickup_no      VARCHAR(50) NULL,
   pickup_address VARCHAR(400) NOT NULL,
   reply_deadline DATETIME NULL COMMENT '변경 매입가 응답 기한(3일)',
-  return_fee     INT NOT NULL DEFAULT 0 COMMENT '반송 배송비 2,500원',
+  return_fee     INT NOT NULL DEFAULT 0 COMMENT '실제로 뺀 반송 배송비. 최대 2,500원, 매입 금액까지만',
   final_amount   INT NULL COMMENT '확정된 매입 금액 합계',
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id)
@@ -350,8 +367,11 @@ CREATE TABLE disputes (
   reply            VARCHAR(500) NULL COMMENT '판매 회원 소명',
   reply_image_urls JSON NULL,
   reply_deadline   DATETIME NOT NULL COMMENT '소명 기한(3일)',
-  status           ENUM('REPLY_WAIT','JUDGE_WAIT','CLOSED_REFUND','CLOSED_SETTLE') NOT NULL DEFAULT 'REPLY_WAIT'
-                   COMMENT '소명대기/판정대기/환불종료/정산종료',
+  status           ENUM('REPLY_WAIT','JUDGE_WAIT','RETURN_WAIT','CLOSED_REFUND','CLOSED_SETTLE') NOT NULL DEFAULT 'REPLY_WAIT'
+                   COMMENT '소명대기/판정대기/반송대기/환불종료/정산종료. 미수령은 반송대기 없이 환불',
+  return_deadline  DATETIME NULL COMMENT '반송 기한(환불 결정 후 7일)',
+  return_carrier   VARCHAR(30) NULL COMMENT '반송 택배사',
+  return_tracking_no VARCHAR(50) NULL COMMENT '반송 송장번호',
   created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   closed_at        DATETIME NULL,
   FOREIGN KEY (order_item_id) REFERENCES order_items(id)
@@ -365,6 +385,7 @@ CREATE TABLE reviews (
   rating        TINYINT NOT NULL,
   content       VARCHAR(500) NOT NULL,
   image_urls    JSON NULL,
+  removed_at    DATETIME NULL COMMENT '관리자가 삭제한 시각. 줄을 남겨 다시 등록하지 못하게 한다. 본인이 삭제하면 줄을 지운다',
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (user_id, book_id),
   FOREIGN KEY (user_id) REFERENCES users(id),
