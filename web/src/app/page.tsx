@@ -58,7 +58,7 @@ function Shelf({ title, empty, children }: { title: string; empty: string; child
 
 function Book({ book, rank }: { book: BookCard; rank?: number }) {
   return (
-    <Card title={book.title} author={book.author} coverUrl={book.coverUrl} rank={rank}>
+    <Card bookId={book.id} title={book.title} author={book.author} coverUrl={book.coverUrl} rank={rank}>
       <Prices book={book} />
     </Card>
   );
@@ -66,7 +66,7 @@ function Book({ book, rank }: { book: BookCard; rank?: number }) {
 
 function UsedBook({ book }: { book: UsedBookCard }) {
   return (
-    <Card title={book.title} author={book.author} coverUrl={book.coverUrl}>
+    <Card bookId={book.bookId} title={book.title} author={book.author} coverUrl={book.coverUrl}>
       <p className="text-neutral-600">
         {productTypes[book.type]} · {grades[book.grade]}
       </p>
