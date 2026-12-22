@@ -95,6 +95,14 @@ export function LoginForm() {
       >
         {pending ? "확인하는 중..." : purpose ? "본인인증하고 로그인" : "로그인"}
       </button>
+      <p className="flex gap-4 text-sm">
+        <Link href="/find-email" className="underline">
+          아이디 찾기
+        </Link>
+        <Link href="/reset-password" className="underline">
+          비밀번호 재설정
+        </Link>
+      </p>
       <p className="text-sm text-neutral-600">
         아직 회원이 아니신가요?{" "}
         <Link href="/signup" className="font-medium text-green-700 underline">

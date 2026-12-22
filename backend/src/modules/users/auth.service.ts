@@ -5,8 +5,10 @@ import { createToken, hashToken } from "../../token.ts";
 import {
   type Client,
   deleteSession,
+  deleteUserSessions,
   extendSession,
   findAccountByEmail,
+  findAccountByPerson,
   findSessionUser,
   getLoginFailCount,
   insertSession,
@@ -15,8 +17,9 @@ import {
   reserveLoginAttempt,
   resetLoginFailCount,
   updateLastActive,
+  updatePassword,
 } from "./auth.repository.ts";
-import { checkVerifiedPerson, consumeVerification } from "./identity.service.ts";
+import { checkVerifiedPerson, consumeVerification, getVerifiedPerson } from "./identity.service.ts";
 import { BCRYPT_ROUNDS } from "./users.service.ts";
 
 const MAX_FAILS = 5;
@@ -73,7 +76,7 @@ export async function login(input: LoginInput): Promise<{ token: string; user: L
       await consumeVerification(conn, dormantToken, "REACTIVATE");
       await reactivateUser(conn, account.id);
     }
-    await updateLastActive(conn, account.id);
+    if (!(await updateLastActive(conn, account.id, account.passwordHash))) throw loginFailed();
     await insertSession(conn, account.id, hashToken(token), input.client, SESSION_MINUTES[input.client]);
   });
   return { token, user: { id: account.id, nickname: account.nickname, role: account.role } };
@@ -88,3 +91,31 @@ export async function authenticate(token: string, client: Client): Promise<Login
 }
 
 export const logout = (token: string) => deleteSession(hashToken(token));
+
+const accountNotFound = () =>
+  new AppError(404, "ACCOUNT_NOT_FOUND", "본인인증 정보로 가입한 계정이 없습니다.");
+
+export async function findEmail(verificationToken: string): Promise<string> {
+  const account = await findAccountByPerson(await getVerifiedPerson(verificationToken, "FIND_EMAIL"));
+  if (!account) throw accountNotFound();
+  await withTransaction((conn) => consumeVerification(conn, verificationToken, "FIND_EMAIL"));
+  return maskEmail(account.email);
+}
+
+export async function resetPassword(verificationToken: string, password: string): Promise<void> {
+  const account = await findAccountByPerson(await getVerifiedPerson(verificationToken, "RESET_PASSWORD"));
+  if (!account) throw accountNotFound();
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  await withTransaction(async (conn) => {
+    await consumeVerification(conn, verificationToken, "RESET_PASSWORD");
+    if (!(await updatePassword(conn, account.id, passwordHash))) throw accountNotFound();
+    await deleteUserSessions(conn, account.id);
+  });
+}
+
+// reader@example.com → re***@example.com. 별 개수를 고정해 글자 수도 알 수 없게 한다.
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf("@");
+  const shown = at > 3 ? 2 : at > 1 ? 1 : 0;
+  return `${email.slice(0, shown)}***${email.slice(at)}`;
+}

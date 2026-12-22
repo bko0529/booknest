@@ -1,3 +1,4 @@
+import { validatePassword } from "@/lib/validate-password";
 import type { Person } from "@/lib/validate-person";
 
 export type Values = Person & { email: string; password: string; nickname: string };
@@ -9,9 +10,8 @@ export type Errors = Partial<Record<FieldName | "identity" | "agreements" | "for
 export function validateAccount(values: Values): Errors {
   const errors: Errors = {};
   if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) errors.email = "이메일 형식을 확인해 주세요.";
-  if (!/^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9])[\x21-\x7e]{8,16}$/.test(values.password)) {
-    errors.password = "비밀번호는 영문, 숫자, 특수문자를 모두 포함해 8~16자로 입력해 주세요.";
-  }
+  const passwordError = validatePassword(values.password);
+  if (passwordError) errors.password = passwordError;
   if (!values.nickname.trim()) errors.nickname = "닉네임을 입력해 주세요.";
   return errors;
 }

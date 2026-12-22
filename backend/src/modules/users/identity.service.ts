@@ -26,10 +26,15 @@ export async function createVerification(purpose: Purpose, input: Person): Promi
   return token;
 }
 
-// 인증한 사람과 비교할 사람의 정보가 같은지 확인한다.
-export async function checkVerifiedPerson(token: string, purpose: Purpose, expected: PersonOnFile): Promise<void> {
+export async function getVerifiedPerson(token: string, purpose: Purpose): Promise<Person> {
   const person = await findUsableVerification(hashToken(token), purpose);
   if (!person) throw notVerified();
+  return person;
+}
+
+// 인증한 사람과 비교할 사람의 정보가 같은지 확인한다.
+export async function checkVerifiedPerson(token: string, purpose: Purpose, expected: PersonOnFile): Promise<void> {
+  const person = await getVerifiedPerson(token, purpose);
   if (
     person.name !== expected.name ||
     person.birthDate !== expected.birthDate ||

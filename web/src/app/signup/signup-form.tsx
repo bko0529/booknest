@@ -6,6 +6,7 @@ import { ErrorText, Field } from "@/components/field";
 import type { Term } from "@/lib/api";
 import { postJson } from "@/lib/post";
 import { useReady } from "@/lib/use-ready";
+import { PASSWORD_HINT } from "@/lib/validate-password";
 import { validatePerson } from "@/lib/validate-person";
 import {
   type Errors,
@@ -133,7 +134,7 @@ export function SignupForm({ terms }: { terms: Term[] }) {
           label="비밀번호"
           type="password"
           autoComplete="new-password"
-          hint="영문, 숫자, 특수문자를 모두 포함해 8~16자"
+          hint={PASSWORD_HINT}
         />
         <Field
           {...field("nickname")}
