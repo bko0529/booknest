@@ -1,4 +1,5 @@
 import cron from "node-cron";
+import { expireOrders } from "../modules/orders/orders.service.ts";
 import { deleteExpiredSessions } from "../modules/users/auth.repository.ts";
 import { deleteExpiredVerifications } from "../modules/users/identity.repository.ts";
 
@@ -14,6 +15,8 @@ function run(name: string, work: () => Promise<unknown>) {
 }
 
 export function startJobs(): void {
+  // 1분마다: 10분 안에 결제하지 않은 주문의 재고, 중고 상품, 적립금 되돌리기 (FR-OR-08, FR-OR-09)
+  cron.schedule("* * * * *", run("결제 대기 주문 만료", expireOrders));
   // 1시간마다: 만료된 본인인증 결과와 그 안의 개인정보 삭제 (FR-ES-01)
   cron.schedule("0 * * * *", run("본인인증 결과 삭제", deleteExpiredVerifications));
   // 매일 새벽 4시: 만료된 로그인 세션 삭제 (FR-UM-03)

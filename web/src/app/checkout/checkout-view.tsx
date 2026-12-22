@@ -5,13 +5,19 @@ import { won } from "@/components/book-card";
 import { BookCover } from "@/components/book-cover";
 import type { Address, OrderPreview } from "@/lib/api";
 import { grades, productTypes } from "@/lib/labels";
-import { DeliverySection } from "./delivery-section";
+import { type Delivery, DeliverySection, fillDelivery } from "./delivery-section";
+import { PaymentSection } from "./payment-section";
 import { PointSection } from "./point-section";
 
 type Props = { items: string; path: string; initialPreview: OrderPreview; initialAddresses: Address[] };
 
 export function CheckoutView({ items, path, initialPreview, initialAddresses }: Props) {
   const [preview, setPreview] = useState(initialPreview);
+  // 기본 배송지가 없으면 회원이 직접 고른다.
+  const [delivery, setDelivery] = useState<Delivery>({
+    ...fillDelivery(initialAddresses.find((address) => address.isDefault)),
+    deliveryMessage: "",
+  });
   const amounts = [
     ["상품 금액", won(preview.itemsAmount)],
     ["배송비", won(preview.shippingFee)],
@@ -51,7 +57,12 @@ export function CheckoutView({ items, path, initialPreview, initialAddresses }: 
         </div>
       </section>
 
-      <DeliverySection path={path} initialAddresses={initialAddresses} />
+      <DeliverySection
+        path={path}
+        initialAddresses={initialAddresses}
+        delivery={delivery}
+        onChange={(changes) => setDelivery((before) => ({ ...before, ...changes }))}
+      />
       <PointSection items={items} path={path} preview={preview} onChange={setPreview} />
 
       <section className="rounded-md bg-neutral-100 p-5">
@@ -66,6 +77,7 @@ export function CheckoutView({ items, path, initialPreview, initialAddresses }: 
           <dt className="text-base font-bold">최종 결제 금액</dt>
           <dd className="text-right text-base font-bold">{won(preview.payAmount)}</dd>
         </dl>
+        <PaymentSection path={path} preview={preview} delivery={delivery} />
       </section>
     </div>
   );

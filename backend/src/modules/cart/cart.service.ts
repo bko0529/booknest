@@ -1,5 +1,6 @@
 import { withTransaction } from "../../db.ts";
 import { AppError } from "../../middlewares/error.ts";
+import { addOwnStock, findPendingOrders } from "../orders/pending-orders.repository.ts";
 import { lockUser } from "../users/users.repository.ts";
 import {
   findCart,
@@ -88,7 +89,9 @@ export async function changeQuantity(userId: number, productId: number, quantity
 
 // 보내는 사람별로 묶고 선택한 상품의 금액을 계산한다. selected가 없으면 살 수 있는 상품을 모두 선택한다.
 export async function getCart(userId: number, selected?: number[]) {
-  const groups = bundleBySeller(await findCart(userId)).map(([sellerId, rows]) => {
+  const pending = await findPendingOrders(userId);
+  const cart = (await findCart(userId)).map((row) => addOwnStock(row, pending));
+  const groups = bundleBySeller(cart).map(([sellerId, rows]) => {
     const items = rows.map((row) => {
       const status = cartStatus(row, row.quantity, userId);
       return { row, status, selected: status === "AVAILABLE" && (selected?.includes(row.productId) ?? true) };

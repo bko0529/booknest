@@ -10,7 +10,7 @@ import { QuantityForm } from "./quantity-form";
 
 type Props = { bookId: number; productId: number; title: string; withQuantity?: boolean };
 
-// 새 책은 수량을 입력해서 담고, 중고 상품은 1개씩 담는다.
+// 장바구니에 담거나 바로 구매한다. 새 책은 수량을 입력하고, 중고 상품은 1개씩 산다.
 export function AddToCart({ bookId, productId, title, withQuantity = false }: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -28,20 +28,34 @@ export function AddToCart({ bookId, productId, title, withQuantity = false }: Pr
     else setError(result.error.message);
   }
 
+  // 살 수 있는지와 로그인했는지는 구매 화면이 확인한다.
+  const buy = (quantity: number) => router.push(`/checkout?items=${productId}:${quantity}`);
+
   return (
     <div className="mt-3">
       {withQuantity ? (
-        <QuantityForm title={title} initial={1} buttonText="장바구니 담기" pending={pending} onSubmit={add} />
+        <QuantityForm title={title} initial={1} buttonText="장바구니 담기" pending={pending} onSubmit={add} onBuy={buy} />
       ) : (
-        <button
-          type="button"
-          onClick={() => add(1)}
-          disabled={pending}
-          aria-label={`${title} 장바구니 담기`}
-          className="rounded-md border border-green-700 px-3 py-1.5 font-medium text-green-700 hover:bg-green-50 disabled:opacity-60"
-        >
-          장바구니 담기
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => add(1)}
+            disabled={pending}
+            aria-label={`${title} 장바구니 담기`}
+            className="rounded-md border border-green-700 px-3 py-1.5 font-medium text-green-700 hover:bg-green-50 disabled:opacity-60"
+          >
+            장바구니 담기
+          </button>
+          <button
+            type="button"
+            onClick={() => buy(1)}
+            disabled={pending}
+            aria-label={`${title} 바로 구매`}
+            className="rounded-md bg-green-700 px-3 py-1.5 font-medium text-white hover:bg-green-800 disabled:opacity-60"
+          >
+            바로 구매
+          </button>
+        </div>
       )}
       <p role="status" className="mt-1">
         {added && (

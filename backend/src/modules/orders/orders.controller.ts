@@ -1,0 +1,45 @@
+import type { RequestHandler } from "express";
+import { z } from "zod";
+import { validate } from "../../validate.ts";
+import { recipient, recipientPhone } from "../addresses/addresses.schema.ts";
+import { orderLines } from "./orders.schema.ts";
+import { cancelOrderPayment, createOrder, getOrder, payOrder } from "./orders.service.ts";
+
+const addressError = "배송지를 선택해 주세요.";
+const keyError = "결제 정보를 확인해 주세요.";
+const orderId = z.coerce.number("주문 번호를 확인해 주세요.").int().positive("주문 번호를 확인해 주세요.");
+const orderSchema = z.object(
+  {
+    items: orderLines,
+    point: z.int("적립금을 숫자로 입력해 주세요.").min(0, "적립금을 확인해 주세요.").default(0),
+    addressId: z.int(addressError).positive(addressError),
+    recipient,
+    phone: recipientPhone,
+    deliveryMessage: z
+      .string("배송 요청사항을 확인해 주세요.")
+      .trim()
+      .max(50, "배송 요청사항은 50자까지 입력할 수 있습니다.")
+      .default("")
+      .transform((value) => value || null),
+  },
+  "주문 정보를 입력해 주세요.",
+);
+const paySchema = z.object({ paymentKey: z.string(keyError).regex(/^[\w-]{1,200}$/, keyError) }, keyError);
+
+export const postOrder: RequestHandler = async (req, res) => {
+  res.status(201).json(await createOrder(res.locals.user.id, validate(orderSchema, req.body)));
+};
+
+export const getOrderById: RequestHandler = async (req, res) => {
+  res.json(await getOrder(res.locals.user.id, validate(orderId, req.params.id)));
+};
+
+export const postPay: RequestHandler = async (req, res) => {
+  const id = validate(orderId, req.params.id);
+  res.json(await payOrder(res.locals.user.id, id, validate(paySchema, req.body).paymentKey));
+};
+
+export const postCancelPayment: RequestHandler = async (req, res) => {
+  await cancelOrderPayment(res.locals.user.id, validate(orderId, req.params.id));
+  res.status(204).end();
+};

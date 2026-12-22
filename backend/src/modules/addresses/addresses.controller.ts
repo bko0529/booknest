@@ -4,18 +4,15 @@ import { searchAddresses } from "../../external/address.ts";
 import { validate } from "../../validate.ts";
 import { text } from "../books/books.schema.ts";
 import { deleteAddress, findAddresses } from "./addresses.repository.ts";
+import { recipient, recipientPhone } from "./addresses.schema.ts";
 import { addAddress, editAddress } from "./addresses.service.ts";
 
 const lookUp = "우편번호를 조회해 주세요.";
 const addressId = z.coerce.number("배송지 번호를 확인해 주세요.").int().positive("배송지 번호를 확인해 주세요.");
 const addressSchema = z.object(
   {
-    recipient: text("수령인 이름을", 50),
-    // 휴대전화가 아닌 번호로도 받을 수 있다. 예: 02-123-4567
-    phone: z
-      .string("연락처를 입력해 주세요.")
-      .transform((value) => value.replace(/[\s-]/g, ""))
-      .pipe(z.string().regex(/^0\d{8,10}$/, "연락처를 확인해 주세요.")),
+    recipient,
+    phone: recipientPhone,
     zipcode: z.string(lookUp).regex(/^\d{5}$/, lookUp),
     address: z.string(lookUp).trim().min(1, lookUp).max(200, "주소를 확인해 주세요."),
     addressDetail: text("상세 주소를", 200),
