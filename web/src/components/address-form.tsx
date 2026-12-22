@@ -33,7 +33,8 @@ type Props = {
   path: string;
   // 첫 배송지는 서버가 기본 배송지로 지정한다.
   first?: boolean;
-  onSaved: () => void;
+  // 새로 등록했으면 그 배송지 번호를 넘긴다.
+  onSaved: (newId?: number) => void;
   onCancel: () => void;
 };
 
@@ -68,9 +69,11 @@ export function AddressForm({ address, path, first = false, onSaved, onCancel }:
 
     setPending(true);
     const body = { ...values, isDefault };
-    const result = await (address ? putJson(`/api/addresses/${address.id}`, body) : postJson("/api/addresses", body));
+    const result = address
+      ? await putJson<null>(`/api/addresses/${address.id}`, body)
+      : await postJson<{ id: number }>("/api/addresses", body);
     setPending(false);
-    if (result.ok) onSaved();
+    if (result.ok) onSaved(result.data?.id);
     else if (result.error.code === "LOGIN_REQUIRED") router.push(loginPath(path));
     else setErrors({ form: result.error.message });
   }

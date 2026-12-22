@@ -2,7 +2,6 @@ import { withTransaction } from "../../db.ts";
 import { AppError } from "../../middlewares/error.ts";
 import { lockUser } from "../users/users.repository.ts";
 import {
-  type CartRow,
   findCart,
   findProduct,
   findQuantity,
@@ -11,12 +10,12 @@ import {
   type ProductState,
   updateQuantity,
 } from "./cart.repository.ts";
-import { calculateShippingFee, sumAmount } from "./shipping-fee.ts";
+import { bundleBySeller, calculateShippingFee, sumAmount } from "./shipping-fee.ts";
 
 // 화면에 보여줄 상태. AVAILABLE만 살 수 있다.
-type CartStatus = "AVAILABLE" | "NOT_ENOUGH_STOCK" | "SOLD_OUT" | "HELD" | "SOLD" | "STOPPED";
+export type CartStatus = "AVAILABLE" | "NOT_ENOUGH_STOCK" | "SOLD_OUT" | "HELD" | "SOLD" | "STOPPED";
 
-function cartStatus(product: ProductState, quantity: number, userId: number): CartStatus {
+export function cartStatus(product: ProductState, quantity: number, userId: number): CartStatus {
   switch (product.status) {
     case "ON_SALE":
       return product.type === "NEW" && quantity > (product.stock ?? 0) ? "NOT_ENOUGH_STOCK" : "AVAILABLE";
@@ -89,39 +88,32 @@ export async function changeQuantity(userId: number, productId: number, quantity
 
 // 보내는 사람별로 묶고 선택한 상품의 금액을 계산한다. selected가 없으면 살 수 있는 상품을 모두 선택한다.
 export async function getCart(userId: number, selected?: number[]) {
-  const bundles = new Map<number | null, CartRow[]>([[null, []]]);
-  for (const row of await findCart(userId)) {
-    bundles.set(row.sellerId, [...(bundles.get(row.sellerId) ?? []), row]);
-  }
-
-  const groups = [...bundles]
-    .filter(([, rows]) => rows.length > 0)
-    .map(([sellerId, rows]) => {
-      const items = rows.map((row) => {
-        const status = cartStatus(row, row.quantity, userId);
-        return { row, status, selected: status === "AVAILABLE" && (selected?.includes(row.productId) ?? true) };
-      });
-      const chosen = items.filter((item) => item.selected).map((item) => item.row);
-      return {
-        sellerId,
-        sellerNickname: rows[0]!.sellerNickname,
-        itemsAmount: sumAmount(chosen),
-        shippingFee: calculateShippingFee(sellerId, chosen),
-        items: items.map(({ row, status, selected }) => ({
-          productId: row.productId,
-          bookId: row.bookId,
-          title: row.title,
-          coverUrl: row.coverUrl,
-          type: row.type,
-          grade: row.grade,
-          price: row.price,
-          priceWhenAdded: row.priceWhenAdded,
-          quantity: row.quantity,
-          status,
-          selected,
-        })),
-      };
+  const groups = bundleBySeller(await findCart(userId)).map(([sellerId, rows]) => {
+    const items = rows.map((row) => {
+      const status = cartStatus(row, row.quantity, userId);
+      return { row, status, selected: status === "AVAILABLE" && (selected?.includes(row.productId) ?? true) };
     });
+    const chosen = items.filter((item) => item.selected).map((item) => item.row);
+    return {
+      sellerId,
+      sellerNickname: rows[0]!.sellerNickname,
+      itemsAmount: sumAmount(chosen),
+      shippingFee: calculateShippingFee(sellerId, chosen),
+      items: items.map(({ row, status, selected }) => ({
+        productId: row.productId,
+        bookId: row.bookId,
+        title: row.title,
+        coverUrl: row.coverUrl,
+        type: row.type,
+        grade: row.grade,
+        price: row.price,
+        priceWhenAdded: row.priceWhenAdded,
+        quantity: row.quantity,
+        status,
+        selected,
+      })),
+    };
+  });
 
   const itemsAmount = groups.reduce((sum, group) => sum + group.itemsAmount, 0);
   const shippingFee = groups.reduce((sum, group) => sum + group.shippingFee, 0);
