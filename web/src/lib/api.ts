@@ -3,18 +3,6 @@ import { redirect } from "next/navigation";
 
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
 
-export type Health = { status: "ok"; tables: number };
-
-// Next.js 서버에서 Express를 직접 부른다.
-export async function getHealth(): Promise<Health | null> {
-  try {
-    const res = await fetch(`${backendUrl}/api/health`, { cache: "no-store" });
-    return res.ok ? await res.json() : null;
-  } catch {
-    return null;
-  }
-}
-
 export type Term = { type: string; version: string; title: string; content: string };
 
 // 서버에 연결하지 못하면 오류를 던진다. 화면에는 app/error.tsx의 공통 안내가 나온다.
@@ -120,4 +108,32 @@ export async function getAdminBooks(
 export async function getAdminBook(id: number): Promise<AdminBookDetails | null> {
   const res = await fetchAdmin(`/books/${id}`);
   return res.ok ? res.json() : null;
+}
+
+export type BookCard = {
+  id: number;
+  title: string;
+  author: string;
+  publisher: string;
+  coverUrl: string | null;
+  newPrice: number | null;
+  newStatus: "ON_SALE" | "SOLD_OUT" | null;
+  usedLowestPrice: number | null;
+};
+export type UsedBookCard = {
+  productId: number;
+  bookId: number;
+  title: string;
+  author: string;
+  coverUrl: string | null;
+  type: "BUYBACK" | "MEMBER";
+  grade: "BEST" | "GOOD" | "FAIR";
+  price: number;
+};
+export type FeaturedBooks = { bestsellers: BookCard[]; newReleases: BookCard[]; usedBooks: UsedBookCard[] };
+
+export async function getFeaturedBooks(): Promise<FeaturedBooks> {
+  const res = await fetch(`${backendUrl}/api/books/featured`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`메인 화면 도서 조회 실패: ${res.status}`);
+  return res.json();
 }
