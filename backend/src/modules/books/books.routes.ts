@@ -8,9 +8,13 @@ import {
   postRestock,
 } from "./admin-books.controller.ts";
 import { getBookInfo, getCategories, postBook } from "./books.controller.ts";
+import { getFeatured } from "./featured-books.controller.ts";
 
 export const categoriesRouter = Router();
 categoriesRouter.get("/", getCategories);
+
+export const booksRouter = Router();
+booksRouter.get("/featured", getFeatured);
 
 // app.ts에서 관리자 확인을 거친 뒤 /api/admin 아래에 연결한다.
 export const adminBooksRouter = Router();
