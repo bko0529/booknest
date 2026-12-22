@@ -43,7 +43,7 @@ async function addOrder(bookId: number, order: string, delivery: string, item = 
   });
 }
 
-const api = (method: "get" | "patch" | "delete", path = "") =>
+const api = (method: "get" | "post" | "patch" | "delete", path = "") =>
   request(app)[method](`/api/admin/books${path}`).set("Cookie", cookie);
 const statusOf = async (id: number) => (await rows("SELECT status FROM products WHERE book_id = ?", [id]))[0]?.status;
 
@@ -204,11 +204,68 @@ describe("도서 정보 수정 (FR-MF-04)", () => {
   });
 });
 
+describe("입고 (FR-MF-05)", () => {
+  const restock = (id: number, quantity: unknown) => api("post", `/${id}/restocks`).send({ quantity });
+
+  it.each([
+    ["ON_SALE", 3, "ON_SALE"],
+    ["SOLD_OUT", 0, "ON_SALE"],
+    ["STOPPED", 0, "STOPPED"],
+  ])("%s, 재고 %i권에 7권을 넣으면 %s가 된다", async (status, stock, expected) => {
+    const id = await addBook({ status, stock });
+    const other = await addBook({ status: "SOLD_OUT", stock: 0 });
+    const res = await restock(id, 7);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ stock: stock + 7, status: expected });
+    expect(await statusOf(other)).toBe("SOLD_OUT");
+  });
+
+  it("동시에 10번 입고해도 모두 더해진다", async () => {
+    const id = await addBook({ status: "SOLD_OUT", stock: 0 });
+    await Promise.all(Array.from({ length: 10 }, () => restock(id, 2)));
+    expect((await api("get", `/${id}`)).body).toMatchObject({ stock: 20, status: "ON_SALE" });
+  });
+
+  it("잘못된 수량과 없는 도서를 거절한다", async () => {
+    const id = await addBook();
+    for (const bad of [0, -1, 1.5, "3", undefined, 1_000_001]) expect((await restock(id, bad)).status).toBe(400);
+    expect((await restock(await addBook({ status: "DELETED" }), 1)).status).toBe(404);
+    expect((await api("get", `/${id}`)).body.stock).toBe(10);
+  });
+
+  it("재고 한도인 1,000,000권까지만 받는다", async () => {
+    const id = await addBook({ stock: 999_999 });
+    expect((await restock(id, 2)).body.code).toBe("STOCK_LIMIT_EXCEEDED");
+    expect((await restock(id, 1)).body.stock).toBe(1_000_000);
+  });
+});
+
+describe("재고 상태 (FR-MF-06)", () => {
+  it("5권 이하이면 재고 부족으로 표시하고, 품절과 재고 부족만 골라 본다", async () => {
+    const soldOut = await addBook({ title: "품절 책", stock: 0, status: "SOLD_OUT" });
+    const five = await addBook({ title: "다섯 권", stock: 5 });
+    const six = await addBook({ title: "여섯 권", stock: 6 });
+    const list = async (params: object) => {
+      const { body } = await api("get").query(params);
+      expect(body.total).toBe(body.books.length);
+      return body.books.map((book: { id: number }) => book.id);
+    };
+    const all = (await api("get")).body.books;
+    expect(all.map((book: { lowStock: boolean }) => book.lowStock)).toEqual([false, true, true]);
+    expect(await list({ stock: "SOLD_OUT" })).toEqual([soldOut]);
+    expect(await list({ stock: "LOW" })).toEqual([five, soldOut]);
+    expect(await list({ stock: "LOW", query: "다섯" })).toEqual([five]);
+    expect(await list({ stock: "LOW", query: "여섯" })).toEqual([]);
+    expect(await list({ stock: "이상한 값" })).toEqual([six, five, soldOut]);
+  });
+});
+
 it("관리자가 아니면 모두 거절한다", async () => {
   await pool.query("UPDATE users SET role = 'USER'");
   const id = await addBook();
   const responses = await Promise.all([
     api("get"), api("get", `/${id}`), api("patch", `/${id}`), api("patch", "/status"), api("delete"),
+    api("post", `/${id}/restocks`),
   ]);
-  expect(responses.map((res) => res.status)).toEqual([403, 403, 403, 403, 403]);
+  expect(responses.map((res) => res.status)).toEqual([403, 403, 403, 403, 403, 403]);
 });

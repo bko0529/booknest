@@ -2,7 +2,7 @@ import type { RequestHandler } from "express";
 import { z } from "zod";
 import { validate } from "../../validate.ts";
 import { findCategories } from "./books.repository.ts";
-import { editableFields, integer, isbn, text } from "./books.schema.ts";
+import { editableFields, integer, isbn, MAX_STOCK, text } from "./books.schema.ts";
 import { lookUpBook, registerBook } from "./books.service.ts";
 
 const newBookSchema = z.object(
@@ -15,7 +15,7 @@ const newBookSchema = z.object(
     categoryId: z.int("카테고리를 선택해 주세요.").positive("카테고리를 선택해 주세요."),
     listPrice: integer("정가를", 1, 10_000_000),
     ...editableFields,
-    stock: integer("재고 수량을", 0, 1_000_000),
+    stock: integer("재고 수량을", 0, MAX_STOCK),
   },
   "도서 정보를 입력해 주세요.",
 );

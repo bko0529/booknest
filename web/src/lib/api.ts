@@ -92,7 +92,8 @@ export type AdminBook = {
   status: "ON_SALE" | "SOLD_OUT" | "STOPPED";
 };
 export type AdminBookDetails = AdminBook & { description: string | null; toc: string | null };
-export type AdminBookList = { books: AdminBook[]; total: number; page: number; pageSize: number };
+export type StockLevel = "SOLD_OUT" | "LOW";
+export type AdminBookList = { books: (AdminBook & { lowStock: boolean })[]; total: number; page: number; pageSize: number };
 
 // 로그인 쿠키를 붙여 관리자 API를 부른다. requireAdmin()으로 확인한 뒤에 쓴다.
 async function fetchAdmin(path: string): Promise<Response> {
@@ -105,8 +106,13 @@ async function fetchAdmin(path: string): Promise<Response> {
   return res;
 }
 
-export async function getAdminBooks(query: string, page: number): Promise<AdminBookList> {
-  const res = await fetchAdmin(`/books?${new URLSearchParams({ query, page: page.toString() })}`);
+export async function getAdminBooks(
+  query: string,
+  stock: StockLevel | undefined,
+  page: number,
+): Promise<AdminBookList> {
+  const params = new URLSearchParams({ query, page: page.toString(), ...(stock && { stock }) });
+  const res = await fetchAdmin(`/books?${params}`);
   return res.json();
 }
 

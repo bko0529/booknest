@@ -4,18 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ErrorText } from "@/components/field";
-import type { AdminBook } from "@/lib/api";
+import type { AdminBookList } from "@/lib/api";
 import { type ApiResult, deleteJson, patchJson } from "@/lib/post";
+import { statusLabels } from "./rules";
 
-const statusLabels: Record<AdminBook["status"], string> = {
-  ON_SALE: "판매중",
-  SOLD_OUT: "품절",
-  STOPPED: "판매 중지",
-};
 const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
 const buttonClass = "rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50";
 
-export function BookTable({ books, total }: { books: AdminBook[]; total: number }) {
+export function BookTable({ books, total }: { books: AdminBookList["books"]; total: number }) {
   const router = useRouter();
   const [selected, setSelected] = useState<number[]>([]);
   const [message, setMessage] = useState<string>();
@@ -113,7 +109,10 @@ export function BookTable({ books, total }: { books: AdminBook[]; total: number 
                   </p>
                 </td>
                 <td className="py-3 pr-3 text-right whitespace-nowrap">{won(book.price)}</td>
-                <td className="py-3 pr-3 text-right whitespace-nowrap">{book.stock.toLocaleString("ko-KR")}권</td>
+                <td className="py-3 pr-3 text-right whitespace-nowrap">
+                  {book.stock.toLocaleString("ko-KR")}권
+                  {book.lowStock && <p className="font-medium text-red-700">재고 부족</p>}
+                </td>
                 <td className="py-3 whitespace-nowrap">{statusLabels[book.status]}</td>
               </tr>
             ))}

@@ -1,3 +1,11 @@
+import type { AdminBook } from "@/lib/api";
+
+export const statusLabels: Record<AdminBook["status"], string> = {
+  ON_SALE: "판매중",
+  SOLD_OUT: "품절",
+  STOPPED: "판매 중지",
+};
+
 // 도서 등록과 수정이 함께 쓰는 규칙. 서버도 같은 규칙으로 다시 검사한다.
 const isCoverUrl = (value: string) => /^(https?:\/\/|\/(?!\/))\S+$/.test(value);
 

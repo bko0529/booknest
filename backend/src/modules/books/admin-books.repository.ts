@@ -22,15 +22,26 @@ const COLUMNS = `b.id, b.isbn, b.title, b.author, b.publisher, b.cover_url AS co
   b.list_price AS listPrice, p.price, p.stock, p.status`;
 const NEW_BOOKS = "FROM books b JOIN products p ON p.book_id = b.id AND p.type = 'NEW' AND p.status <> 'DELETED'";
 
+export type StockFilter = { status?: NewBookStatus; maxStock?: number };
+
 export async function findNewBooks(
   query: string,
+  filter: StockFilter,
   page: number,
   pageSize: number,
 ): Promise<{ books: AdminBook[]; total: number }> {
   // 검색어에 든 %와 _를 글자 그대로 찾는다.
   const like = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
-  const where = "WHERE b.title LIKE ? OR b.author LIKE ? OR b.publisher LIKE ? OR b.isbn LIKE ?";
-  const values = [like, like, like, like];
+  let where = "WHERE (b.title LIKE ? OR b.author LIKE ? OR b.publisher LIKE ? OR b.isbn LIKE ?)";
+  const values: (string | number)[] = [like, like, like, like];
+  if (filter.status !== undefined) {
+    where += " AND p.status = ?";
+    values.push(filter.status);
+  }
+  if (filter.maxStock !== undefined) {
+    where += " AND p.stock <= ?";
+    values.push(filter.maxStock);
+  }
   const [counts] = await pool.query<RowDataPacket[]>(`SELECT COUNT(*) AS total ${NEW_BOOKS} ${where}`, values);
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT ${COLUMNS} ${NEW_BOOKS} ${where} ORDER BY b.id DESC LIMIT ? OFFSET ?`,
@@ -105,6 +116,17 @@ export async function updateNewBook(bookId: number, listPrice: number, changes: 
         SET p.price = ?, b.cover_url = ?, b.description = ?, b.toc = ?
       WHERE b.id = ? AND b.list_price = ? AND p.status <> 'DELETED'`,
     [changes.price, changes.coverUrl, changes.description, changes.toc, bookId, listPrice],
+  );
+  return result.affectedRows > 0;
+}
+
+// 재고를 읽고 다시 쓰지 않고 한 SQL로 더해서, 동시에 입고하거나 주문해도 수량이 틀어지지 않는다.
+// 품절이면 판매중으로 바꾸고, 판매 중지한 책은 재고만 늘린다.
+export async function addStock(bookId: number, quantity: number, maxStock: number): Promise<boolean> {
+  const [result] = await pool.execute<ResultSetHeader>(
+    `UPDATE products SET stock = stock + ?, status = IF(status = 'SOLD_OUT', 'ON_SALE', status)
+      WHERE book_id = ? AND type = 'NEW' AND status <> 'DELETED' AND stock + ? <= ?`,
+    [quantity, bookId, quantity, maxStock],
   );
   return result.affectedRows > 0;
 }

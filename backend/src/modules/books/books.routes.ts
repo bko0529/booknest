@@ -5,6 +5,7 @@ import {
   getAdminBooks,
   patchAdminBook,
   patchSaleStatus,
+  postRestock,
 } from "./admin-books.controller.ts";
 import { getBookInfo, getCategories, postBook } from "./books.controller.ts";
 
@@ -21,3 +22,4 @@ adminBooksRouter.delete("/books", deleteAdminBooks);
 adminBooksRouter.patch("/books/status", patchSaleStatus);
 adminBooksRouter.get("/books/:id", getAdminBook);
 adminBooksRouter.patch("/books/:id", patchAdminBook);
+adminBooksRouter.post("/books/:id/restocks", postRestock);
