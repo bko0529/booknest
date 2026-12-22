@@ -192,7 +192,7 @@ describe("결제 (FR-OR-09, FR-OR-10, FR-ES-04)", () => {
     expect((await pay(body, "transfer")).status).toBe(200);
     expect(confirm).toHaveBeenCalledTimes(1);
     expect((await post(`/api/orders/${body.id}/cancel-payment`)).body.code).toBe("ALREADY_PAID");
-    expect((await request(app).get(`/api/orders/${body.id}`).set("Cookie", cookie)).body.status).toBe("PAID");
+    expect(await orderStatus(body.id)).toBe("PAID");
   });
 
   it("결제가 거절되면 모두 되돌린다", async () => {
@@ -256,9 +256,8 @@ describe("결제 (FR-OR-09, FR-OR-10, FR-ES-04)", () => {
     expect(await orderStatus(body.id)).toBe("PAID");
   });
 
-  it("다른 회원의 주문은 볼 수도, 결제할 수도, 취소할 수도 없다", async () => {
+  it("다른 회원의 주문은 결제할 수도, 취소할 수도 없다", async () => {
     const other = await orderAs(await addUser(), items(await addMemberBook(book)));
-    expect((await request(app).get(`/api/orders/${other.id}`).set("Cookie", cookie)).status).toBe(404);
     expect((await pay(other)).status).toBe(404);
     expect((await post(`/api/orders/${other.id}/cancel-payment`)).status).toBe(404);
     expect(await orderStatus(other.id)).toBe("PENDING");

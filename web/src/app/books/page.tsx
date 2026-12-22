@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { Card, Prices } from "@/components/book-card";
+import { Pagination } from "@/components/pagination";
 import { getCategories, type SearchedBook, searchBooks } from "@/lib/api";
 import { SearchForm } from "./search-form";
 
@@ -55,7 +55,6 @@ async function Search({ searchParams }: { searchParams: SearchParams }) {
 type ResultsProps = { books: SearchedBook[]; total: number; page: number; pageSize: number; params: URLSearchParams };
 
 function Results({ books, total, page, pageSize, params }: ResultsProps) {
-  const lastPage = Math.max(1, Math.ceil(total / pageSize));
   const href = (value: number) => {
     const next = new URLSearchParams(params);
     next.set("page", value.toString());
@@ -83,23 +82,7 @@ function Results({ books, total, page, pageSize, params }: ResultsProps) {
       ) : (
         <p className="py-8">{total > 0 ? "이 페이지에는 도서가 없습니다." : "검색 결과가 없습니다."}</p>
       )}
-      {(lastPage > 1 || page > 1) && (
-        <nav aria-label="페이지" className="mt-10 flex items-center justify-center gap-6 text-sm">
-          {page > 1 && (
-            <Link href={href(Math.min(page - 1, lastPage))} className="underline">
-              이전
-            </Link>
-          )}
-          <span>
-            {page} / {lastPage}
-          </span>
-          {page < lastPage && (
-            <Link href={href(page + 1)} className="underline">
-              다음
-            </Link>
-          )}
-        </nav>
-      )}
+      <Pagination page={page} pageSize={pageSize} total={total} href={href} />
     </>
   );
 }
