@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireMe } from "@/lib/api";
+import { formatPhone } from "@/lib/format-phone";
 
 export const metadata: Metadata = { title: "마이페이지 | 북네스트" };
 
@@ -14,9 +15,14 @@ export default function MyPage() {
       </Suspense>
       <section className="mt-10">
         <h2 className="mb-3 font-bold">내 활동</h2>
-        <Link href="/my-page/wishlist" className="font-medium text-green-700 underline">
-          관심 도서
-        </Link>
+        <p className="flex gap-4 font-medium text-green-700">
+          <Link href="/my-page/wishlist" className="underline">
+            관심 도서
+          </Link>
+          <Link href="/my-page/addresses" className="underline">
+            배송지 관리
+          </Link>
+        </p>
       </section>
     </main>
   );
@@ -29,7 +35,7 @@ async function AccountInfo() {
     ["닉네임", me.nickname],
     ["이름", me.name],
     ["생년월일", me.birthDate],
-    ["전화번호", me.phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3")],
+    ["전화번호", formatPhone(me.phone)],
     ["적립금", `${me.pointBalance.toLocaleString("ko-KR")}원`],
   ];
   return (
