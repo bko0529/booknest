@@ -40,6 +40,17 @@ CREATE TABLE addresses (
   FOREIGN KEY (user_id) REFERENCES users(id)
 ) COMMENT='배송지 (회원당 최대 5개)';
 
+CREATE TABLE sessions (
+  id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id    BIGINT NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE COMMENT '토큰 원문은 저장하지 않는다(SHA-256)',
+  client     ENUM('WEB','APP') NOT NULL COMMENT '웹은 쿠키, 앱은 휴대폰 보안 저장소에 토큰을 둔다',
+  expires_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  INDEX (expires_at)
+) COMMENT='로그인 세션';
+
 -- ========== 2. 도서와 상품 ==========
 CREATE TABLE categories (
   id   BIGINT AUTO_INCREMENT PRIMARY KEY,

@@ -6,13 +6,16 @@
 - **직매입 중고**: 북네스트가 회원의 책을 사서 검수한 뒤 판매
 - **회원 간 거래**: 회원끼리 거래하고, 구매확정 후 판매자에게 정산
 
-> 현재 설계를 마치고 개발을 준비하는 단계입니다.
+회원은 웹과 앱에서, 관리자는 웹에서 이용합니다.
+
+> 개발 중입니다. 지금은 웹과 앱에서 서버 연결을 확인하는 화면까지 있습니다.
 
 ## 기술 스택
 
 | 구분 | 기술 |
 |---|---|
-| 화면 | Next.js 16, TypeScript, Tailwind CSS |
+| 웹 | Next.js 16, TypeScript, Tailwind CSS |
+| 앱 | Expo SDK 58 (React Native), TypeScript |
 | 서버 | Node.js 26, Express 5, TypeScript |
 | DB | MySQL 8.4 |
 | 테스트 | Vitest, Supertest |
@@ -21,8 +24,9 @@
 
 | 폴더 | 내용 |
 |---|---|
-| `frontend/` | 화면 (개발 예정) |
-| `backend/` | API 서버 (개발 예정) |
+| `web/` | 웹 (회원, 관리자) |
+| `mobile/` | iOS, Android 앱 (회원) |
+| `backend/` | API 서버 |
 | `db/` | 테이블 생성 SQL |
 | `docs/` | 요구사항 정의서, 기술 정의서, ERD |
 
@@ -34,13 +38,55 @@
 
 ![전체 ERD](docs/erd/ERD_1_전체_관계.png)
 
-## DB 만들기
+## 실행 방법
+
+Node.js 26과 MySQL 8.4가 필요합니다.
+
+### 1. DB 만들기 (처음 한 번)
 
 ```bash
 mysql -u root -p < db/booknest_schema.sql
 ```
 
 다시 실행하면 `booknest` DB의 기존 데이터가 모두 지워집니다.
+
+### 2. 서버
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+`npm run dev` 전에 `.env`의 `DB_PASSWORD`에 MySQL 비밀번호를 적습니다.
+http://localhost:4000/api/health 에서 확인합니다.
+
+### 3. 웹 (새 터미널)
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+http://localhost:3000 에서 확인합니다.
+
+### 4. 앱 (새 터미널)
+
+```bash
+cd mobile
+npm install
+npm start
+```
+
+휴대폰에 Expo Go를 설치하고 화면의 QR 코드를 찍습니다. 휴대폰과 컴퓨터가 같은 와이파이에 있어야 합니다.
+
+### 검사
+
+```bash
+cd backend && npm run typecheck && npm test
+```
 
 ## 개발 단계
 
