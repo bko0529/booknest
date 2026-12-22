@@ -3,6 +3,7 @@ import Link from "next/link";
 const menu = [
   { href: "/admin/books", label: "도서 목록" },
   { href: "/admin/books/new", label: "도서 등록" },
+  { href: "/admin/deliveries", label: "발송 관리" },
 ];
 
 // 권한은 화면마다 requireAdmin()으로 확인한다.

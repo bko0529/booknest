@@ -1,4 +1,5 @@
 import cron from "node-cron";
+import { updateDeliveries } from "../modules/deliveries/deliveries.service.ts";
 import { deleteOldNotifications } from "../modules/notifications/notifications.repository.ts";
 import { expireOrders } from "../modules/orders/orders.service.ts";
 import { deleteExpiredSessions } from "../modules/users/auth.repository.ts";
@@ -20,6 +21,8 @@ export function startJobs(): void {
   cron.schedule("* * * * *", run("결제 대기 주문 만료", expireOrders));
   // 1시간마다: 만료된 본인인증 결과와 그 안의 개인정보 삭제 (FR-ES-01)
   cron.schedule("0 * * * *", run("본인인증 결과 삭제", deleteExpiredVerifications));
+  // 1시간마다: 보낸 상품의 배송 상태를 배송사에서 조회 (FR-ES-05)
+  cron.schedule("0 * * * *", run("배송 상태 조회", updateDeliveries));
   // 매일 새벽 4시: 만료된 로그인 세션 삭제 (FR-UM-03)
   cron.schedule("0 4 * * *", run("만료된 세션 삭제", deleteExpiredSessions), { timezone: "Asia/Seoul" });
   // 매일 새벽 4시: 저장한 지 90일이 지난 알림 삭제 (FR-UM-11)

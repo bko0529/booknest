@@ -45,6 +45,11 @@ async function Order({ params }: { params: Props["params"] }) {
                 {group.sellerId === null ? "북네스트 배송" : `${group.sellerNickname}님 배송`} (배송비{" "}
                 {won(group.shippingFee)})
               </h3>
+              {group.trackingNo && (
+                <p className="mb-2 text-sm">
+                  송장번호 {group.carrier} {group.trackingNo}
+                </p>
+              )}
               <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
                 {group.items.map((item) => (
                   <OrderedItemRow key={item.id} item={item} />
