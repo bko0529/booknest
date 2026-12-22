@@ -14,8 +14,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko">
       <body>
         <header className="border-b border-neutral-200">
-          <nav className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
-            <Link href="/" className="text-lg font-bold">
+          <nav className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-6 py-4">
+            <Link href="/" className="shrink-0 text-lg font-bold">
               북네스트
             </Link>
             <Suspense>

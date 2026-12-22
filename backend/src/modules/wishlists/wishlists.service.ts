@@ -1,6 +1,7 @@
 import { withTransaction } from "../../db.ts";
 import { AppError } from "../../middlewares/error.ts";
-import { bookExists, findWishedBookIds, insertWish, lockUser } from "./wishlists.repository.ts";
+import { lockUser } from "../users/users.repository.ts";
+import { bookExists, findWishedBookIds, insertWish } from "./wishlists.repository.ts";
 
 const MAX_WISHES = 100;
 
