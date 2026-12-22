@@ -1,6 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
+import { AddToCart } from "@/components/add-to-cart";
 import { won } from "@/components/book-card";
 import type { BookDetail } from "@/lib/api";
 import { grades, productTypes } from "@/lib/labels";
@@ -75,10 +76,15 @@ export function SaleTabs({ book }: { book: BookDetail }) {
 function SaleList({ type, book }: { type: SaleType; book: BookDetail }) {
   if (type === "NEW") {
     if (!book.newProduct) return <Empty>지금 판매하는 새 책이 없습니다.</Empty>;
-    const { price, status } = book.newProduct;
+    const { id, price, status } = book.newProduct;
     return (
       <List>
-        <Row price={price}>{status === "ON_SALE" ? "재고 있음" : <span className="text-red-700">품절</span>}</Row>
+        <Row
+          price={price}
+          action={status === "ON_SALE" && <AddToCart bookId={book.id} productId={id} title={`${book.title} 새 책`} withQuantity />}
+        >
+          {status === "ON_SALE" ? "재고 있음" : <span className="text-red-700">품절</span>}
+        </Row>
       </List>
     );
   }
@@ -87,7 +93,17 @@ function SaleList({ type, book }: { type: SaleType; book: BookDetail }) {
     return (
       <List>
         {book.buybackProducts.map((product) => (
-          <Row key={product.id} price={product.price}>
+          <Row
+            key={product.id}
+            price={product.price}
+            action={
+              <AddToCart
+                bookId={book.id}
+                productId={product.id}
+                title={`${book.title} 직매입 중고 ${grades[product.grade]} ${won(product.price)}`}
+              />
+            }
+          >
             등급 {grades[product.grade]}
           </Row>
         ))}
@@ -102,6 +118,13 @@ function SaleList({ type, book }: { type: SaleType; book: BookDetail }) {
           key={product.id}
           price={product.price}
           note={product.shippingFee > 0 ? `배송비 ${won(product.shippingFee)}` : "무료 배송"}
+          action={
+            <AddToCart
+              bookId={book.id}
+              productId={product.id}
+              title={`${book.title} ${product.sellerNickname}님의 중고 ${won(product.price)}`}
+            />
+          }
         >
           <p>등급 {grades[product.grade]}</p>
           <p className="break-words text-neutral-600">
@@ -138,14 +161,19 @@ const List = ({ children }: { children: ReactNode }) => (
   <ul className="divide-y divide-neutral-200 border-y border-neutral-200 text-sm">{children}</ul>
 );
 
-function Row({ price, note, children }: { price: number; note?: string; children: ReactNode }) {
+type RowProps = { price: number; note?: string; action?: ReactNode; children: ReactNode };
+
+function Row({ price, note, action, children }: RowProps) {
   return (
-    <li className="flex items-start justify-between gap-4 py-3">
-      <div className="min-w-0">{children}</div>
-      <div className="shrink-0 text-right">
-        <p className="font-bold">{won(price)}</p>
-        {note && <p className="text-neutral-600">{note}</p>}
+    <li className="py-3">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">{children}</div>
+        <div className="shrink-0 text-right">
+          <p className="font-bold">{won(price)}</p>
+          {note && <p className="text-neutral-600">{note}</p>}
+        </div>
       </div>
+      {action}
     </li>
   );
 }

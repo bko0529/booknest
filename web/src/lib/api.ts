@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { loginPath } from "./login-path";
 
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
 
@@ -203,4 +204,33 @@ export async function getWishlist(): Promise<BookCard[]> {
   const res = (await fetchWithSession("/api/wishlists")) ?? redirect("/login");
   if (!res.ok) throw new Error(`관심 도서 조회 실패: ${res.status}`);
   return (await res.json()).books;
+}
+
+export type CartItem = {
+  productId: number;
+  bookId: number;
+  title: string;
+  coverUrl: string | null;
+  type: "NEW" | "BUYBACK" | "MEMBER";
+  grade: Grade | null;
+  price: number;
+  priceWhenAdded: number;
+  quantity: number;
+  status: "AVAILABLE" | "NOT_ENOUGH_STOCK" | "SOLD_OUT" | "HELD" | "SOLD" | "STOPPED";
+  selected: boolean;
+};
+// sellerId가 null이면 북네스트가 보내는 묶음이다. 금액은 선택한 상품만 더한 값이다.
+export type CartGroup = {
+  sellerId: number | null;
+  sellerNickname: string | null;
+  itemsAmount: number;
+  shippingFee: number;
+  items: CartItem[];
+};
+export type Cart = { groups: CartGroup[]; itemsAmount: number; shippingFee: number; totalAmount: number };
+
+export async function getCart(): Promise<Cart> {
+  const res = (await fetchWithSession("/api/cart-items")) ?? redirect(loginPath("/cart"));
+  if (!res.ok) throw new Error(`장바구니 조회 실패: ${res.status}`);
+  return res.json();
 }

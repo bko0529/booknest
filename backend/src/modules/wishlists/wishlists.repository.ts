@@ -28,11 +28,6 @@ export async function bookExists(bookId: number): Promise<boolean> {
   return rows.length > 0;
 }
 
-// 같은 회원의 등록이 한 번에 하나씩 처리되도록 회원을 잠근다.
-export async function lockUser(conn: PoolConnection, userId: number): Promise<void> {
-  await conn.execute("SELECT id FROM users WHERE id = ? FOR UPDATE", [userId]);
-}
-
 export async function findWishedBookIds(conn: PoolConnection, userId: number): Promise<number[]> {
   const [rows] = await conn.execute<RowDataPacket[]>("SELECT book_id FROM wishlists WHERE user_id = ?", [userId]);
   return rows.map((row) => row.book_id);

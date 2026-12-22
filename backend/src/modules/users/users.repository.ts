@@ -105,3 +105,8 @@ export function duplicatedUserColumn(error: unknown): "email" | "phone" | "nickn
   const column = sqlMessage?.match(/for key 'users\.(email|phone|nickname)'$/)?.[1];
   return (column as "email" | "phone" | "nickname" | undefined) ?? null;
 }
+
+// 같은 회원의 요청이 한 번에 하나씩 처리되도록 회원을 잠근다.
+export async function lockUser(conn: PoolConnection, userId: number): Promise<void> {
+  await conn.execute("SELECT id FROM users WHERE id = ? FOR UPDATE", [userId]);
+}
