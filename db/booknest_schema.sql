@@ -51,6 +51,29 @@ CREATE TABLE sessions (
   INDEX (expires_at)
 ) COMMENT='로그인 세션';
 
+CREATE TABLE user_agreements (
+  user_id   BIGINT NOT NULL,
+  type      ENUM('TERMS','PRIVACY') NOT NULL COMMENT '이용약관/개인정보 수집·이용',
+  version   VARCHAR(20) NOT NULL COMMENT '동의한 약관의 버전',
+  agreed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, type, version),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+) COMMENT='약관 동의';
+
+CREATE TABLE notifications (
+  id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id    BIGINT NOT NULL,
+  type       ENUM('ORDER','DELIVERY','TRADE','BUYBACK','SETTLEMENT','WISHLIST','INQUIRY','ACCOUNT') NOT NULL
+             COMMENT '주문/배송/회원 거래/매입/정산/관심도서/문의/계정',
+  title      VARCHAR(100) NOT NULL,
+  content    VARCHAR(300) NOT NULL,
+  link_path  VARCHAR(200) NULL COMMENT '누르면 열 화면. 예: /orders/12',
+  read_at    DATETIME NULL COMMENT 'NULL이면 읽지 않음',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '90일이 지나면 삭제',
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  INDEX (user_id, created_at), INDEX (user_id, read_at), INDEX (created_at)
+) COMMENT='알림함';
+
 -- ========== 2. 도서와 상품 ==========
 CREATE TABLE categories (
   id   BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -102,8 +125,8 @@ CREATE TABLE buyback_requests (
   request_no     VARCHAR(30) NOT NULL UNIQUE,
   user_id        BIGINT NOT NULL,
   payout_method  ENUM('CASH','POINT') NOT NULL,
-  status         ENUM('PICKUP_WAIT','INSPECT_WAIT','REPLY_WAIT','CONFIRMED','COMPLETED','RETURNED','CANCELED')
-                 NOT NULL DEFAULT 'PICKUP_WAIT' COMMENT '수거대기/검수대기/변경응답대기/매입확정/매입완료/반송/취소',
+  status         ENUM('PICKUP_WAIT','PICKED_UP','INSPECTING','REPLY_WAIT','CONFIRMED','COMPLETED','RETURNED','CANCELED')
+                 NOT NULL DEFAULT 'PICKUP_WAIT' COMMENT '수거대기/수거완료/검수중/회원확인대기/매입확정/정산완료/반송/취소',
   pickup_no      VARCHAR(50) NULL,
   pickup_address VARCHAR(400) NOT NULL,
   reply_deadline DATETIME NULL COMMENT '변경 매입가 응답 기한(3일)',
@@ -131,8 +154,8 @@ CREATE TABLE products (
   book_id         BIGINT NOT NULL,
   type            ENUM('NEW','BUYBACK','MEMBER') NOT NULL COMMENT '새 책/직매입 중고/회원 중고',
   price           INT NOT NULL,
-  status          ENUM('ON_SALE','SOLD_OUT','HELD','SOLD','STOPPED','DELETED') NOT NULL DEFAULT 'ON_SALE'
-                  COMMENT '판매중/품절/선점/판매완료/판매중지/삭제',
+  status          ENUM('ON_SALE','SOLD_OUT','HELD','SOLD','STOPPED','HIDDEN','DELETED') NOT NULL DEFAULT 'ON_SALE'
+                  COMMENT '판매중/품절/선점/판매완료/판매중지/숨김/삭제',
   stock           INT NULL COMMENT '새 책만 사용',
   grade           ENUM('BEST','GOOD','FAIR') NULL COMMENT '중고만 사용',
   seller_id       BIGINT NULL COMMENT '회원 중고만 사용',
@@ -140,6 +163,7 @@ CREATE TABLE products (
   description     VARCHAR(500) NULL COMMENT '회원 중고 상태 설명',
   image_urls      JSON NULL COMMENT '회원 중고 사진 1~5장',
   buyback_item_id BIGINT NULL UNIQUE COMMENT '직매입 중고만 사용: 어떤 매입에서 온 책인지',
+  hidden_reason   VARCHAR(300) NULL COMMENT '관리자가 숨긴 사유 (회원 중고)',
   held_by         BIGINT NULL COMMENT '선점한 회원',
   held_until      DATETIME NULL COMMENT '선점 만료 시각(10분)',
   new_book_id     BIGINT GENERATED ALWAYS AS (CASE WHEN type = 'NEW' THEN book_id END) VIRTUAL
@@ -154,11 +178,29 @@ CREATE TABLE products (
   CHECK (price > 0),
   CHECK (stock >= 0),
   CHECK (shipping_fee BETWEEN 0 AND 4000),
+  CONSTRAINT chk_hidden CHECK (status <> 'HIDDEN' OR (type = 'MEMBER' AND hidden_reason IS NOT NULL)),
   CONSTRAINT chk_type_columns CHECK (
        (type = 'NEW'     AND stock IS NOT NULL AND grade IS NULL     AND seller_id IS NULL)
     OR (type = 'BUYBACK' AND stock IS NULL     AND grade IS NOT NULL AND seller_id IS NULL AND buyback_item_id IS NOT NULL)
     OR (type = 'MEMBER'  AND stock IS NULL     AND grade IS NOT NULL AND seller_id IS NOT NULL AND shipping_fee IS NOT NULL))
 ) COMMENT='판매상품 (클래스 4개를 한 테이블로)';
+
+CREATE TABLE product_reports (
+  id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+  product_id  BIGINT NOT NULL,
+  reporter_id BIGINT NOT NULL COMMENT '신고한 회원. 판매 회원에게 알리지 않는다',
+  reason      ENUM('NOT_BOOK','FALSE_INFO','INAPPROPRIATE','ETC') NOT NULL COMMENT '책 아님/거짓 정보/부적절/기타',
+  detail      VARCHAR(300) NOT NULL,
+  status      ENUM('WAITING','HIDDEN','DISMISSED') NOT NULL DEFAULT 'WAITING' COMMENT '처리대기/숨김/문제없음',
+  handled_by  BIGINT NULL COMMENT '처리한 관리자',
+  handled_at  DATETIME NULL,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (product_id, reporter_id),
+  FOREIGN KEY (product_id) REFERENCES products(id),
+  FOREIGN KEY (reporter_id) REFERENCES users(id),
+  FOREIGN KEY (handled_by) REFERENCES users(id),
+  INDEX (status, created_at)
+) COMMENT='판매 글 신고 (상품마다 회원당 한 번)';
 
 -- ========== 4. 주문 ==========
 CREATE TABLE cart_items (
@@ -179,7 +221,7 @@ CREATE TABLE orders (
   user_id          BIGINT NOT NULL,
   status           ENUM('PENDING','PAID','FAILED') NOT NULL DEFAULT 'PENDING' COMMENT '결제대기/결제완료/결제실패',
   items_amount     INT NOT NULL COMMENT '상품 금액 합계',
-  shipping_amount  INT NOT NULL DEFAULT 0 COMMENT '배송비 합계',
+  shipping_amount  INT NOT NULL DEFAULT 0 COMMENT '주문 당시 배송비 합계',
   point_used       INT NOT NULL DEFAULT 0,
   pay_amount       INT NOT NULL COMMENT '실제 결제 금액',
   payment_method   VARCHAR(30) NULL,
@@ -202,9 +244,9 @@ CREATE TABLE deliveries (
   id            BIGINT AUTO_INCREMENT PRIMARY KEY,
   order_id      BIGINT NOT NULL,
   seller_id     BIGINT NULL COMMENT 'NULL이면 북네스트가 발송',
-  status        ENUM('PREPARING','SHIPPING','DELIVERED','CANCELED') NOT NULL DEFAULT 'PREPARING'
-                COMMENT '상품준비/배송중/배송완료/취소',
-  shipping_fee  INT NOT NULL DEFAULT 0,
+  status        ENUM('READY','PREPARING','SHIPPED','SHIPPING','DELIVERED','CANCELED') NOT NULL DEFAULT 'READY'
+                COMMENT '결제완료(발송 전)/상품준비/발송/배송중/배송완료/취소. 회원 중고는 READY에서 SHIPPING으로 바뀐다',
+  shipping_fee  INT NOT NULL DEFAULT 0 COMMENT '지금까지 실제로 받은 배송비. 일부 취소하면 다시 계산한다',
   carrier       VARCHAR(30) NULL,
   tracking_no   VARCHAR(50) NULL,
   ship_deadline DATETIME NULL COMMENT '회원 중고: 영업일 3일',
@@ -225,7 +267,8 @@ CREATE TABLE order_items (
   point_used    INT NOT NULL DEFAULT 0 COMMENT '이 상품에 나눠진 적립금. 부분 환불 계산용',
   status        ENUM('ORDERED','CANCELED','RETURN_REQUESTED','DISPUTED','CONFIRMED','REFUNDED') NOT NULL DEFAULT 'ORDERED'
                 COMMENT '주문됨/취소/반품요청/분쟁중/구매확정/환불완료',
-  refund_amount INT NULL,
+  refund_amount INT NULL COMMENT '결제 수단으로 돌려준 금액',
+  refund_point  INT NULL COMMENT '적립금으로 돌려준 금액',
   seller_rating TINYINT NULL COMMENT '판매자 평점 1~5',
   confirmed_at  DATETIME NULL,
   FOREIGN KEY (order_id) REFERENCES orders(id),
@@ -285,8 +328,9 @@ CREATE TABLE settlements (
   user_id            BIGINT NOT NULL COMMENT '돈을 받을 회원',
   order_item_id      BIGINT NULL UNIQUE COMMENT '회원 중고 판매 대금일 때',
   buyback_request_id BIGINT NULL UNIQUE COMMENT '매입 대금일 때',
-  fee                INT NOT NULL DEFAULT 0 COMMENT '수수료 10%',
-  amount             INT NOT NULL COMMENT '실제 보낼 금액',
+  fee                INT NOT NULL DEFAULT 0 COMMENT '판매가의 수수료 10%. 배송비에는 적용하지 않는다',
+  shipping_fee       INT NOT NULL DEFAULT 0 COMMENT '함께 보낼 배송비. 배송마다 한 번만 더한다',
+  amount             INT NOT NULL COMMENT '실제 보낼 금액 (판매가 - 수수료 + 배송비)',
   status             ENUM('SCHEDULED','DONE','HOLD') NOT NULL DEFAULT 'SCHEDULED' COMMENT '정산예정/완료/보류',
   scheduled_date     DATE NOT NULL,
   settled_at         DATETIME NULL,
