@@ -15,6 +15,8 @@ export const integer = (label: string, min: number, max: number) =>
     .min(min, `${label} ${min} 이상으로 입력해 주세요.`)
     .max(max, `${label} ${max.toLocaleString("ko-KR")} 이하로 입력해 주세요.`);
 
+export const bookId = z.coerce.number("도서 번호를 확인해 주세요.").int().positive("도서 번호를 확인해 주세요.");
+
 // 새 책 한 종류의 재고 한도
 export const MAX_STOCK = 1_000_000;
 

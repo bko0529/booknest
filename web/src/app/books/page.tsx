@@ -69,7 +69,7 @@ function Results({ books, total, page, pageSize, params }: ResultsProps) {
       {books.length > 0 ? (
         <ol className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4">
           {books.map((book) => (
-            <Card key={book.id} title={book.title} author={`${book.author} · ${book.publisher}`} coverUrl={book.coverUrl}>
+            <Card key={book.id} bookId={book.id} title={book.title} author={`${book.author} · ${book.publisher}`} coverUrl={book.coverUrl}>
               <Prices book={book} />
               <p className="text-neutral-600">
                 직매입 {book.buybackCount} · 회원 {book.memberCount}

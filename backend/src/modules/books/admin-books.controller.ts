@@ -2,15 +2,13 @@ import type { RequestHandler } from "express";
 import { z } from "zod";
 import { validate } from "../../validate.ts";
 import { changeSaleStatus, deleteBooks, editBook, getBook, listBooks, restock } from "./admin-books.service.ts";
-import { editableFields, integer, MAX_STOCK } from "./books.schema.ts";
+import { bookId, editableFields, integer, MAX_STOCK } from "./books.schema.ts";
 
 const listSchema = z.object({
   query: z.string("검색어를 확인해 주세요.").trim().max(100, "검색어는 100자까지 입력할 수 있습니다.").default(""),
   stock: z.enum(["SOLD_OUT", "LOW"]).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(100_000).catch(1),
 });
-
-const bookId = z.coerce.number("도서 번호를 확인해 주세요.").int().positive("도서 번호를 확인해 주세요.");
 
 const bookIds = z
   .array(z.int("도서를 선택해 주세요.").positive("도서를 선택해 주세요."), "도서를 선택해 주세요.")

@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
 
@@ -152,3 +153,39 @@ export async function searchBooks(params: URLSearchParams): Promise<SearchResult
   if (!res.ok && res.status !== 400) throw new Error(`도서 검색 실패: ${res.status}`);
   return res.json();
 }
+
+type Grade = UsedBookCard["grade"];
+export type NewProduct = { id: number; price: number; status: "ON_SALE" | "SOLD_OUT" };
+export type BuybackProduct = { id: number; grade: Grade; price: number };
+export type MemberProduct = BuybackProduct & {
+  shippingFee: number;
+  imageUrls: string[] | null;
+  sellerNickname: string;
+  sellerRating: number | null;
+};
+export type BookDetail = {
+  id: number;
+  isbn: string;
+  title: string;
+  author: string;
+  publisher: string;
+  publishedDate: string | null;
+  listPrice: number;
+  coverUrl: string | null;
+  description: string | null;
+  toc: string | null;
+  ratingAvg: number;
+  reviewCount: number;
+  newProduct: NewProduct | null;
+  buybackProducts: BuybackProduct[];
+  memberProducts: MemberProduct[];
+};
+
+// 없는 도서이면 null. 제목과 본문에서 함께 쓰므로 한 요청에서 한 번만 부른다.
+export const getBook = cache(async (id: string): Promise<BookDetail | null> => {
+  if (!/^[1-9]\d{0,14}$/.test(id)) return null;
+  const res = await fetch(`${backendUrl}/api/books/${id}`, { cache: "no-store" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`도서 조회 실패: ${res.status}`);
+  return res.json();
+});

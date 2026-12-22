@@ -1,19 +1,23 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { BookCard } from "@/lib/api";
 import { BookCover } from "./book-cover";
 
 export const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
 
-type CardProps = { title: string; author: string; coverUrl: string | null; rank?: number; children: ReactNode };
+type CardProps = { bookId: number; title: string; author: string; coverUrl: string | null; rank?: number; children: ReactNode };
 
 // 메인 화면과 검색 결과에서 책 한 권을 보여주는 칸
-export function Card({ title, author, coverUrl, rank, children }: CardProps) {
+export function Card({ bookId, title, author, coverUrl, rank, children }: CardProps) {
   return (
-    <li className="min-w-0 text-sm">
+    <li className="group relative min-w-0 text-sm">
       <BookCover url={coverUrl} />
-      <h3 className="mt-2 line-clamp-2 font-medium break-words">
-        {rank && <span className="mr-1 text-green-700">{rank}</span>}
-        {title}
+      <h3 className="mt-2 flex font-medium break-words">
+        {rank && <span className="mr-1 shrink-0 text-green-700">{rank}</span>}
+        {/* 링크를 칸 전체로 넓혀서 표지를 눌러도 열린다. */}
+        <Link href={`/books/${bookId}`} className="min-w-0 group-hover:underline after:absolute after:inset-0">
+          <span className="line-clamp-2">{title}</span>
+        </Link>
       </h3>
       <p className="truncate text-neutral-600">{author}</p>
       {children}
