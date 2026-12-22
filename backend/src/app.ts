@@ -1,6 +1,7 @@
 import express from "express";
 import { requireAdmin, requireLogin } from "./middlewares/auth.ts";
 import { errorHandler, notFound } from "./middlewares/error.ts";
+import { addressesRouter, addressLookupsRouter } from "./modules/addresses/addresses.routes.ts";
 import { adminBooksRouter, booksRouter, categoriesRouter } from "./modules/books/books.routes.ts";
 import { cartRouter } from "./modules/cart/cart.routes.ts";
 import { healthRouter } from "./modules/health/health.routes.ts";
@@ -24,6 +25,8 @@ app.use("/api/categories", categoriesRouter);
 app.use("/api/books", booksRouter);
 app.use("/api/wishlists", wishlistsRouter);
 app.use("/api/cart-items", cartRouter);
+app.use("/api/addresses", addressesRouter);
+app.use("/api/address-lookups", addressLookupsRouter);
 
 // /api/admin으로 시작하는 주소는 모두 관리자만 쓸 수 있다.
 app.use("/api/admin", requireLogin, requireAdmin, adminBooksRouter);

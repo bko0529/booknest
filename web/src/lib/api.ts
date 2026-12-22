@@ -234,3 +234,20 @@ export async function getCart(): Promise<Cart> {
   if (!res.ok) throw new Error(`장바구니 조회 실패: ${res.status}`);
   return res.json();
 }
+
+export type Address = {
+  id: number;
+  recipient: string;
+  phone: string;
+  zipcode: string;
+  address: string;
+  addressDetail: string;
+  isDefault: boolean;
+};
+
+// 기본 배송지가 맨 앞에 온다. path는 로그인한 뒤 돌아올 화면이다.
+export async function getAddresses(path: string): Promise<Address[]> {
+  const res = (await fetchWithSession("/api/addresses")) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`배송지 조회 실패: ${res.status}`);
+  return (await res.json()).addresses;
+}
