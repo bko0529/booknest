@@ -78,3 +78,40 @@ export async function getCategories(): Promise<Category[]> {
   if (!res.ok) throw new Error(`카테고리 조회 실패: ${res.status}`);
   return (await res.json()).categories;
 }
+
+export type AdminBook = {
+  id: number;
+  isbn: string;
+  title: string;
+  author: string;
+  publisher: string;
+  coverUrl: string | null;
+  listPrice: number;
+  price: number;
+  stock: number;
+  status: "ON_SALE" | "SOLD_OUT" | "STOPPED";
+};
+export type AdminBookDetails = AdminBook & { description: string | null; toc: string | null };
+export type AdminBookList = { books: AdminBook[]; total: number; page: number; pageSize: number };
+
+// 로그인 쿠키를 붙여 관리자 API를 부른다. requireAdmin()으로 확인한 뒤에 쓴다.
+async function fetchAdmin(path: string): Promise<Response> {
+  const session = (await cookies()).get("session")?.value ?? "";
+  const res = await fetch(`${backendUrl}/api/admin${path}`, {
+    cache: "no-store",
+    headers: { Cookie: `session=${session}` },
+  });
+  if (!res.ok && res.status !== 404) throw new Error(`관리자 API 조회 실패: ${path} ${res.status}`);
+  return res;
+}
+
+export async function getAdminBooks(query: string, page: number): Promise<AdminBookList> {
+  const res = await fetchAdmin(`/books?${new URLSearchParams({ query, page: page.toString() })}`);
+  return res.json();
+}
+
+// 없는 도서이면 null
+export async function getAdminBook(id: number): Promise<AdminBookDetails | null> {
+  const res = await fetchAdmin(`/books/${id}`);
+  return res.ok ? res.json() : null;
+}

@@ -1,4 +1,11 @@
 import { Router } from "express";
+import {
+  deleteAdminBooks,
+  getAdminBook,
+  getAdminBooks,
+  patchAdminBook,
+  patchSaleStatus,
+} from "./admin-books.controller.ts";
 import { getBookInfo, getCategories, postBook } from "./books.controller.ts";
 
 export const categoriesRouter = Router();
@@ -8,3 +15,9 @@ categoriesRouter.get("/", getCategories);
 export const adminBooksRouter = Router();
 adminBooksRouter.get("/book-infos/:isbn", getBookInfo);
 adminBooksRouter.post("/books", postBook);
+adminBooksRouter.get("/books", getAdminBooks);
+adminBooksRouter.delete("/books", deleteAdminBooks);
+// "status"가 도서 번호로 읽히지 않게 /books/:id보다 먼저 둔다.
+adminBooksRouter.patch("/books/status", patchSaleStatus);
+adminBooksRouter.get("/books/:id", getAdminBook);
+adminBooksRouter.patch("/books/:id", patchAdminBook);

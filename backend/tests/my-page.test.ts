@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app.ts";
 import { pool, withTransaction } from "../src/db.ts";
 import { insertUser, replacePassword } from "../src/modules/users/users.repository.ts";
+import { clearDb } from "./clear-db.ts";
 
 const person = { name: "김독서", birthDate: "2000-01-02", phone: "01012345678" };
 const email = "reader@example.com";
@@ -28,9 +29,7 @@ async function verify(changes: object = {}, purpose = "CHANGE_PHONE"): Promise<s
 }
 
 beforeEach(async () => {
-  for (const table of ["sessions", "point_histories", "user_agreements", "identity_verifications", "users"]) {
-    await pool.query(`DELETE FROM ${table}`);
-  }
+  await clearDb();
   userId = await withTransaction((conn) =>
     insertUser(conn, { email, passwordHash, nickname: "책벌레", ...person, role: "USER", pointBalance: 1000 }),
   );

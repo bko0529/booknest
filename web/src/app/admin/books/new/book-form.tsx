@@ -4,7 +4,9 @@ import { type FormEvent, useRef, useState } from "react";
 import { ErrorText, Field, Select, TextArea } from "@/components/field";
 import type { Category } from "@/lib/api";
 import { postJson } from "@/lib/post";
-import { type Errors, type FieldName, isCoverUrl, lowestPrice, validateBook, type Values } from "./validate";
+import { CoverPreview } from "../cover-preview";
+import { priceHint } from "../rules";
+import { type Errors, type FieldName, validateBook, type Values } from "./validate";
 
 export type BookInfo = {
   isbn: string;
@@ -69,12 +71,6 @@ export function BookForm({ info, categories, onRegistered }: Props) {
   }
 
   const field = (name: FieldName) => ({ name, value: values[name], error: errors[name], onChange: change });
-  const listPrice = Number(values.listPrice);
-  const priceHint =
-    listPrice > 0
-      ? `${lowestPrice(listPrice).toLocaleString("ko-KR")}원~${listPrice.toLocaleString("ko-KR")}원 (정가의 90% 이상)`
-      : undefined;
-  const coverUrl = values.coverUrl.trim();
 
   return (
     <form ref={formRef} method="post" onSubmit={submit} noValidate className="space-y-4">
@@ -88,13 +84,9 @@ export function BookForm({ info, categories, onRegistered }: Props) {
         options={categories.map(({ id, name }) => ({ value: id.toString(), label: name }))}
       />
       <Field {...field("coverUrl")} label="표지 이미지 주소" maxLength={500} />
-      {isCoverUrl(coverUrl) && (
-        // 관리자가 넣은 어떤 주소든 미리 보여줘야 해서 next/image 대신 img를 쓴다.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={coverUrl} alt="표지 미리보기" className="h-44 rounded border border-neutral-200" />
-      )}
+      <CoverPreview url={values.coverUrl} />
       <Field {...field("listPrice")} label="정가 (원)" inputMode="numeric" />
-      <Field {...field("price")} label="판매가 (원)" inputMode="numeric" hint={priceHint} />
+      <Field {...field("price")} label="판매가 (원)" inputMode="numeric" hint={priceHint(Number(values.listPrice))} />
       <TextArea {...field("description")} label="책 소개" rows={5} maxLength={10000} />
       <TextArea {...field("toc")} label="목차 (선택)" rows={5} maxLength={10000} />
       <Field {...field("stock")} label="재고 수량 (권)" inputMode="numeric" />

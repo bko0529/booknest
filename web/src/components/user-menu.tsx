@@ -10,7 +10,7 @@ export async function UserMenu() {
       {me ? (
         <>
           {me.role === "ADMIN" && (
-            <Link href="/admin/books/new" className="shrink-0 hover:underline">
+            <Link href="/admin/books" className="shrink-0 hover:underline">
               관리자 메뉴
             </Link>
           )}

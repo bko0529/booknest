@@ -5,6 +5,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.ts";
 import { pool, withTransaction } from "../src/db.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
+import { clearDb } from "./clear-db.ts";
 
 const password = "Test1234!";
 const passwordHash = await bcrypt.hash(password, 4);
@@ -39,9 +40,7 @@ const register = (changes: object = {}, cookie = admin) =>
   request(app).post("/api/admin/books").set("Cookie", cookie).send({ ...book(), ...changes });
 
 beforeEach(async () => {
-  for (const table of ["products", "books", "sessions", "point_histories", "user_agreements", "users"]) {
-    await pool.query(`DELETE FROM ${table}`);
-  }
+  await clearDb();
   admin = await loginAs("ADMIN", "01011112222");
   member = await loginAs("USER", "01033334444");
   categoryId = (await rows("SELECT id FROM categories WHERE name = '경제·경영'"))[0]!.id;

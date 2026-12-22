@@ -6,6 +6,7 @@ import { app } from "../src/app.ts";
 import { pool } from "../src/db.ts";
 import { todayInKorea } from "../src/modules/users/age.ts";
 import { deleteExpiredVerifications } from "../src/modules/users/identity.repository.ts";
+import { clearDb } from "./clear-db.ts";
 
 const person = { name: "김독서", birthDate: "2000-01-02", phone: "01012345678" };
 const account = { email: "reader@example.com", password: "Test1234!", nickname: "책벌레" };
@@ -32,9 +33,7 @@ function signUp(verificationToken: string, changes: object = {}) {
 }
 
 beforeEach(async () => {
-  for (const table of ["point_histories", "user_agreements", "identity_verifications", "users"]) {
-    await pool.query(`DELETE FROM ${table}`);
-  }
+  await clearDb();
 });
 
 afterAll(() => pool.end());
