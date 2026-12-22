@@ -64,3 +64,17 @@ export async function getMe(): Promise<Me | null> {
 export async function requireMe(): Promise<Me> {
   return (await fetchMe()) ?? redirect("/login");
 }
+
+// 관리자 화면에서 쓴다. 관리자가 아니면 첫 화면으로 보낸다. 서버의 관리자 API도 권한을 따로 확인한다.
+export async function requireAdmin(): Promise<Me> {
+  const me = await requireMe();
+  return me.role === "ADMIN" ? me : redirect("/");
+}
+
+export type Category = { id: number; name: string };
+
+export async function getCategories(): Promise<Category[]> {
+  const res = await fetch(`${backendUrl}/api/categories`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`카테고리 조회 실패: ${res.status}`);
+  return (await res.json()).categories;
+}

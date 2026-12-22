@@ -41,3 +41,9 @@ export const requireLogin: RequestHandler = async (req, res, next) => {
   res.locals.user = user;
   next();
 };
+
+// requireLogin 다음에 둔다.
+export const requireAdmin: RequestHandler = (_req, res, next) => {
+  if (res.locals.user.role !== "ADMIN") throw new AppError(403, "ADMIN_ONLY", "관리자만 이용할 수 있습니다.");
+  next();
+};

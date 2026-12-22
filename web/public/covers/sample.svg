@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 440" role="img" aria-label="샘플 표지">
+  <rect width="300" height="440" fill="#15803d"/>
+  <rect width="22" height="440" fill="#14532d"/>
+  <rect x="60" y="90" width="190" height="120" fill="#f5f5f4"/>
+  <path d="M85 125h140M85 150h140M85 175h90" stroke="#15803d" stroke-width="8"/>
+  <text x="155" y="390" fill="#f5f5f4" font-family="sans-serif" font-size="22" text-anchor="middle">샘플 표지</text>
+</svg>
