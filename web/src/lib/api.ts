@@ -251,3 +251,26 @@ export async function getAddresses(path: string): Promise<Address[]> {
   if (!res.ok) throw new Error(`배송지 조회 실패: ${res.status}`);
   return (await res.json()).addresses;
 }
+
+export type OrderPreview = {
+  groups: {
+    sellerId: number | null;
+    sellerNickname: string | null;
+    itemsAmount: number;
+    shippingFee: number;
+    items: Omit<CartItem, "priceWhenAdded" | "status" | "selected">[];
+  }[];
+  itemsAmount: number;
+  shippingFee: number;
+  pointUsed: number;
+  payAmount: number;
+  pointBalance: number;
+};
+
+// 살 수 없는 상품이 있으면 서버의 안내 문구를 돌려준다.
+export async function getOrderPreview(items: string, path: string): Promise<OrderPreview | { message: string }> {
+  const res =
+    (await fetchWithSession(`/api/order-previews?${new URLSearchParams({ items })}`)) ?? redirect(loginPath(path));
+  if (res.status >= 500) throw new Error(`결제 금액 조회 실패: ${res.status}`);
+  return res.json();
+}

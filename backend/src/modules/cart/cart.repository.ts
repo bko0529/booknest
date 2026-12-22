@@ -23,14 +23,16 @@ export type CartRow = Product & {
 };
 
 const PRODUCT_COLUMNS = "p.type, p.status, p.stock, p.held_by AS heldBy, p.price, p.seller_id AS sellerId";
+// 장바구니와 구매 화면에 상품 한 줄을 보여줄 때 쓴다.
+export const PRODUCT_DETAIL_COLUMNS = `${PRODUCT_COLUMNS}, p.id AS productId, p.grade, p.shipping_fee AS shippingFee,
+  u.nickname AS sellerNickname, b.id AS bookId, b.title, b.cover_url AS coverUrl`;
+export const PRODUCT_DETAIL_TABLES =
+  "products p JOIN books b ON b.id = p.book_id LEFT JOIN users u ON u.id = p.seller_id";
 
 export async function findCart(userId: number): Promise<CartRow[]> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT ${PRODUCT_COLUMNS}, c.product_id AS productId, c.quantity, c.price_when_added AS priceWhenAdded,
-            p.grade, p.shipping_fee AS shippingFee, u.nickname AS sellerNickname,
-            b.id AS bookId, b.title, b.cover_url AS coverUrl
-       FROM cart_items c JOIN products p ON p.id = c.product_id JOIN books b ON b.id = p.book_id
-       LEFT JOIN users u ON u.id = p.seller_id
+    `SELECT ${PRODUCT_DETAIL_COLUMNS}, c.quantity, c.price_when_added AS priceWhenAdded
+       FROM ${PRODUCT_DETAIL_TABLES} JOIN cart_items c ON c.product_id = p.id
       WHERE c.user_id = ? ORDER BY c.created_at DESC, c.product_id DESC`,
     [userId],
   );

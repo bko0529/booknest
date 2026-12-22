@@ -91,6 +91,11 @@ export function CartView({ initialCart }: { initialCart: Cart }) {
   const available = items.filter((item) => item.status === "AVAILABLE").map((item) => item.productId);
   const chosen = available.filter((id) => selected.includes(id));
 
+  function buy() {
+    const lines = items.filter((item) => chosen.includes(item.productId));
+    router.push(`/checkout?items=${lines.map((item) => `${item.productId}:${item.quantity}`).join(",")}`);
+  }
+
   return (
     <div className="space-y-8 text-sm">
       <label className="flex w-fit items-center gap-2 font-medium">
@@ -159,6 +164,14 @@ export function CartView({ initialCart }: { initialCart: Cart }) {
           <dt className="text-base font-bold">합계 금액</dt>
           <dd className="text-right text-base font-bold">{won(cart.totalAmount)}</dd>
         </dl>
+        <button
+          type="button"
+          onClick={buy}
+          disabled={loading || chosen.length === 0}
+          className="mt-5 w-full rounded-md bg-green-700 px-4 py-3 text-base font-medium text-white hover:bg-green-800 disabled:opacity-60"
+        >
+          선택 상품 구매
+        </button>
       </section>
       <ErrorText>{error && error.productId === undefined ? error.message : undefined}</ErrorText>
     </div>

@@ -1,0 +1,41 @@
+import type { PoolConnection } from "mysql2/promise";
+import { AppError } from "../../middlewares/error.ts";
+import { addPoints, insertPointHistory, subtractPoints } from "./points.repository.ts";
+
+const MIN_POINT = 1000;
+const POINT_UNIT = 100;
+
+const notEnough = () => new AppError(409, "POINT_NOT_ENOUGH", "보유한 적립금보다 많이 사용할 수 없습니다.");
+
+// 적립금을 쓸 수 있는 금액인지 확인한다 (FR-OR-07). 0원은 쓰지 않는 것이다.
+// itemsAmount는 배송비를 뺀 상품 금액이다. 적립금으로 배송비를 낼 수는 없다.
+export function checkPointUse(amount: number, { balance, itemsAmount }: { balance: number; itemsAmount: number }): void {
+  if (amount === 0) return;
+  if (amount < MIN_POINT || amount % POINT_UNIT !== 0) {
+    throw new AppError(400, "INVALID_POINT", "적립금은 1,000원 이상부터 100원 단위로 사용할 수 있습니다.");
+  }
+  if (amount > balance) throw notEnough();
+  if (amount > itemsAmount) {
+    throw new AppError(409, "POINT_OVER_AMOUNT", "상품 금액보다 많은 적립금은 사용할 수 없습니다.");
+  }
+}
+
+// 결제를 요청할 때 먼저 뺀다. 동시에 요청해도 잔액보다 많이 쓰지 못한다.
+export async function usePoints(conn: PoolConnection, userId: number, orderId: number, amount: number): Promise<void> {
+  if (amount === 0) return;
+  if (!(await subtractPoints(conn, userId, amount))) throw notEnough();
+  await insertPointHistory(conn, { userId, amount: -amount, reason: "USE", orderId });
+}
+
+// 결제가 실패하거나 취소되거나 10분이 지나면 되돌린다.
+// 두 번 되돌리지 않도록 주문 상태를 바꾼 트랜잭션 안에서 부른다.
+export async function restorePoints(
+  conn: PoolConnection,
+  userId: number,
+  orderId: number,
+  amount: number,
+): Promise<void> {
+  if (amount === 0) return;
+  await addPoints(conn, userId, amount);
+  await insertPointHistory(conn, { userId, amount, reason: "RESTORE", orderId });
+}
