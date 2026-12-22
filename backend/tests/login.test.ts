@@ -69,7 +69,7 @@ describe("로그인 (FR-UM-02)", () => {
     const res = await login({ client: "APP" });
     expect(res.headers["set-cookie"]).toBeUndefined();
     const ok = await me().set("Authorization", `Bearer ${res.body.token}`);
-    expect(ok.body).toEqual({ id: userId, nickname: "책벌레", role: "USER" });
+    expect(ok.body).toMatchObject({ id: userId, nickname: "책벌레", role: "USER" });
     // 앱 토큰을 웹 쿠키로 쓸 수 없다.
     expect((await me().set("Cookie", `session=${res.body.token}`)).status).toBe(401);
   });

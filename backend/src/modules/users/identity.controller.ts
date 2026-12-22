@@ -7,7 +7,7 @@ import { personFields } from "./person.schema.ts";
 const bodySchema = z.object(
   {
     purpose: z.enum(
-      ["SIGNUP", "FIND_EMAIL", "RESET_PASSWORD", "UNLOCK_LOGIN", "REACTIVATE"],
+      ["SIGNUP", "FIND_EMAIL", "RESET_PASSWORD", "CHANGE_PHONE", "UNLOCK_LOGIN", "REACTIVATE"],
       "본인인증 용도를 확인해 주세요.",
     ),
     ...personFields,
