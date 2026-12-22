@@ -99,6 +99,10 @@ CREATE TABLE categories (
   name VARCHAR(50) NOT NULL UNIQUE
 ) COMMENT='카테고리';
 
+INSERT INTO categories (name) VALUES
+  ('소설'), ('시·에세이'), ('인문'), ('역사'), ('사회·정치'), ('경제·경영'), ('자기계발'), ('과학'),
+  ('컴퓨터·IT'), ('예술'), ('외국어'), ('어린이'), ('청소년'), ('만화'), ('기타');
+
 CREATE TABLE books (
   id             BIGINT AUTO_INCREMENT PRIMARY KEY,
   category_id    BIGINT NULL,

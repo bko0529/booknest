@@ -7,12 +7,14 @@ const unknownError: ApiError = {
 };
 
 // 브라우저에서 /api로 보낸다. Next.js가 Express로 전달한다.
-async function sendJson<T>(method: "POST" | "PATCH", path: string, body: unknown): Promise<ApiResult<T>> {
+async function sendJson<T>(method: "GET" | "POST" | "PATCH", path: string, body?: unknown): Promise<ApiResult<T>> {
   try {
     const res = await fetch(path, {
       method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      ...(body !== undefined && {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
     });
     const data = res.status === 204 ? null : await res.json();
     if (res.ok) return { ok: true, data };
@@ -22,5 +24,6 @@ async function sendJson<T>(method: "POST" | "PATCH", path: string, body: unknown
   }
 }
 
+export const getJson = <T>(path: string) => sendJson<T>("GET", path);
 export const postJson = <T>(path: string, body: unknown) => sendJson<T>("POST", path, body);
 export const patchJson = <T>(path: string, body: unknown) => sendJson<T>("PATCH", path, body);
