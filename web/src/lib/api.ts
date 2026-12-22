@@ -336,7 +336,8 @@ export type OrderDetail = OrderSummary & {
     shippingFee: number;
     carrier: string | null;
     trackingNo: string | null;
-    items: OrderedItem[];
+    // 취소하거나 환불한 상품에만 금액이 있다.
+    items: (OrderedItem & { refundAmount: number | null; refundPoint: number | null })[];
   }[];
 };
 
@@ -351,6 +352,28 @@ export async function getOrder(id: string, path: string): Promise<OrderDetail | 
   const res = (await fetchWithSession(`/api/orders/${encodeURIComponent(id)}`)) ?? redirect(loginPath(path));
   if (res.status === 400 || res.status === 404) return null;
   if (!res.ok) throw new Error(`주문 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+export type CancelPreview = {
+  orderId: number;
+  title: string;
+  quantity: number;
+  itemsAmount: number;
+  shippingRefund: number;
+  shippingDeduction: number;
+  refundPoint: number;
+  refundAmount: number;
+};
+
+// 취소할 수 없으면 이유를, 내 주문 상품이 아니면 null을 돌려준다.
+export async function getCancelPreview(itemId: string, path: string): Promise<CancelPreview | { reason: string } | null> {
+  const res =
+    (await fetchWithSession(`/api/order-items/${encodeURIComponent(itemId)}/cancel-preview`)) ??
+    redirect(loginPath(path));
+  if (res.status === 400 || res.status === 404) return null;
+  if (res.status === 409) return { reason: (await res.json()).message };
+  if (!res.ok) throw new Error(`환불 금액 조회 실패: ${res.status}`);
   return res.json();
 }
 

@@ -54,8 +54,15 @@ async function find(id: number): Promise<RowDataPacket> {
 
 const list = (page = "1") => request(app).get(`/api/admin/deliveries?page=${page}`).set("Cookie", admin);
 const prepare = (id: number | string) => request(app).post(`/api/admin/deliveries/${id}/prepare`).set("Cookie", admin);
-const ship = (id: number, body: object = { carrier: "CJ대한통운", trackingNo: "123456789012" }) =>
-  request(app).post(`/api/admin/deliveries/${id}/ship`).set("Cookie", admin).send(body);
+// 화면에 보이는 상품을 모두 보낸다.
+const itemIds = async (id: number) =>
+  (await pool.query<RowDataPacket[]>("SELECT id FROM order_items WHERE delivery_id = ? AND status = 'ORDERED'", [id]))[0]
+    .map((row) => row.id as number);
+const ship = async (id: number, body: object = { carrier: "CJ대한통운", trackingNo: "123456789012" }) => {
+  const ids = await itemIds(id);
+  return request(app).post(`/api/admin/deliveries/${id}/ship`).set("Cookie", admin)
+    .send({ itemIds: ids.length > 0 ? ids : [1], ...body });
+};
 
 beforeEach(async () => {
   await resetDb();
@@ -187,6 +194,20 @@ describe("상품 준비와 발송 처리 (FR-MF-09)", () => {
     expect((await ship(id, { carrier, trackingNo: "1234567890" })).status).toBe(204);
     const other = await addDelivery([await addBuybackBook(book)]);
     expect((await ship(other.id, { carrier, trackingNo: "12345678901234" })).status).toBe(204);
+  });
+
+  it("화면에서 본 상품과 지금 보낼 상품이 다르면 발송하지 않는다", async () => {
+    const { id } = await addDelivery([await addNew(book), await addBuybackBook(book)]);
+    const seen = await itemIds(id);
+    await pool.query("UPDATE order_items SET status = 'CANCELED' WHERE id = ?", [seen[0]]);
+    const tracking = { carrier: "CJ대한통운", trackingNo: "1234567890" };
+    for (const ids of [seen, [seen[0]], [seen[1], 999999]]) {
+      const res = await ship(id, { ...tracking, itemIds: ids });
+      expect([res.status, res.body.code]).toEqual([409, "ITEMS_CHANGED"]);
+    }
+    expect((await ship(id, { ...tracking, itemIds: [] })).status).toBe(400);
+    expect(await find(id)).toMatchObject({ status: "READY", tracking_no: null });
+    expect((await ship(id, { ...tracking, itemIds: [seen[1]] })).status).toBe(204);
   });
 
   it("고를 수 있는 택배사를 알려준다", async () => {

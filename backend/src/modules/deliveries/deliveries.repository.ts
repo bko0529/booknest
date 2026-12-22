@@ -1,4 +1,5 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import type { PoolConnection } from "mysql2/promise";
 import { pool } from "../../db.ts";
 import type { Tracking } from "../../external/courier.ts";
 
@@ -71,8 +72,22 @@ export async function markPreparing(id: number): Promise<boolean> {
   return result.affectedRows === 1;
 }
 
-export async function markShipped(id: number, { carrier, trackingNo }: Tracking): Promise<boolean> {
-  const [result] = await pool.execute<ResultSetHeader>(
+// 배송을 잠그고 지금 보낼 상품을 읽는다. 구매 취소와 동시에 처리되지 않는다.
+export async function lockItemIds(conn: PoolConnection, id: number): Promise<number[]> {
+  await conn.execute("SELECT id FROM deliveries WHERE id = ? FOR UPDATE", [id]);
+  const [rows] = await conn.execute<RowDataPacket[]>(
+    "SELECT id FROM order_items WHERE delivery_id = ? AND status = 'ORDERED'",
+    [id],
+  );
+  return rows.map((row) => row.id);
+}
+
+export async function markShipped(
+  conn: PoolConnection,
+  id: number,
+  { carrier, trackingNo }: Tracking,
+): Promise<boolean> {
+  const [result] = await conn.execute<ResultSetHeader>(
     `UPDATE deliveries SET status = 'SHIPPED', carrier = ?, tracking_no = ?, shipped_at = NOW()
       WHERE id = ? AND seller_id IS NULL AND status IN ('READY', 'PREPARING')`,
     [carrier, trackingNo, id],
