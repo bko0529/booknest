@@ -22,7 +22,7 @@ import {
 import { checkVerifiedPerson, consumeVerification, getVerifiedPerson } from "./identity.service.ts";
 import { BCRYPT_ROUNDS } from "./users.service.ts";
 
-const MAX_FAILS = 5;
+export const MAX_FAILS = 5;
 // 요청이 없을 때 로그인을 유지하는 시간(분)
 const SESSION_MINUTES: Record<Client, number> = { WEB: 30, APP: 30 * 24 * 60 };
 

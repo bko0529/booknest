@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { requireMe } from "@/lib/api";
+
+export const metadata: Metadata = { title: "마이페이지 | 북네스트" };
+
+export default function MyPage() {
+  return (
+    <main className="mx-auto max-w-lg px-6 py-12">
+      <h1 className="mb-8 text-2xl font-bold">마이페이지</h1>
+      <Suspense fallback={<p className="text-neutral-600">불러오는 중...</p>}>
+        <AccountInfo />
+      </Suspense>
+    </main>
+  );
+}
+
+async function AccountInfo() {
+  const me = await requireMe();
+  const rows = [
+    ["아이디", me.email],
+    ["닉네임", me.nickname],
+    ["이름", me.name],
+    ["생년월일", me.birthDate],
+    ["전화번호", me.phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3")],
+    ["적립금", `${me.pointBalance.toLocaleString("ko-KR")}원`],
+  ];
+  return (
+    <section>
+      <h2 className="mb-3 font-bold">계정 정보</h2>
+      <dl className="divide-y divide-neutral-200 border-y border-neutral-200">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex gap-4 py-3">
+            <dt className="w-24 shrink-0 text-neutral-600">{label}</dt>
+            <dd className="min-w-0 break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-6 flex gap-4 font-medium text-green-700">
+        <Link href="/my-page/password" className="underline">
+          비밀번호 변경
+        </Link>
+        <Link href="/my-page/phone" className="underline">
+          전화번호 변경
+        </Link>
+      </p>
+    </section>
+  );
+}

@@ -13,6 +13,9 @@ export async function UserMenu() {
             <span className="shrink-0 rounded bg-neutral-200 px-2 py-0.5 text-xs">관리자</span>
           )}
           <span className="truncate">{me.nickname}님</span>
+          <Link href="/my-page" className="shrink-0 hover:underline">
+            마이페이지
+          </Link>
           <LogoutButton />
         </>
       ) : (

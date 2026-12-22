@@ -3,7 +3,7 @@ import type { PoolConnection } from "mysql2/promise";
 import { pool } from "../../db.ts";
 import type { Person } from "../../external/identity.ts";
 
-export type Purpose = "SIGNUP" | "FIND_EMAIL" | "RESET_PASSWORD" | "UNLOCK_LOGIN" | "REACTIVATE";
+export type Purpose = "SIGNUP" | "FIND_EMAIL" | "RESET_PASSWORD" | "CHANGE_PHONE" | "UNLOCK_LOGIN" | "REACTIVATE";
 
 export async function insertVerification(tokenHash: string, purpose: Purpose, person: Person): Promise<void> {
   await pool.execute(

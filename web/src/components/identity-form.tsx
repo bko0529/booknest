@@ -7,14 +7,22 @@ import { type Person, validatePerson } from "@/lib/validate-person";
 import { ErrorText, Field } from "./field";
 
 type Props = {
-  purpose: "FIND_EMAIL" | "RESET_PASSWORD";
+  purpose: "FIND_EMAIL" | "RESET_PASSWORD" | "CHANGE_PHONE";
+  description?: string;
+  phoneLabel?: string;
   initialError?: string;
   // 인증한 뒤 할 일. 실패하면 보여줄 문구를 돌려준다.
   onVerified: (verificationToken: string) => Promise<string | undefined> | void;
 };
 
 // 이름, 생년월일, 전화번호로 본인인증을 하는 폼
-export function IdentityForm({ purpose, initialError, onVerified }: Props) {
+export function IdentityForm({
+  purpose,
+  description = "가입할 때 입력한 정보로 본인인증을 해 주세요.",
+  phoneLabel = "전화번호",
+  initialError,
+  onVerified,
+}: Props) {
   const ready = useReady();
   const [values, setValues] = useState<Person>({ name: "", birthDate: "", phone: "" });
   const [errors, setErrors] = useState<Partial<Person>>({});
@@ -48,10 +56,10 @@ export function IdentityForm({ purpose, initialError, onVerified }: Props) {
   return (
     // method="post"는 폼이 직접 보내지더라도 개인정보가 주소창에 남지 않게 한다.
     <form method="post" onSubmit={submit} noValidate className="space-y-4">
-      <p className="text-neutral-600">가입할 때 입력한 정보로 본인인증을 해 주세요.</p>
+      <p className="text-neutral-600">{description}</p>
       <Field {...field("name")} label="이름" autoComplete="name" maxLength={50} />
       <Field {...field("birthDate")} label="생년월일" type="date" autoComplete="bday" />
-      <Field {...field("phone")} label="전화번호" type="tel" autoComplete="tel" />
+      <Field {...field("phone")} label={phoneLabel} type="tel" autoComplete="tel" />
       <p className="text-sm text-neutral-600">테스트용 인증입니다. 실제로 본인을 확인하지 않습니다.</p>
       <ErrorText>{formError}</ErrorText>
       <button
