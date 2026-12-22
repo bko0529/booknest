@@ -137,3 +137,18 @@ export async function getFeaturedBooks(): Promise<FeaturedBooks> {
   if (!res.ok) throw new Error(`메인 화면 도서 조회 실패: ${res.status}`);
   return res.json();
 }
+
+export type SearchedBook = BookCard & {
+  buybackCount: number;
+  memberCount: number;
+  ratingAvg: number;
+  reviewCount: number;
+};
+export type SearchResult = { books: SearchedBook[]; total: number; page: number; pageSize: number };
+
+// 조건이 잘못되었으면(예: 최소 가격이 최대 가격보다 큼) 서버의 안내 문구를 돌려준다.
+export async function searchBooks(params: URLSearchParams): Promise<SearchResult | { message: string }> {
+  const res = await fetch(`${backendUrl}/api/books?${params}`, { cache: "no-store" });
+  if (!res.ok && res.status !== 400) throw new Error(`도서 검색 실패: ${res.status}`);
+  return res.json();
+}
