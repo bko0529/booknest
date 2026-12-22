@@ -28,5 +28,5 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
   console.error(error);
-  res.status(500).json({ code: "INTERNAL_ERROR", message: "서버에 문제가 생겼습니다." });
+  res.status(500).json({ code: "INTERNAL_ERROR", message: "서버에 문제가 생겼습니다. 잠시 후 다시 시도해 주세요." });
 };
