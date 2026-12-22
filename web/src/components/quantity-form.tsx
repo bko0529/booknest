@@ -9,10 +9,12 @@ type Props = {
   buttonText: string;
   pending: boolean;
   onSubmit: (quantity: number) => void;
+  // 있으면 바로 구매 버튼도 보여준다.
+  onBuy?: (quantity: number) => void;
 };
 
 // 새 책의 수량을 입력하는 칸. 수량이 맞는지는 서버가 확인한다.
-export function QuantityForm({ title, initial, buttonText, pending, onSubmit }: Props) {
+export function QuantityForm({ title, initial, buttonText, pending, onSubmit, onBuy }: Props) {
   const ready = useReady();
   const [value, setValue] = useState(String(initial));
 
@@ -22,7 +24,7 @@ export function QuantityForm({ title, initial, buttonText, pending, onSubmit }: 
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex items-center gap-2">
+    <form onSubmit={submit} noValidate className="flex flex-wrap items-center gap-2">
       <input
         type="number"
         min={1}
@@ -38,6 +40,17 @@ export function QuantityForm({ title, initial, buttonText, pending, onSubmit }: 
       >
         {buttonText}
       </button>
+      {onBuy && (
+        <button
+          type="button"
+          onClick={() => onBuy(Number(value))}
+          disabled={!ready || pending}
+          aria-label={`${title} 바로 구매`}
+          className="rounded-md bg-green-700 px-3 py-1.5 font-medium text-white hover:bg-green-800 disabled:opacity-60"
+        >
+          바로 구매
+        </button>
+      )}
     </form>
   );
 }

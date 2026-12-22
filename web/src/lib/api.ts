@@ -274,3 +274,19 @@ export async function getOrderPreview(items: string, path: string): Promise<Orde
   if (res.status >= 500) throw new Error(`결제 금액 조회 실패: ${res.status}`);
   return res.json();
 }
+
+export type Order = {
+  id: number;
+  orderNo: string;
+  status: "PENDING" | "PAID" | "FAILED";
+  payAmount: number;
+  paymentMethod: string | null;
+};
+
+// 내 주문이 아니거나 없으면 null
+export async function getOrder(id: string, path: string): Promise<Order | null> {
+  const res = (await fetchWithSession(`/api/orders/${encodeURIComponent(id)}`)) ?? redirect(loginPath(path));
+  if (res.status === 400 || res.status === 404) return null;
+  if (!res.ok) throw new Error(`주문 조회 실패: ${res.status}`);
+  return res.json();
+}

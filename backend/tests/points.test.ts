@@ -4,7 +4,7 @@ import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app.ts";
 import { pool, withTransaction } from "../src/db.ts";
-import { checkPointUse, restorePoints, usePoints } from "../src/modules/points/points.service.ts";
+import { allocatePoints, checkPointUse, restorePoints, usePoints } from "../src/modules/points/points.service.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { addBook, addBuybackBook, addMemberBook, addNew, insert, resetDb } from "./book-fixtures.ts";
 
@@ -58,6 +58,15 @@ describe("적립금 사용 조건 (FR-OR-07)", () => {
   it("보유 적립금이나 상품 금액보다 많이 쓸 수 없다", () => {
     expect([code(5000), code(5100)]).toEqual(["OK", "POINT_NOT_ENOUGH"]);
     expect([code(3000, 5000, 3000), code(3000, 5000, 2999)]).toEqual(["OK", "POINT_OVER_AMOUNT"]);
+  });
+});
+
+describe("적립금을 상품마다 나누기 (FR-PO-09)", () => {
+  it("비율로 나누고 1원 미만은 버린 뒤, 남은 금액은 가장 큰 상품에 더한다", () => {
+    expect(allocatePoints(2000, [16200, 8900])).toEqual([1291, 709]);
+    expect(allocatePoints(1000, [100, 100, 100])).toEqual([334, 333, 333]);
+    expect(allocatePoints(0, [5000, 3000])).toEqual([0, 0]);
+    expect(allocatePoints(3000, [3000])).toEqual([3000]);
   });
 });
 

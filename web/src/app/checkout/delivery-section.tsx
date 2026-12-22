@@ -12,24 +12,27 @@ import { getJson } from "@/lib/post";
 const MAX_ADDRESSES = 5;
 const buttonClass = "rounded-md border border-green-700 px-4 py-2 text-sm font-medium text-green-700 hover:bg-green-50";
 
+export type Delivery = { addressId?: number; recipient: string; phone: string; deliveryMessage: string };
+
+// 고른 배송지의 수령인과 연락처를 채운다.
+export const fillDelivery = (address?: Address): Omit<Delivery, "deliveryMessage"> => ({
+  addressId: address?.id,
+  recipient: address?.recipient ?? "",
+  phone: address ? formatPhone(address.phone) : "",
+});
+
+type Props = { path: string; initialAddresses: Address[]; delivery: Delivery; onChange: (changes: Partial<Delivery>) => void };
+
 // 배송지를 고르고 수령인과 요청사항을 적는다 (FR-OR-04).
-export function DeliverySection({ path, initialAddresses }: { path: string; initialAddresses: Address[] }) {
+export function DeliverySection({ path, initialAddresses, delivery, onChange }: Props) {
   const router = useRouter();
   const [addresses, setAddresses] = useState(initialAddresses);
-  // 기본 배송지가 없으면 회원이 직접 고른다.
-  const initial = initialAddresses.find((address) => address.isDefault);
-  const [selectedId, setSelectedId] = useState(initial?.id);
-  const [recipient, setRecipient] = useState(initial?.recipient ?? "");
-  const [phone, setPhone] = useState(initial ? formatPhone(initial.phone) : "");
-  const [message, setMessage] = useState("");
   const [open, setOpen] = useState<"list" | "form">();
   const [error, setError] = useState<string>();
-  const selected = addresses.find((address) => address.id === selectedId);
+  const selected = addresses.find((address) => address.id === delivery.addressId);
 
   function select(address: Address) {
-    setSelectedId(address.id);
-    setRecipient(address.recipient);
-    setPhone(formatPhone(address.phone));
+    onChange(fillDelivery(address));
     setOpen(undefined);
   }
 
@@ -93,7 +96,7 @@ export function DeliverySection({ path, initialAddresses }: { path: string; init
             <li key={address.id}>
               <button
                 type="button"
-                aria-pressed={address.id === selectedId}
+                aria-pressed={address.id === delivery.addressId}
                 onClick={() => select(address)}
                 className="w-full px-4 py-3 text-left text-sm break-words hover:bg-green-50 aria-pressed:bg-green-50"
               >
@@ -126,28 +129,28 @@ export function DeliverySection({ path, initialAddresses }: { path: string; init
           <Field
             name="orderRecipient"
             label="수령인 이름"
-            value={recipient}
+            value={delivery.recipient}
             autoComplete="name"
             maxLength={50}
-            onChange={(_name, value) => setRecipient(value)}
+            onChange={(_name, recipient) => onChange({ recipient })}
           />
           <Field
             name="orderPhone"
             label="연락처"
             type="tel"
-            value={phone}
+            value={delivery.phone}
             autoComplete="tel"
             maxLength={20}
-            onChange={(_name, value) => setPhone(value)}
+            onChange={(_name, phone) => onChange({ phone })}
           />
           <Field
             name="deliveryMessage"
             label="배송 요청사항 (선택)"
-            value={message}
-            hint={`${message.length}/50자`}
+            value={delivery.deliveryMessage}
+            hint={`${delivery.deliveryMessage.length}/50자`}
             autoComplete="off"
             maxLength={50}
-            onChange={(_name, value) => setMessage(value)}
+            onChange={(_name, deliveryMessage) => onChange({ deliveryMessage })}
           />
         </div>
       )}

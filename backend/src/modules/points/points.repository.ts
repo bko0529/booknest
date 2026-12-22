@@ -2,8 +2,11 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { PoolConnection } from "mysql2/promise";
 import { pool } from "../../db.ts";
 
-export async function findPointBalance(userId: number): Promise<number> {
-  const [rows] = await pool.execute<RowDataPacket[]>("SELECT point_balance AS balance FROM users WHERE id = ?", [
+export async function findPointBalance(
+  userId: number,
+  conn: Pick<PoolConnection, "execute"> = pool,
+): Promise<number> {
+  const [rows] = await conn.execute<RowDataPacket[]>("SELECT point_balance AS balance FROM users WHERE id = ?", [
     userId,
   ]);
   return rows[0]?.balance ?? 0;
