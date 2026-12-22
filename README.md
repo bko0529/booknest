@@ -28,12 +28,13 @@
 | `mobile/` | iOS, Android 앱 (회원) |
 | `backend/` | API 서버 |
 | `db/` | 테이블 생성 SQL |
-| `docs/` | 요구사항 정의서, 기술 정의서, ERD |
+| `docs/` | 요구사항 정의서, 기술 정의서, 개발 단계, ERD |
 
 ## 문서
 
 - [요구사항 정의서](docs/요구사항_정의서.docx)
 - [기술 정의서](docs/기술_정의서.docx)
+- [개발 단계](docs/개발_단계.md)
 - [DB 생성 SQL](db/booknest_schema.sql)
 
 ![전체 ERD](docs/erd/ERD_1_전체_관계.png)
@@ -105,15 +106,43 @@ Android 휴대폰을 USB로 연결했다면 `adb reverse tcp:4000 tcp:4000`을 �
 
 ```bash
 cd backend && npm run typecheck && npm test
+cd ../web && npm run typecheck && npm run lint && npm run build
 cd ../mobile && npm run typecheck && npm run lint && npm test
 ```
 
+## 깃 사용 방법
+
+`main`에는 바로 푸시하지 않고, 할 일마다 브랜치를 만들어 Pull Request로 합칩니다.
+
+```bash
+git switch main
+git pull
+git switch -c feature/signup
+# 코드 작성
+git add .
+git commit -m "feat: 회원가입 API 추가 (FR-UM-01)"
+git push -u origin feature/signup
+```
+
+| 시작 글자 | 쓰는 때 | 브랜치 예 |
+|---|---|---|
+| `feat` | 새 기능 | `feature/signup` |
+| `fix` | 오류 수정 | `fix/login-error` |
+| `docs` | 문서 | `docs/erd` |
+| `test` | 테스트 | `test/refund` |
+| `chore` | 설정, 라이브러리 | `chore/ci` |
+
+Pull Request를 만들면 GitHub Actions가 서버와 DB, 웹, 앱을 자동으로 검사합니다. 세 가지가 모두 초록색일 때 합칩니다.
+
 ## 개발 단계
 
-- [ ] 0. 개발 환경과 DB 생성
-- [ ] 1. 회원가입, 로그인, 도서 등록과 검색
-- [ ] 2. 장바구니, 주문, 모의 결제
-- [ ] 3. 발송, 취소, 반품, 구매확정, 적립금
-- [ ] 4. 회원 간 거래, 분쟁, 정산
-- [ ] 5. 직매입, 리뷰, 고객센터, 관리자 현황
-- [ ] 6. 배포와 전체 점검
+할 일과 요구사항 ID는 [개발 단계](docs/개발_단계.md)에서 관리합니다.
+
+- [ ] S1. 회원: 웹에서 가입하고 로그인할 수 있다.
+- [ ] S2. 도서: 관리자가 책을 등록하면 누구나 검색해서 볼 수 있다.
+- [ ] S3. 구매: 새 책을 장바구니에 담아 모의 결제까지 할 수 있다.
+- [ ] S4. 주문 이후: 발송, 취소, 반품, 구매확정이 규칙대로 처리된다.
+- [ ] S5. 회원 간 거래: 회원끼리 중고 책을 사고팔고 정산까지 된다.
+- [ ] S6. 매입과 운영: 북네스트가 중고 책을 사들여 팔고, 관리자 기능이 모두 된다.
+- [ ] S7. 북네스트만의 기능: 가격 제안, 독서 기록, AI 도우미, 제일 싼 조합 찾기를 웹에서 쓸 수 있다.
+- [ ] S8. 앱과 배포: 휴대폰 앱에서 구매하고, 인터넷 주소로 접속할 수 있다.
