@@ -2,8 +2,8 @@ import type { RequestHandler } from "express";
 import { z } from "zod";
 import { readToken, SESSION_COOKIE, sessionCookieOptions } from "../../middlewares/auth.ts";
 import { validate } from "../../validate.ts";
-import { emailField } from "./account.schema.ts";
-import { login, logout } from "./auth.service.ts";
+import { accountFields, emailField } from "./account.schema.ts";
+import { findEmail, login, logout, resetPassword } from "./auth.service.ts";
 
 const loginSchema = z.object(
   {
@@ -30,4 +30,22 @@ export const postLogout: RequestHandler = async (req, res) => {
   const found = readToken(req);
   if (found) await logout(found.token);
   res.clearCookie(SESSION_COOKIE, sessionCookieOptions).status(204).end();
+};
+
+const verificationToken = z.string("본인인증을 완료해 주세요.").min(1, "본인인증을 완료해 주세요.");
+const findEmailSchema = z.object({ verificationToken }, "본인인증을 완료해 주세요.");
+const resetPasswordSchema = z.object(
+  { verificationToken, password: accountFields.password },
+  "새 비밀번호를 입력해 주세요.",
+);
+
+export const postFindEmail: RequestHandler = async (req, res) => {
+  const input = validate(findEmailSchema, req.body);
+  res.json({ maskedEmail: await findEmail(input.verificationToken) });
+};
+
+export const postResetPassword: RequestHandler = async (req, res) => {
+  const input = validate(resetPasswordSchema, req.body);
+  await resetPassword(input.verificationToken, input.password);
+  res.status(204).end();
 };

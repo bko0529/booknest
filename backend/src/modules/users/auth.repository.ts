@@ -1,6 +1,7 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { PoolConnection } from "mysql2/promise";
 import { pool } from "../../db.ts";
+import type { Person } from "../../external/identity.ts";
 
 export type Client = "WEB" | "APP";
 export type LoginUser = { id: number; nickname: string; role: "USER" | "ADMIN" };
@@ -46,8 +47,35 @@ export async function reactivateUser(conn: PoolConnection, userId: number): Prom
   await conn.execute("UPDATE users SET status = 'ACTIVE' WHERE id = ? AND status = 'DORMANT'", [userId]);
 }
 
-export async function updateLastActive(conn: PoolConnection, userId: number): Promise<void> {
-  await conn.execute("UPDATE users SET last_active_at = NOW() WHERE id = ?", [userId]);
+// 비밀번호를 비교하는 사이에 비밀번호가 재설정됐으면 false.
+export async function updateLastActive(conn: PoolConnection, userId: number, passwordHash: string): Promise<boolean> {
+  const [result] = await conn.execute<ResultSetHeader>(
+    "UPDATE users SET last_active_at = NOW() WHERE id = ? AND password_hash = ?",
+    [userId, passwordHash],
+  );
+  return result.affectedRows === 1;
+}
+
+export async function findAccountByPerson(person: Person): Promise<{ id: number; email: string } | null> {
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT id, email FROM users
+      WHERE phone = ? AND name = ? AND birth_date = ? AND status <> 'WITHDRAWN'`,
+    [person.phone, person.name, person.birthDate],
+  );
+  return (rows[0] as { id: number; email: string } | undefined) ?? null;
+}
+
+// 본인인증을 마쳤으므로 로그인 실패 횟수도 초기화한다.
+export async function updatePassword(conn: PoolConnection, userId: number, passwordHash: string): Promise<boolean> {
+  const [result] = await conn.execute<ResultSetHeader>(
+    "UPDATE users SET password_hash = ?, login_fail_count = 0 WHERE id = ? AND status <> 'WITHDRAWN'",
+    [passwordHash, userId],
+  );
+  return result.affectedRows === 1;
+}
+
+export async function deleteUserSessions(conn: PoolConnection, userId: number): Promise<void> {
+  await conn.execute("DELETE FROM sessions WHERE user_id = ?", [userId]);
 }
 
 export async function insertSession(
