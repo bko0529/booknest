@@ -1,17 +1,6 @@
 import type { RowDataPacket } from "mysql2";
 import { pool } from "../../db.ts";
-
-export type BookCard = {
-  id: number;
-  title: string;
-  author: string;
-  publisher: string;
-  coverUrl: string | null;
-  // 새 책을 팔지 않거나 판매 중지했으면 둘 다 null
-  newPrice: number | null;
-  newStatus: "ON_SALE" | "SOLD_OUT" | null;
-  usedLowestPrice: number | null;
-};
+import { type BookCard, CARD_COLUMNS, VISIBLE_NEW } from "./book-card.ts";
 
 export type UsedBookCard = {
   productId: number;
@@ -23,13 +12,6 @@ export type UsedBookCard = {
   grade: "BEST" | "GOOD" | "FAIR";
   price: number;
 };
-
-const CARD_COLUMNS = `b.id, b.title, b.author, b.publisher, b.cover_url AS coverUrl,
-  n.price AS newPrice, n.status AS newStatus,
-  (SELECT MIN(u.price) FROM products u
-    WHERE u.book_id = b.id AND u.type <> 'NEW' AND u.status = 'ON_SALE') AS usedLowestPrice`;
-// 판매 중지하거나 삭제한 새 책은 보여주지 않는다. 품절은 보여준다.
-const VISIBLE_NEW = "n.book_id = b.id AND n.type = 'NEW' AND n.status IN ('ON_SALE', 'SOLD_OUT')";
 
 // 최근 30일 동안 결제된 수량이 많은 순서. 새 책과 중고를 합하고 취소와 환불은 뺀다.
 export async function findBestsellers(limit: number): Promise<BookCard[]> {

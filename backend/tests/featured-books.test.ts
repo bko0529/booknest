@@ -1,48 +1,8 @@
-import type { ResultSetHeader } from "mysql2";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app.ts";
-import { pool, withTransaction } from "../src/db.ts";
-import { insertUser } from "../src/modules/users/users.repository.ts";
-import { clearDb } from "./clear-db.ts";
-
-let userId: number;
-let count = 0;
-
-async function insert(table: string, values: object): Promise<number> {
-  const [result] = await pool.query<ResultSetHeader>(`INSERT INTO ${table} SET ?`, [values]);
-  return result.insertId;
-}
-
-const addBook = (title: string, published: string | null = "2024-01-01") =>
-  insert("books", {
-    isbn: `97889${String(++count).padStart(8, "0")}`,
-    title, author: "저자", publisher: "출판사", published_date: published, list_price: 20000,
-  });
-
-const addNew = (bookId: number, status = "ON_SALE") =>
-  insert("products", { book_id: bookId, type: "NEW", price: 18000, stock: status === "SOLD_OUT" ? 0 : 10, status });
-
-const addMemberBook = (bookId: number, changes: object = {}) =>
-  insert("products", {
-    book_id: bookId, type: "MEMBER", price: 9000, grade: "GOOD", seller_id: userId, shipping_fee: 3000, ...changes,
-  });
-
-async function sell(
-  productId: number,
-  quantity: number,
-  { order = "PAID", item = "ORDERED", paidAgo = "0 DAY" } = {},
-): Promise<void> {
-  const orderId = await insert("orders", {
-    order_no: `T${++count}`, user_id: userId, status: order, items_amount: 1000, pay_amount: 1000,
-    recipient: "김독서", recipient_phone: "01012345678", zipcode: "00000", address: "주소", expires_at: new Date(),
-  });
-  if (order === "PAID") await pool.query(`UPDATE orders SET paid_at = NOW() - INTERVAL ${paidAgo} WHERE id = ?`, [orderId]);
-  const deliveryId = await insert("deliveries", { order_id: orderId });
-  await insert("order_items", {
-    order_id: orderId, delivery_id: deliveryId, product_id: productId, quantity, unit_price: 1000, status: item,
-  });
-}
+import { pool } from "../src/db.ts";
+import { addBook, addMemberBook, addNew, resetDb, sell } from "./book-fixtures.ts";
 
 async function featured() {
   const res = await request(app).get("/api/books/featured");
@@ -51,16 +11,7 @@ async function featured() {
 }
 const titles = (books: { title: string }[]) => books.map((book) => book.title);
 
-beforeEach(async () => {
-  await clearDb();
-  userId = await withTransaction((conn) =>
-    insertUser(conn, {
-      email: "reader@example.com", passwordHash: "x", name: "김독서", nickname: "독서왕", phone: "01012345678",
-      birthDate: "2000-01-02", role: "USER", pointBalance: 0,
-    }),
-  );
-});
-
+beforeEach(resetDb);
 afterAll(() => pool.end());
 
 describe("메인 화면 (FR-SC-01)", () => {
@@ -109,13 +60,13 @@ describe("메인 화면 (FR-SC-01)", () => {
   });
 
   it("신간은 출간일이 최근인 순서이고, 품절은 보여주고 판매 중지와 삭제는 뺀다", async () => {
-    await addNew(await addBook("날짜 없음", null));
-    await addNew(await addBook("2023년", "2023-05-01"));
-    await addNew(await addBook("2025년 품절", "2025-05-01"), "SOLD_OUT");
-    await addNew(await addBook("2024년", "2024-05-01"));
-    await addNew(await addBook("중지", "2026-01-01"), "STOPPED");
-    await addNew(await addBook("삭제", "2026-01-01"), "DELETED");
-    await addMemberBook(await addBook("중고만", "2026-01-01"));
+    await addNew(await addBook("날짜 없음", { published_date: null }));
+    await addNew(await addBook("2023년", { published_date: "2023-05-01" }));
+    await addNew(await addBook("2025년 품절", { published_date: "2025-05-01" }), "SOLD_OUT");
+    await addNew(await addBook("2024년", { published_date: "2024-05-01" }));
+    await addNew(await addBook("중지", { published_date: "2026-01-01" }), "STOPPED");
+    await addNew(await addBook("삭제", { published_date: "2026-01-01" }), "DELETED");
+    await addMemberBook(await addBook("중고만", { published_date: "2026-01-01" }));
     const { newReleases } = await featured();
     expect(titles(newReleases)).toEqual(["2025년 품절", "2024년", "2023년", "날짜 없음"]);
     expect(newReleases[0].newStatus).toBe("SOLD_OUT");
