@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { won } from "@/components/book-card";
 import { BookCover } from "@/components/book-cover";
-import { getBook } from "@/lib/api";
+import { WishButton } from "@/components/wish-button";
+import { getBook, getWished } from "@/lib/api";
 import { SaleTabs } from "./sale-tabs";
 
 type Props = PageProps<"/books/[id]">;
@@ -61,6 +62,11 @@ async function Book({ params }: { params: Props["params"] }) {
             <dt className="text-neutral-600">정가</dt>
             <dd>{won(book.listPrice)}</dd>
           </dl>
+          <div className="mt-6">
+            <Suspense fallback={<p className="py-2 text-sm text-neutral-600">관심 도서 확인 중...</p>}>
+              <Wish bookId={book.id} title={book.title} />
+            </Suspense>
+          </div>
         </div>
       </div>
       <section className="mt-12">
@@ -72,6 +78,10 @@ async function Book({ params }: { params: Props["params"] }) {
       <TextSection title="목차" text={book.toc} />
     </>
   );
+}
+
+async function Wish({ bookId, title }: { bookId: number; title: string }) {
+  return <WishButton bookId={bookId} title={title} wished={await getWished(bookId)} />;
 }
 
 function TextSection({ title, text }: { title: string; text: string | null }) {
