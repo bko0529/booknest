@@ -321,3 +321,37 @@ export async function getOrder(id: string, path: string): Promise<OrderDetail | 
   if (!res.ok) throw new Error(`주문 조회 실패: ${res.status}`);
   return res.json();
 }
+
+export type Notification = {
+  id: number;
+  title: string;
+  content: string;
+  linkPath: string | null;
+  read: boolean;
+  createdAt: string;
+};
+export type NotificationList = {
+  notifications: Notification[];
+  unreadCount: number;
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export async function getNotifications(page: string, path: string): Promise<NotificationList> {
+  const res =
+    (await fetchWithSession(`/api/notifications?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`알림 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+// 상단 메뉴에서 쓴다. 알 수 없으면 0으로 답해 화면 전체가 멈추지 않게 한다.
+export async function getUnreadCount(): Promise<number> {
+  await cookies();
+  try {
+    const res = await fetchWithSession("/api/notifications/unread-count");
+    return res?.ok ? (await res.json()).unreadCount : 0;
+  } catch {
+    return 0;
+  }
+}

@@ -33,6 +33,12 @@ export async function findWishedBookIds(conn: PoolConnection, userId: number): P
   return rows.map((row) => row.book_id);
 }
 
+// 이 도서를 관심 도서로 등록한 회원
+export async function findWisherIds(conn: PoolConnection, bookId: number): Promise<number[]> {
+  const [rows] = await conn.execute<RowDataPacket[]>("SELECT user_id FROM wishlists WHERE book_id = ?", [bookId]);
+  return rows.map((row) => row.user_id);
+}
+
 export async function insertWish(conn: PoolConnection, userId: number, bookId: number): Promise<void> {
   await conn.execute("INSERT INTO wishlists (user_id, book_id) VALUES (?, ?)", [userId, bookId]);
 }

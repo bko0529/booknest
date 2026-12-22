@@ -5,6 +5,7 @@ import { addressesRouter, addressLookupsRouter } from "./modules/addresses/addre
 import { adminBooksRouter, booksRouter, categoriesRouter } from "./modules/books/books.routes.ts";
 import { cartRouter } from "./modules/cart/cart.routes.ts";
 import { healthRouter } from "./modules/health/health.routes.ts";
+import { notificationsRouter } from "./modules/notifications/notifications.routes.ts";
 import { orderPreviewsRouter, ordersRouter } from "./modules/orders/orders.routes.ts";
 import { authRouter } from "./modules/users/auth.routes.ts";
 import { identityRouter } from "./modules/users/identity.routes.ts";
@@ -28,6 +29,7 @@ app.use("/api/wishlists", wishlistsRouter);
 app.use("/api/cart-items", cartRouter);
 app.use("/api/order-previews", orderPreviewsRouter);
 app.use("/api/orders", ordersRouter);
+app.use("/api/notifications", notificationsRouter);
 app.use("/api/addresses", addressesRouter);
 app.use("/api/address-lookups", addressLookupsRouter);
 

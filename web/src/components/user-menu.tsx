@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { getMe } from "@/lib/api";
+import { getMe, getUnreadCount } from "@/lib/api";
 import { LogoutButton } from "./logout-button";
 
 // 로그인 상태에 따라 상단 메뉴를 바꾼다.
 export async function UserMenu() {
-  const me = await getMe();
+  const [me, unreadCount] = await Promise.all([getMe(), getUnreadCount()]);
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 text-sm font-medium">
       {me ? (
@@ -15,6 +15,15 @@ export async function UserMenu() {
             </Link>
           )}
           <span className="truncate">{me.nickname}님</span>
+          <Link href="/my-page/notifications" className="shrink-0 hover:underline">
+            알림
+            {unreadCount > 0 && (
+              <span className="ml-1 rounded-full bg-green-700 px-1.5 py-0.5 text-xs text-white">
+                <span className="sr-only">읽지 않음 </span>
+                {unreadCount.toLocaleString("ko-KR")}
+              </span>
+            )}
+          </Link>
           <Link href="/cart" className="shrink-0 hover:underline">
             장바구니
           </Link>

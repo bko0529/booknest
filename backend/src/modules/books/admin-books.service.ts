@@ -1,5 +1,7 @@
 import { withTransaction } from "../../db.ts";
 import { AppError } from "../../middlewares/error.ts";
+import { notify } from "../notifications/notifications.service.ts";
+import { findWisherIds } from "../wishlists/wishlists.repository.ts";
 import {
   addStock,
   type AdminBookDetails,
@@ -8,6 +10,7 @@ import {
   findNewBooks,
   findTitlesInProgress,
   lockNewProducts,
+  lockSoldOut,
   markDeleted,
   resumeSelling,
   type StockFilter,
@@ -81,12 +84,23 @@ export async function editBook(bookId: number, changes: BookChanges): Promise<vo
   }
 }
 
-// 재입고 알림(FR-SC-08)은 알림함과 함께 S3-6에서 붙인다.
+// 품절이던 책이 들어오면 관심 도서로 등록한 회원에게 알린다 (FR-SC-08).
+// 알릴 회원은 재고와 함께 찾아 두고, 알림은 재고를 저장한 뒤에 보낸다.
 export async function restock(bookId: number, quantity: number) {
-  const added = await addStock(bookId, quantity, MAX_STOCK);
-  const { stock, status } = await getBook(bookId);
+  const { added, wisherIds } = await withTransaction(async (conn) => {
+    const soldOut = await lockSoldOut(conn, bookId);
+    const added = await addStock(conn, bookId, quantity, MAX_STOCK);
+    return { added, wisherIds: added && soldOut ? await findWisherIds(conn, bookId) : [] };
+  });
+  const { title, stock, status } = await getBook(bookId);
   if (!added) {
     throw new AppError(409, "STOCK_LIMIT_EXCEEDED", `재고는 ${MAX_STOCK.toLocaleString("ko-KR")}권까지 둘 수 있습니다.`);
   }
+  await notify(wisherIds, {
+    type: "WISHLIST",
+    title: "관심 도서 재입고",
+    content: `「${title}」 새 책이 다시 들어왔습니다.`,
+    linkPath: `/books/${bookId}`,
+  });
   return { stock, status };
 }

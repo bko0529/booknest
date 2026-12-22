@@ -120,10 +120,24 @@ export async function updateNewBook(bookId: number, listPrice: number, changes: 
   return result.affectedRows > 0;
 }
 
+// 입고하는 동안 상태가 바뀌지 않게 새 책 상품을 잠그고, 품절인지 알려준다.
+export async function lockSoldOut(conn: PoolConnection, bookId: number): Promise<boolean> {
+  const [rows] = await conn.execute<RowDataPacket[]>(
+    "SELECT status FROM products WHERE book_id = ? AND type = 'NEW' FOR UPDATE",
+    [bookId],
+  );
+  return rows[0]?.status === "SOLD_OUT";
+}
+
 // 재고를 읽고 다시 쓰지 않고 한 SQL로 더해서, 동시에 입고하거나 주문해도 수량이 틀어지지 않는다.
 // 품절이면 판매중으로 바꾸고, 판매 중지한 책은 재고만 늘린다.
-export async function addStock(bookId: number, quantity: number, maxStock: number): Promise<boolean> {
-  const [result] = await pool.execute<ResultSetHeader>(
+export async function addStock(
+  conn: PoolConnection,
+  bookId: number,
+  quantity: number,
+  maxStock: number,
+): Promise<boolean> {
+  const [result] = await conn.execute<ResultSetHeader>(
     `UPDATE products SET stock = stock + ?, status = IF(status = 'SOLD_OUT', 'ON_SALE', status)
       WHERE book_id = ? AND type = 'NEW' AND status <> 'DELETED' AND stock + ? <= ?`,
     [quantity, bookId, quantity, maxStock],
