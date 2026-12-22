@@ -8,8 +8,10 @@ const idError = "배송 번호를 확인해 주세요.";
 const deliveryId = z.coerce.number(idError).int(idError).positive(idError);
 const pageSchema = z.object({ page: z.coerce.number().int().min(1).max(100_000).catch(1) });
 const trackingError = "송장번호를 숫자 10~14자리로 입력해 주세요.";
+const itemsError = "보낼 상품을 확인해 주세요.";
 const shipSchema = z.object(
   {
+    itemIds: z.array(z.int(itemsError), itemsError).min(1, itemsError),
     carrier: z.enum(carriers, "택배사를 선택해 주세요."),
     // 송장에 적힌 대로 붙임표나 띄어쓰기를 넣어도 숫자만 저장한다.
     trackingNo: z
@@ -35,6 +37,7 @@ export const postPrepare: RequestHandler = async (req, res) => {
 
 export const postShip: RequestHandler = async (req, res) => {
   const id = validate(deliveryId, req.params.id);
-  await ship(id, validate(shipSchema, req.body));
+  const { itemIds, ...tracking } = validate(shipSchema, req.body);
+  await ship(id, tracking, itemIds);
   res.status(204).end();
 };

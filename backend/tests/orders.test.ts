@@ -11,7 +11,7 @@ import { addBook, addBuybackBook, addMemberBook, addNew, insert, resetDb } from 
 
 vi.mock("../src/external/payment.ts", async (original) => {
   const real = await original<typeof payment>();
-  return { confirmPayment: vi.fn(real.confirmPayment), cancelPayment: vi.fn(real.cancelPayment) };
+  return { ...real, confirmPayment: vi.fn(real.confirmPayment), cancelPayment: vi.fn(real.cancelPayment) };
 });
 
 const password = "Test1234!";

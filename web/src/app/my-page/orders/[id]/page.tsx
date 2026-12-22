@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 import { won } from "@/components/book-card";
+import { Lines } from "@/components/lines";
 import { getOrder } from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import { formatPhone } from "@/lib/format-phone";
@@ -27,6 +28,9 @@ async function Order({ params }: { params: Props["params"] }) {
   const { id } = await params;
   const order = await getOrder(id, `/my-page/orders/${id}`);
   if (!order) notFound();
+  const canceled = order.groups.flatMap((group) => group.items).filter((item) => item.refundAmount !== null);
+  const refundAmount = canceled.reduce((sum, item) => sum + (item.refundAmount ?? 0), 0);
+  const refundPoint = canceled.reduce((sum, item) => sum + (item.refundPoint ?? 0), 0);
   return (
     <div className="space-y-10">
       <Section title="주문 정보">
@@ -52,7 +56,22 @@ async function Order({ params }: { params: Props["params"] }) {
               )}
               <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
                 {group.items.map((item) => (
-                  <OrderedItemRow key={item.id} item={item} />
+                  <OrderedItemRow key={item.id} item={item}>
+                    {item.refundAmount !== null && (
+                      <p className="break-keep text-neutral-600">
+                        환불 {won(item.refundAmount)}, 돌려받은 적립금 {won(item.refundPoint ?? 0)}
+                      </p>
+                    )}
+                    {(item.status === "READY" || item.status === "PREPARING") && (
+                      <Link
+                        href={`/my-page/orders/${order.id}/cancel/${item.id}`}
+                        aria-label={`${item.title} 구매 취소`}
+                        className="mt-1 inline-block underline"
+                      >
+                        구매 취소
+                      </Link>
+                    )}
+                  </OrderedItemRow>
                 ))}
               </ul>
             </div>
@@ -77,6 +96,12 @@ async function Order({ params }: { params: Props["params"] }) {
             ["적립금 사용", order.pointUsed > 0 ? `-${won(order.pointUsed)}` : won(0)],
             ["결제 금액", won(order.payAmount)],
             ["결제 수단", order.paymentMethod],
+            ...(canceled.length > 0
+              ? ([
+                  ["환불한 금액", won(refundAmount)],
+                  ["돌려받은 적립금", won(refundPoint)],
+                ] satisfies [string, string][])
+              : []),
           ]}
         />
       </Section>
@@ -95,14 +120,3 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     </section>
   );
 }
-
-const Lines = ({ rows }: { rows: [string, string][] }) => (
-  <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-    {rows.map(([label, value]) => (
-      <div key={label} className="contents">
-        <dt className="text-neutral-600">{label}</dt>
-        <dd className="min-w-0 break-words">{value}</dd>
-      </div>
-    ))}
-  </dl>
-);

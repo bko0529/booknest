@@ -25,7 +25,12 @@ export function DeliveryCard({ delivery, carriers, onDone }: Props) {
     setErrors({});
     startTransition(async () => {
       const result = await request();
-      if (!result.ok) return setErrors({ form: result.error.message });
+      if (!result.ok) {
+        setErrors({ form: result.error.message });
+        // 취소된 상품을 목록에서 빼고 다시 보여준다.
+        if (result.error.code === "ITEMS_CHANGED") router.refresh();
+        return;
+      }
       onDone(message);
       router.refresh();
     });
@@ -44,7 +49,7 @@ export function DeliveryCard({ delivery, carriers, onDone }: Props) {
     };
     if (found.carrier || found.trackingNo) return setErrors(found);
     send(
-      () => postJson(`/api/admin/deliveries/${id}/ship`, { carrier, trackingNo }),
+      () => postJson(`/api/admin/deliveries/${id}/ship`, { carrier, trackingNo, itemIds: delivery.items.map((item) => item.id) }),
       `주문번호 ${orderNo}의 발송 처리를 마쳤습니다. (${carrier} ${trackingNo.trim()})`,
     );
   }

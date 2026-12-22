@@ -1,3 +1,4 @@
+import { withTransaction } from "../../db.ts";
 import { trackDelivery, type Tracking } from "../../external/courier.ts";
 import { AppError } from "../../middlewares/error.ts";
 import { notify } from "../notifications/notifications.service.ts";
@@ -6,6 +7,7 @@ import {
   findOnTheWay,
   findOurDelivery,
   findWaiting,
+  lockItemIds,
   markDelivered,
   markPreparing,
   markShipped,
@@ -44,11 +46,18 @@ export async function startPreparing(id: number): Promise<void> {
 }
 
 // 구매 취소와 동시에 요청되면 먼저 처리된 것만 반영한다 (FR-PO-03).
-export async function ship(id: number, tracking: Tracking): Promise<void> {
+// itemIds는 관리자가 화면에서 본 상품이다. 그사이 취소된 상품이 있으면 보내지 않고 다시 확인하게 한다.
+export async function ship(id: number, tracking: Tracking, itemIds: number[]): Promise<void> {
   const { userId, orderId, orderNo } = await getOurDelivery(id);
-  if (!(await markShipped(id, tracking))) {
-    throw new AppError(409, "NOT_SHIPPABLE", "이미 발송했거나 취소된 주문입니다. 새로고침한 뒤 확인해 주세요.");
-  }
+  await withTransaction(async (conn) => {
+    const current = await lockItemIds(conn, id);
+    if (!(await markShipped(conn, id, tracking))) {
+      throw new AppError(409, "NOT_SHIPPABLE", "이미 발송했거나 취소된 주문입니다. 새로고침한 뒤 확인해 주세요.");
+    }
+    if (current.some((itemId) => !itemIds.includes(itemId)) || itemIds.some((itemId) => !current.includes(itemId))) {
+      throw new AppError(409, "ITEMS_CHANGED", "그사이 취소된 상품이 있습니다. 보낼 상품을 다시 확인해 주세요.");
+    }
+  });
   await notify([userId], {
     type: "DELIVERY",
     title: "상품 발송",

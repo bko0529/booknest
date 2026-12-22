@@ -2,6 +2,7 @@ import type { RequestHandler } from "express";
 import { z } from "zod";
 import { validate } from "../../validate.ts";
 import { recipient, recipientPhone } from "../addresses/addresses.schema.ts";
+import { cancelItem, getCancelPreview } from "./order-cancel.service.ts";
 import { getOrderDetail, getOrderHistory } from "./order-history.service.ts";
 import { orderLines } from "./orders.schema.ts";
 import { cancelOrderPayment, createOrder, payOrder } from "./orders.service.ts";
@@ -9,6 +10,8 @@ import { cancelOrderPayment, createOrder, payOrder } from "./orders.service.ts";
 const addressError = "배송지를 선택해 주세요.";
 const keyError = "결제 정보를 확인해 주세요.";
 const orderId = z.coerce.number("주문 번호를 확인해 주세요.").int().positive("주문 번호를 확인해 주세요.");
+const itemError = "주문 상품 번호를 확인해 주세요.";
+const orderItemId = z.coerce.number(itemError).int(itemError).positive(itemError);
 const orderSchema = z.object(
   {
     items: orderLines,
@@ -48,4 +51,12 @@ export const postPay: RequestHandler = async (req, res) => {
 export const postCancelPayment: RequestHandler = async (req, res) => {
   await cancelOrderPayment(res.locals.user.id, validate(orderId, req.params.id));
   res.status(204).end();
+};
+
+export const getItemCancelPreview: RequestHandler = async (req, res) => {
+  res.json(await getCancelPreview(res.locals.user.id, validate(orderItemId, req.params.id)));
+};
+
+export const postItemCancel: RequestHandler = async (req, res) => {
+  res.json(await cancelItem(res.locals.user.id, validate(orderItemId, req.params.id)));
 };

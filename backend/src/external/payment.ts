@@ -19,3 +19,8 @@ export const confirmPayment = defineExternal(
 
 // 결제를 취소하고 돈을 돌려준다. 결제된 적이 없거나 이미 취소한 번호여도 오류가 아니다.
 export const cancelPayment = defineExternal("결제 취소", async (_signal, _paymentKey: string): Promise<void> => {});
+
+export type RefundRequest = { paymentKey: string; amount: number; requestId: string };
+
+// 결제한 금액의 일부나 전부를 돌려준다. requestId가 같으면 여러 번 요청해도 한 번만 돌려준다.
+export const refundPayment = defineExternal("환불", async (_signal, _request: RefundRequest): Promise<void> => {});
