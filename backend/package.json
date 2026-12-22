@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node --env-file=.env --watch src/server.ts",
     "start": "node --env-file-if-exists=.env src/server.ts",
+    "create-admin": "node --env-file=.env src/scripts/create-admin.ts",
     "typecheck": "tsc",
     "test": "vitest run"
   },
