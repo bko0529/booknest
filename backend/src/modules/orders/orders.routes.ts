@@ -7,6 +7,7 @@ import {
   getOrders,
   postCancelPayment,
   postItemCancel,
+  postItemConfirm,
   postOrder,
   postPay,
 } from "./orders.controller.ts";
@@ -31,3 +32,4 @@ export const orderItemsRouter = Router();
 orderItemsRouter.use(requireLogin);
 orderItemsRouter.get("/:id/cancel-preview", getItemCancelPreview);
 orderItemsRouter.post("/:id/cancel", postItemCancel);
+orderItemsRouter.post("/:id/confirm", postItemConfirm);

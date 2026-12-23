@@ -8,6 +8,7 @@ import { adminDeliveriesRouter, carriersRouter } from "./modules/deliveries/deli
 import { healthRouter } from "./modules/health/health.routes.ts";
 import { notificationsRouter } from "./modules/notifications/notifications.routes.ts";
 import { orderItemsRouter, orderPreviewsRouter, ordersRouter } from "./modules/orders/orders.routes.ts";
+import { pointHistoriesRouter } from "./modules/points/points.routes.ts";
 import { adminReturnsRouter, itemReturnsRouter } from "./modules/returns/returns.routes.ts";
 import { authRouter } from "./modules/users/auth.routes.ts";
 import { identityRouter } from "./modules/users/identity.routes.ts";
@@ -33,6 +34,7 @@ app.use("/api/order-previews", orderPreviewsRouter);
 app.use("/api/orders", ordersRouter);
 app.use("/api/order-items", orderItemsRouter, itemReturnsRouter);
 app.use("/api/carriers", carriersRouter);
+app.use("/api/point-histories", pointHistoriesRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/addresses", addressesRouter);
 app.use("/api/address-lookups", addressLookupsRouter);

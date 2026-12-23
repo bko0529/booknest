@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { orderStatuses, returnReasons, returnStatuses } from "./labels";
+import type { orderStatuses, pointReasons, returnReasons, returnStatuses } from "./labels";
 import { loginPath } from "./login-path";
 
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
@@ -390,6 +390,8 @@ export type OrderDetail = OrderSummary & {
       refundAmount: number | null;
       refundPoint: number | null;
       canReturn: boolean;
+      canConfirm: boolean;
+      earnedPoint: number; // 구매확정하면 받을 적립금. 확정한 상품이면 받은 적립금
       returnStatus: ReturnStatus | null;
       rejectReason: string | null;
     })[];
@@ -457,6 +459,28 @@ export type NotificationList = {
   page: number;
   pageSize: number;
 };
+
+export type PointHistoryList = {
+  balance: number;
+  histories: {
+    id: number;
+    amount: number;
+    reason: keyof typeof pointReasons;
+    orderId: number | null;
+    orderNo: string | null;
+    createdAt: string;
+  }[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+export async function getPointHistories(page: string, path: string): Promise<PointHistoryList> {
+  const res =
+    (await fetchWithSession(`/api/point-histories?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`적립금 내역 조회 실패: ${res.status}`);
+  return res.json();
+}
 
 export async function getNotifications(page: string, path: string): Promise<NotificationList> {
   const res =

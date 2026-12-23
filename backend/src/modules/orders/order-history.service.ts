@@ -1,5 +1,6 @@
 import { AppError } from "../../middlewares/error.ts";
 import { bundleBySeller } from "../cart/shipping-fee.ts";
+import { calculateEarnedPoints } from "../points/points.service.ts";
 import { findOrderedItems, findOrderInfo, findOrders, type OrderedItem } from "./order-history.repository.ts";
 
 const PAGE_SIZE = 20;
@@ -34,6 +35,9 @@ export async function getOrderDetail(userId: number, id: number) {
       refundAmount: item.refundAmount,
       refundPoint: item.refundPoint,
       canReturn: item.canReturn === 1,
+      canConfirm: item.canConfirm === 1,
+      // 구매확정하면 받을 적립금. 이미 확정한 상품이면 받은 적립금이다.
+      earnedPoint: calculateEarnedPoints(item),
       returnStatus: item.returnStatus,
       rejectReason: item.rejectReason,
     })),
