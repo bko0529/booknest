@@ -27,7 +27,9 @@ export type OrderedItem = Pick<CartRow, "productId" | "bookId" | "title" | "cove
   trackingNo: string | null;
   refundAmount: number | null;
   refundPoint: number | null;
+  pointUsed: number;
   canReturn: 0 | 1;
+  canConfirm: 0 | 1;
   returnStatus: string | null; // 마지막 반품 요청의 처리 상태
   rejectReason: string | null;
 };
@@ -71,6 +73,7 @@ export async function findOrderedItems(orderIds: number[]): Promise<OrderedItem[
             d.shipping_fee AS shippingFee, d.carrier, d.tracking_no AS trackingNo,
             oi.refund_amount AS refundAmount, oi.refund_point AS refundPoint,
             oi.status = 'ORDERED' AND d.seller_id IS NULL AND ${WITHIN_RETURN_PERIOD} AS canReturn,
+            oi.point_used AS pointUsed, oi.status = 'ORDERED' AND d.status = 'DELIVERED' AS canConfirm,
             r.status AS returnStatus, r.reject_reason AS rejectReason,
             p.type, p.grade, b.id AS bookId, b.title, b.cover_url AS coverUrl
        FROM order_items oi JOIN deliveries d ON d.id = oi.delivery_id

@@ -1,9 +1,17 @@
 import type { PoolConnection } from "mysql2/promise";
 import { AppError } from "../../middlewares/error.ts";
-import { addPoints, insertPointHistory, subtractPoints } from "./points.repository.ts";
+import {
+  addPoints,
+  findPointBalance,
+  findPointHistories,
+  insertPointHistory,
+  subtractPoints,
+} from "./points.repository.ts";
 
 const MIN_POINT = 1000;
 const POINT_UNIT = 100;
+const EARN_PERCENT = 3;
+const PAGE_SIZE = 20;
 
 const notEnough = () => new AppError(409, "POINT_NOT_ENOUGH", "보유한 적립금보다 많이 사용할 수 없습니다.");
 
@@ -38,6 +46,30 @@ export async function restorePoints(
   if (amount === 0) return;
   await addPoints(conn, userId, amount);
   await insertPointHistory(conn, { userId, amount, reason: "RESTORE", orderId });
+}
+
+// 구매확정하면 받을 적립금 (FR-PO-06). 상품 금액에서 적립금 사용분을 뺀 금액의 3%이고 1원 미만은 버린다.
+// 배송비와 회원 중고 상품에는 적립하지 않는다.
+export function calculateEarnedPoints(item: {
+  sellerId: number | null;
+  price: number;
+  quantity: number;
+  pointUsed: number;
+}): number {
+  if (item.sellerId !== null) return 0;
+  return Math.floor(((item.price * item.quantity - item.pointUsed) * EARN_PERCENT) / 100);
+}
+
+// 두 번 지급하지 않도록 구매확정으로 바꾼 트랜잭션 안에서 부른다.
+export async function earnPoints(conn: PoolConnection, userId: number, orderId: number, amount: number): Promise<void> {
+  if (amount === 0) return;
+  await addPoints(conn, userId, amount);
+  await insertPointHistory(conn, { userId, amount, reason: "PURCHASE", orderId });
+}
+
+export async function getPointHistories(userId: number, page: number) {
+  const [balance, found] = await Promise.all([findPointBalance(userId), findPointHistories(userId, page, PAGE_SIZE)]);
+  return { balance, ...found, page, pageSize: PAGE_SIZE };
 }
 
 // 사용한 적립금을 상품 금액의 비율로 나눈다. 1원 미만은 버리고, 남은 금액은 금액이 가장 큰 상품에 더한다.

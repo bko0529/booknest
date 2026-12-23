@@ -15,9 +15,12 @@ export default function MyPage() {
       </Suspense>
       <section className="mt-10">
         <h2 className="mb-3 font-bold">내 활동</h2>
-        <p className="flex gap-4 font-medium text-green-700">
+        <p className="flex flex-wrap gap-x-4 gap-y-2 font-medium text-green-700">
           <Link href="/my-page/orders" className="underline">
             주문 내역
+          </Link>
+          <Link href="/my-page/points" className="underline">
+            적립금 내역
           </Link>
           <Link href="/my-page/wishlist" className="underline">
             관심 도서

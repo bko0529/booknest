@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/format-date";
 import { formatPhone } from "@/lib/format-phone";
 import { returnStatuses } from "@/lib/labels";
 import { OrderedItemRow } from "../ordered-item";
+import { ConfirmButton } from "./confirm-button";
 
 export const metadata: Metadata = { title: "주문 상세 | 북네스트" };
 
@@ -68,6 +69,12 @@ async function Order({ params }: { params: Props["params"] }) {
                         반품 처리 상태: {returnStatuses[item.returnStatus]}
                         {item.rejectReason && ` (사유: ${item.rejectReason})`}
                       </p>
+                    )}
+                    {item.status === "CONFIRMED" && item.earnedPoint > 0 && (
+                      <p className="text-neutral-600">받은 적립금 {won(item.earnedPoint)}</p>
+                    )}
+                    {item.canConfirm && (
+                      <ConfirmButton itemId={item.id} title={item.title} earnedPoint={item.earnedPoint} />
                     )}
                     {item.canReturn && (
                       <Link

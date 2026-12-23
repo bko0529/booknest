@@ -3,6 +3,7 @@ import { z } from "zod";
 import { validate } from "../../validate.ts";
 import { recipient, recipientPhone } from "../addresses/addresses.schema.ts";
 import { cancelItem, getCancelPreview } from "./order-cancel.service.ts";
+import { confirmItem } from "./order-confirm.service.ts";
 import { getOrderDetail, getOrderHistory } from "./order-history.service.ts";
 import { orderLines } from "./orders.schema.ts";
 import { cancelOrderPayment, createOrder, payOrder } from "./orders.service.ts";
@@ -59,4 +60,8 @@ export const getItemCancelPreview: RequestHandler = async (req, res) => {
 
 export const postItemCancel: RequestHandler = async (req, res) => {
   res.json(await cancelItem(res.locals.user.id, validate(orderItemId, req.params.id)));
+};
+
+export const postItemConfirm: RequestHandler = async (req, res) => {
+  res.json(await confirmItem(res.locals.user.id, validate(orderItemId, req.params.id)));
 };
