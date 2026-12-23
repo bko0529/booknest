@@ -11,10 +11,13 @@ type Props = {
   images: File[];
   error?: string;
   onChange: (images: File[], error?: string) => void;
+  // 이미 올린 사진. 수정할 때만 쓴다.
+  savedUrls?: string[];
+  onRemoveSaved?: (url: string) => void;
 };
 
 // 사진을 여러 번 나눠서 고를 수 있다. 서버도 개수, 용량, 형식을 다시 검사한다.
-export function ImageInput({ label, images, error, onChange }: Props) {
+export function ImageInput({ label, images, error, onChange, savedUrls = [], onRemoveSaved }: Props) {
   function add(event: ChangeEvent<HTMLInputElement>) {
     const picked = [...(event.target.files ?? [])];
     // 같은 사진을 지웠다가 다시 고를 수 있게 비운다.
@@ -23,7 +26,7 @@ export function ImageInput({ label, images, error, onChange }: Props) {
       return onChange(images, "사진은 JPG, PNG, WebP 파일만 올릴 수 있습니다.");
     }
     if (picked.some((file) => file.size > MAX_BYTES)) return onChange(images, "사진은 한 장에 4MB까지 올릴 수 있습니다.");
-    if (images.length + picked.length > MAX_IMAGES) {
+    if (savedUrls.length + images.length + picked.length > MAX_IMAGES) {
       return onChange(images, `사진은 ${MAX_IMAGES}장까지 올릴 수 있습니다.`);
     }
     onChange([...images, ...picked]);
@@ -48,6 +51,25 @@ export function ImageInput({ label, images, error, onChange }: Props) {
       <p id="images-message" className={`mt-1 text-sm ${error ? "text-red-700" : "text-neutral-600"}`}>
         {error ?? `JPG, PNG, WebP 파일을 ${MAX_IMAGES}장까지, 한 장에 4MB까지 올릴 수 있습니다.`}
       </p>
+      {savedUrls.length > 0 && (
+        <ul className="mt-2 grid grid-cols-3 gap-2 text-sm">
+          {savedUrls.map((url, index) => (
+            <li key={url}>
+              {/* 지운 사진이 남지 않게 next/image로 저장하지 않고 그대로 보여준다. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={url} alt={`올린 사진 ${index + 1}`} className="aspect-square w-full rounded border border-neutral-200 object-cover" />
+              <button
+                type="button"
+                aria-label={`올린 사진 ${index + 1} 빼기`}
+                onClick={() => onRemoveSaved?.(url)}
+                className="mt-1 underline"
+              >
+                빼기
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {images.length > 0 && (
         <ul className="mt-2 space-y-1 text-sm">
           {images.map((image, index) => (

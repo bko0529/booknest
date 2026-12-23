@@ -26,6 +26,7 @@ const sendJson = <T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: 
 
 // 사진처럼 파일이 있는 폼을 보낸다. Content-Type은 브라우저가 정한다.
 export const postForm = <T>(path: string, body: FormData) => send<T>(path, { method: "POST", body });
+export const putForm = <T>(path: string, body: FormData) => send<T>(path, { method: "PUT", body });
 export const getJson = <T>(path: string) => sendJson<T>("GET", path);
 export const postJson = <T>(path: string, body: unknown) => sendJson<T>("POST", path, body);
 export const putJson = <T>(path: string, body: unknown) => sendJson<T>("PUT", path, body);

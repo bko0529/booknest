@@ -5,6 +5,8 @@ import { won } from "@/components/book-card";
 import { BookCover } from "@/components/book-cover";
 import { WishButton } from "@/components/wish-button";
 import { getBook, getWished } from "@/lib/api";
+import { ReviewSection } from "./review-section";
+import { Reviews } from "./reviews";
 import { SaleTabs } from "./sale-tabs";
 
 type Props = PageProps<"/books/[id]">;
@@ -15,17 +17,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${book.title} | 북네스트`, description: book.description?.slice(0, 150) };
 }
 
-export default function BookPage({ params }: Props) {
+export default function BookPage({ params, searchParams }: Props) {
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
       <Suspense fallback={<p className="text-neutral-600">불러오는 중...</p>}>
-        <Book params={params} />
+        <Book params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Book({ params }: { params: Props["params"] }) {
+async function Book({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const book = await getBook((await params).id);
   if (!book) {
     return (
@@ -76,6 +78,11 @@ async function Book({ params }: { params: Props["params"] }) {
       </section>
       <TextSection title="책 소개" text={book.description} />
       <TextSection title="목차" text={book.toc} />
+      <ReviewSection>
+        <Suspense fallback={<p className="text-neutral-600">불러오는 중...</p>}>
+          <Reviews bookId={book.id} searchParams={searchParams} />
+        </Suspense>
+      </ReviewSection>
     </>
   );
 }

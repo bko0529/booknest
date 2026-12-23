@@ -73,6 +73,15 @@ async function Order({ params }: { params: Props["params"] }) {
                     {item.status === "CONFIRMED" && item.earnedPoint > 0 && (
                       <p className="text-neutral-600">받은 적립금 {won(item.earnedPoint)}</p>
                     )}
+                    {item.status === "CONFIRMED" && (
+                      <Link
+                        href={`/books/${item.bookId}#reviews`}
+                        aria-label={`${item.title} 리뷰`}
+                        className="mt-1 inline-block underline"
+                      >
+                        리뷰
+                      </Link>
+                    )}
                     {item.canConfirm && (
                       <ConfirmButton itemId={item.id} title={item.title} earnedPoint={item.earnedPoint} />
                     )}

@@ -1,7 +1,5 @@
 import type { RequestHandler } from "express";
 import { z } from "zod";
-import { AppError } from "../../middlewares/error.ts";
-import { IMAGE_NAME, uploadFolder } from "../../uploads.ts";
 import { validate } from "../../validate.ts";
 import {
   approveReturn,
@@ -12,7 +10,6 @@ import {
   getReturns,
   rejectReturn,
   requestReturn,
-  RETURN_IMAGES,
 } from "./returns.service.ts";
 
 const idError = "요청 번호를 확인해 주세요.";
@@ -66,15 +63,4 @@ export const postReject: RequestHandler = async (req, res) => {
 export const postComplete: RequestHandler = async (req, res) => {
   await completeReturn(validate(idSchema, req.params.id), validate(completeSchema, req.body).resellable);
   res.status(204).end();
-};
-
-// 회원이 보낸 사진은 관리자만 볼 수 있다. 서버가 만든 이름이 아니면 찾지 않는다.
-export const getReturnImage: RequestHandler = (req, res, next) => {
-  const missing = new AppError(404, "IMAGE_NOT_FOUND", "사진을 찾을 수 없습니다.");
-  const name = String(req.params.name);
-  if (!IMAGE_NAME.test(name)) throw missing;
-  res.set({ "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store" });
-  res.sendFile(name, { root: uploadFolder(RETURN_IMAGES), cacheControl: false }, (error) => {
-    if (error && !res.headersSent) next(missing);
-  });
 };

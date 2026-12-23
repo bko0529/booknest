@@ -267,6 +267,36 @@ export const getBook = cache(async (id: string): Promise<BookDetail | null> => {
   return res.json();
 });
 
+export type Review = {
+  id: number;
+  nickname: string;
+  rating: number;
+  content: string;
+  imageUrls: string[];
+  createdAt: string;
+};
+export type ReviewList = { reviews: Review[]; total: number; page: number; pageSize: number };
+// 구매확정 안 함, 쓸 수 있음, 이미 씀, 관리자가 삭제함
+export type MyReview =
+  | { status: "NOT_CONFIRMED" | "WRITABLE" | "REMOVED"; review: null }
+  | { status: "WRITTEN"; review: Review };
+
+export async function getReviews(bookId: number, page: string): Promise<ReviewList> {
+  const res = await fetch(`${backendUrl}/api/books/${bookId}/reviews?${new URLSearchParams({ page })}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`리뷰 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+// 이 도서에 쓴 내 리뷰. 로그인하지 않았으면 null
+export async function getMyReview(bookId: number): Promise<MyReview | null> {
+  const res = await fetchWithSession(`/api/books/${bookId}/reviews/mine`);
+  if (!res) return null;
+  if (!res.ok) throw new Error(`내 리뷰 조회 실패: ${res.status}`);
+  return res.json();
+}
+
 // 관심 도서인지 알려준다. 로그인하지 않았으면 null
 export async function getWished(bookId: number): Promise<boolean | null> {
   const res = await fetchWithSession(`/api/wishlists/${bookId}`);
