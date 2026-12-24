@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { requireMe } from "@/lib/api";
+import { getSettlementAccount, requireMe } from "@/lib/api";
 import { formatPhone } from "@/lib/format-phone";
 
 export const metadata: Metadata = { title: "마이페이지 | 북네스트" };
@@ -12,6 +12,7 @@ export default function MyPage() {
       <h1 className="mb-8 text-2xl font-bold">마이페이지</h1>
       <Suspense fallback={<p className="text-neutral-600">불러오는 중...</p>}>
         <AccountInfo />
+        <SettlementAccountInfo />
       </Suspense>
       <section className="mt-10">
         <h2 className="mb-3 font-bold">내 활동</h2>
@@ -31,6 +32,23 @@ export default function MyPage() {
         </p>
       </section>
     </main>
+  );
+}
+
+async function SettlementAccountInfo() {
+  const account = await getSettlementAccount("/my-page");
+  return (
+    <section className="mt-10">
+      <h2 className="mb-3 font-bold">정산 계좌</h2>
+      <p className="break-words">
+        {account
+          ? `${account.bankName} ${account.accountNumber} (예금주 ${account.accountHolder})`
+          : "등록한 계좌가 없습니다. 책을 팔려면 대금을 받을 계좌를 등록해 주세요."}
+      </p>
+      <Link href="/my-page/settlement-account" className="mt-3 inline-block font-medium text-green-700 underline">
+        {account ? "계좌 변경" : "계좌 등록"}
+      </Link>
+    </section>
   );
 }
 

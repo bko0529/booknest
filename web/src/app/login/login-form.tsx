@@ -1,8 +1,6 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { ErrorText, Field } from "@/components/field";
 import { type ApiError, postJson } from "@/lib/post";
@@ -16,10 +14,9 @@ type Errors = Partial<Record<FieldName | "form", string>>;
 // 이 오류를 받으면 본인인증을 해야 로그인할 수 있다.
 const purposes: Record<string, string> = { LOGIN_LOCKED: "UNLOCK_LOGIN", ACCOUNT_DORMANT: "REACTIVATE" };
 
-// next는 로그인한 뒤 돌아갈 주소이다.
+// next는 로그인한 뒤 돌아갈 주소이다. safeNext로 거른 값만 받는다.
 export function LoginForm({ next }: { next: string }) {
   const ready = useReady();
-  const router = useRouter();
   const [values, setValues] = useState(emptyValues);
   const [errors, setErrors] = useState<Errors>({});
   const [purpose, setPurpose] = useState<string | null>(null);
@@ -59,12 +56,12 @@ export function LoginForm({ next }: { next: string }) {
 
     setPending(true);
     const error = await requestLogin();
-    setPending(false);
     if (!error) {
-      router.replace(next as Route);
-      router.refresh();
+      // 자동 로그아웃된 다른 회원의 입력 값이 남지 않도록 페이지를 새로 연다.
+      window.location.replace(next);
       return;
     }
+    setPending(false);
     if (error.code in purposes) setPurpose(purposes[error.code]);
     // 본인인증으로 잠금이 풀렸지만 비밀번호가 틀린 경우이다. 다음에는 인증 없이 시도한다.
     if (error.code === "LOGIN_FAILED") setPurpose(null);

@@ -15,7 +15,7 @@ import {
 import { BCRYPT_ROUNDS } from "./users.service.ts";
 
 // 로그인을 확인한 직후에 탈퇴한 경우이다.
-const loginRequired = () => new AppError(401, "LOGIN_REQUIRED", "로그인이 필요합니다.");
+export const loginRequired = () => new AppError(401, "LOGIN_REQUIRED", "로그인이 필요합니다.");
 const passwordLocked = () =>
   new AppError(403, "PASSWORD_LOCKED", "비밀번호를 5회 연속 잘못 입력했습니다. 비밀번호 재설정을 이용해 주세요.");
 
