@@ -10,6 +10,12 @@ import { notificationsRouter } from "./modules/notifications/notifications.route
 import { orderItemsRouter, orderPreviewsRouter, ordersRouter } from "./modules/orders/orders.routes.ts";
 import { pointHistoriesRouter } from "./modules/points/points.routes.ts";
 import { adminReturnsRouter, itemReturnsRouter } from "./modules/returns/returns.routes.ts";
+import {
+  adminReviewsRouter,
+  bookReviewsRouter,
+  reviewImagesRouter,
+  reviewsRouter,
+} from "./modules/reviews/reviews.routes.ts";
 import { authRouter } from "./modules/users/auth.routes.ts";
 import { identityRouter } from "./modules/users/identity.routes.ts";
 import { termsRouter } from "./modules/users/terms.routes.ts";
@@ -27,7 +33,9 @@ app.use("/api/identity-verifications", identityRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/categories", categoriesRouter);
-app.use("/api/books", booksRouter);
+app.use("/api/books", booksRouter, bookReviewsRouter);
+app.use("/api/reviews", reviewsRouter);
+app.use("/api/review-images", reviewImagesRouter);
 app.use("/api/wishlists", wishlistsRouter);
 app.use("/api/cart-items", cartRouter);
 app.use("/api/order-previews", orderPreviewsRouter);
@@ -40,7 +48,15 @@ app.use("/api/addresses", addressesRouter);
 app.use("/api/address-lookups", addressLookupsRouter);
 
 // /api/admin으로 시작하는 주소는 모두 관리자만 쓸 수 있다.
-app.use("/api/admin", requireLogin, requireAdmin, adminBooksRouter, adminDeliveriesRouter, adminReturnsRouter);
+app.use(
+  "/api/admin",
+  requireLogin,
+  requireAdmin,
+  adminBooksRouter,
+  adminDeliveriesRouter,
+  adminReturnsRouter,
+  adminReviewsRouter,
+);
 
 // 아래 두 줄은 항상 마지막에 둔다.
 app.use(notFound);
