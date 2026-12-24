@@ -1,20 +1,20 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { postJson } from "@/lib/post";
 
 export function LogoutButton() {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
 
   async function logout() {
     setPending(true);
     const result = await postJson("/api/auth/logout", {});
-    setPending(false);
-    if (!result.ok) return alert(result.error.message);
-    router.replace("/");
-    router.refresh();
+    if (!result.ok) {
+      setPending(false);
+      return alert(result.error.message);
+    }
+    // router로 옮기면 숨은 화면에 계좌번호 같은 입력 값이 남는다. 페이지를 새로 열어 모두 지운다.
+    window.location.replace("/");
   }
 
   return (

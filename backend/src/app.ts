@@ -19,7 +19,7 @@ import {
 import { authRouter } from "./modules/users/auth.routes.ts";
 import { identityRouter } from "./modules/users/identity.routes.ts";
 import { termsRouter } from "./modules/users/terms.routes.ts";
-import { usersRouter } from "./modules/users/users.routes.ts";
+import { banksRouter, usersRouter } from "./modules/users/users.routes.ts";
 import { wishlistsRouter } from "./modules/wishlists/wishlists.routes.ts";
 
 export const app = express();
@@ -31,6 +31,7 @@ app.use("/api/health", healthRouter);
 app.use("/api/terms", termsRouter);
 app.use("/api/identity-verifications", identityRouter);
 app.use("/api/users", usersRouter);
+app.use("/api/banks", banksRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/books", booksRouter, bookReviewsRouter);

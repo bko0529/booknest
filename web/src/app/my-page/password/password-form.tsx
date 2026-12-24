@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { ErrorText, Field } from "@/components/field";
 import { patchJson } from "@/lib/post";
+import { useDone } from "@/lib/use-done";
 import { useReady } from "@/lib/use-ready";
 import { PASSWORD_HINT, validatePassword } from "@/lib/validate-password";
 import { Done } from "../done";
@@ -16,7 +17,7 @@ export function PasswordForm() {
   const [errors, setErrors] = useState<Partial<Record<FieldName | "form", string>>>({});
   const [locked, setLocked] = useState(false);
   const [pending, setPending] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useDone();
 
   function change(name: FieldName, value: string) {
     setValues((prev) => ({ ...prev, [name]: value }));
@@ -33,13 +34,16 @@ export function PasswordForm() {
     setPending(true);
     const result = await patchJson("/api/users/me/password", values);
     setPending(false);
-    if (result.ok) return setDone(true);
+    if (result.ok) {
+      setValues({ currentPassword: "", newPassword: "" });
+      return setDone("비밀번호를 바꿨습니다.");
+    }
     const { code, message } = result.error;
     setLocked(code === "PASSWORD_LOCKED");
     setErrors(code === "PASSWORD_MISMATCH" ? { currentPassword: message } : { form: message });
   }
 
-  if (done) return <Done>비밀번호를 바꿨습니다.</Done>;
+  if (done) return <Done>{done}</Done>;
 
   const field = (name: FieldName) => ({ name, value: values[name], error: errors[name], onChange: change });
 

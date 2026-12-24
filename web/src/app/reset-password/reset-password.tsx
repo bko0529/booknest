@@ -6,6 +6,7 @@ import { type FormEvent, useState } from "react";
 import { ErrorText, Field } from "@/components/field";
 import { IdentityForm } from "@/components/identity-form";
 import { postJson } from "@/lib/post";
+import { useDone } from "@/lib/use-done";
 import { PASSWORD_HINT, validatePassword } from "@/lib/validate-password";
 
 export function ResetPassword() {
@@ -15,7 +16,7 @@ export function ResetPassword() {
   const [passwordError, setPasswordError] = useState<string>();
   const [formError, setFormError] = useState<string>();
   const [pending, setPending] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useDone();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -28,7 +29,9 @@ export function ResetPassword() {
     const result = await postJson("/api/auth/reset-password", { verificationToken, password });
     setPending(false);
     if (result.ok) {
-      setDone(true);
+      setPassword("");
+      setVerificationToken(null);
+      setDone("비밀번호를 바꿨습니다.");
       // 이 브라우저의 로그인도 해제됐으므로 상단 메뉴를 다시 그린다.
       router.refresh();
       return;
@@ -41,7 +44,7 @@ export function ResetPassword() {
   if (done) {
     return (
       <div role="status">
-        <p className="text-lg font-medium">비밀번호를 바꿨습니다.</p>
+        <p className="text-lg font-medium">{done}</p>
         <p className="mt-2 text-neutral-600">모든 기기에서 로그아웃했습니다. 새 비밀번호로 로그인해 주세요.</p>
         <Link href="/login" className="mt-6 inline-block font-medium text-green-700 underline">
           로그인하기

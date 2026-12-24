@@ -357,6 +357,21 @@ export async function getAddresses(path: string): Promise<Address[]> {
   return (await res.json()).addresses;
 }
 
+export type SettlementAccount = { bankName: string; accountNumber: string; accountHolder: string };
+
+// 아직 등록하지 않았으면 null이다.
+export async function getSettlementAccount(path: string): Promise<SettlementAccount | null> {
+  const res = (await fetchWithSession("/api/users/me/settlement-account")) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`정산 계좌 조회 실패: ${res.status}`);
+  return (await res.json()).account;
+}
+
+export async function getBanks(): Promise<string[]> {
+  const res = await fetch(`${backendUrl}/api/banks`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`은행 조회 실패: ${res.status}`);
+  return (await res.json()).banks;
+}
+
 export type OrderPreview = {
   groups: {
     sellerId: number | null;
