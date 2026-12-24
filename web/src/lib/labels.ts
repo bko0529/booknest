@@ -12,6 +12,18 @@ export const orderStatuses = {
   DISPUTED: "분쟁 중",
   REFUNDED: "환불 완료",
 };
+// 판매 회원에게 보여주는 상품 상태
+export const tradeStatuses = {
+  ON_SALE: "판매 중",
+  HIDDEN: "숨김",
+  HELD: "결제 대기",
+  READY: "발송 대기",
+  SHIPPING: "배송중",
+  DELIVERED: "배송완료",
+  CONFIRMED: "거래 완료",
+  DISPUTED: "분쟁 중",
+  CANCELED: "거래 취소",
+};
 export const returnReasons = {
   CHANGE_OF_MIND: "단순 변심",
   DEFECT: "상품 불량",

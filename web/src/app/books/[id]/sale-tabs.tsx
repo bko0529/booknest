@@ -131,6 +131,7 @@ function SaleList({ type, book }: { type: SaleType; book: BookDetail }) {
             {product.sellerNickname} ·{" "}
             {product.sellerRating === null ? "판매자 평점 없음" : `판매자 평점 ${product.sellerRating.toFixed(1)}`}
           </p>
+          {product.description && <p className="mt-1 break-words whitespace-pre-line">{product.description}</p>}
           {product.imageUrls && product.imageUrls.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-2">
               {product.imageUrls.map((url, index) => (

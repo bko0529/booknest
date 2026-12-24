@@ -1,0 +1,147 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { type FormEvent, useState, useTransition } from "react";
+import { won } from "@/components/book-card";
+import { ErrorText, Field, Select, TextArea } from "@/components/field";
+import { ImageInput } from "@/components/image-input";
+import type { MyProduct } from "@/lib/api";
+import { grades } from "@/lib/labels";
+import { postForm, putForm } from "@/lib/post";
+import { useReady } from "@/lib/use-ready";
+
+const MAX_IMAGES = 5;
+const MAX_SHIPPING_FEE = 4000;
+const gradeOptions = Object.entries(grades).map(([value, label]) => ({ value, label }));
+
+type Values = { grade: string; description: string; price: string; shippingFee: string };
+type Errors = Partial<Record<keyof Values | "images" | "form", string>>;
+
+// 서버도 같은 규칙으로 다시 검사한다.
+function check(values: Values, imageCount: number, listPrice: number): Errors {
+  const errors: Errors = {};
+  if (!values.grade) errors.grade = "등급을 선택해 주세요.";
+  if (!values.description.trim()) errors.description = "상태 설명을 입력해 주세요.";
+  if (imageCount === 0) errors.images = "상품 사진을 1장 이상 올려 주세요.";
+  const price = Number(values.price);
+  if (!/^\d+$/.test(values.price) || price === 0) errors.price = "판매가를 숫자로 입력해 주세요.";
+  else if (price > listPrice) errors.price = `판매가는 정가(${won(listPrice)})보다 높을 수 없습니다.`;
+  else if (price % 100 !== 0) errors.price = "판매가를 100원 단위로 입력해 주세요.";
+  if (!/^\d+$/.test(values.shippingFee) || Number(values.shippingFee) > MAX_SHIPPING_FEE) {
+    errors.shippingFee = "배송비를 0원부터 4,000원까지 입력해 주세요.";
+  }
+  return errors;
+}
+
+type Props = {
+  listPrice: number;
+  // product가 있으면 수정, isbn이 있으면 등록
+  target: { product: MyProduct } | { isbn: string };
+  onSaved?: () => void;
+};
+
+export function ProductForm({ listPrice, target, onSaved }: Props) {
+  const product = "product" in target ? target.product : undefined;
+  const router = useRouter();
+  const ready = useReady();
+  const [pending, startTransition] = useTransition();
+  const [values, setValues] = useState<Values>({
+    grade: product?.grade ?? "",
+    description: product?.description ?? "",
+    price: product ? String(product.price) : "",
+    shippingFee: product ? String(product.shippingFee) : "",
+  });
+  const [savedUrls, setSavedUrls] = useState(product?.imageUrls ?? []);
+  const [images, setImages] = useState<File[]>([]);
+  const [errors, setErrors] = useState<Errors>({});
+
+  function change(name: keyof Values, value: string) {
+    setValues((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = { ...values, price: values.price.trim(), shippingFee: values.shippingFee.trim() };
+    const found = check(trimmed, savedUrls.length + images.length, listPrice);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    const form = new FormData();
+    for (const [name, value] of Object.entries(trimmed)) form.append(name, value);
+    if ("isbn" in target) form.append("isbn", target.isbn);
+    for (const url of savedUrls) form.append("keepImageUrls", url);
+    for (const image of images) form.append("images", image);
+    startTransition(async () => {
+      const result = product
+        ? await putForm(`/api/member-products/${product.id}`, form)
+        : await postForm("/api/member-products", form);
+      if (!result.ok) return setErrors({ form: result.error.message });
+      startTransition(() => {
+        onSaved?.();
+        router.push("/my-shop");
+        router.refresh();
+      });
+    });
+  }
+
+  return (
+    <form method="post" onSubmit={submit} noValidate className="space-y-5">
+      <Select name="grade" label="등급" value={values.grade} error={errors.grade} options={gradeOptions} onChange={change} />
+      <TextArea
+        name="description"
+        label="상태 설명"
+        value={values.description}
+        error={errors.description}
+        hint={`구매자에게 보입니다. 접힘, 낙서, 얼룩을 적어 주세요. ${values.description.length} / 500자`}
+        rows={5}
+        maxLength={500}
+        onChange={change}
+      />
+      <ImageInput
+        label="상품 사진"
+        images={images}
+        error={errors.images}
+        max={MAX_IMAGES}
+        savedUrls={savedUrls}
+        onRemoveSaved={(url) => {
+          setSavedUrls((prev) => prev.filter((other) => other !== url));
+          setErrors((prev) => ({ ...prev, images: undefined }));
+        }}
+        onChange={(next, error) => {
+          setImages(next);
+          setErrors((prev) => ({ ...prev, images: error }));
+        }}
+      />
+      <Field
+        name="price"
+        label="판매가 (원)"
+        value={values.price}
+        error={errors.price}
+        hint={`정가 ${won(listPrice)} 이하, 100원 단위`}
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={8}
+        onChange={change}
+      />
+      <Field
+        name="shippingFee"
+        label="배송비 (원)"
+        value={values.shippingFee}
+        error={errors.shippingFee}
+        hint="0원부터 4,000원까지. 0원이면 무료 배송입니다."
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={5}
+        onChange={change}
+      />
+      <ErrorText>{errors.form}</ErrorText>
+      <button
+        type="submit"
+        disabled={!ready || pending}
+        className="w-full rounded-md bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800 disabled:opacity-60"
+      >
+        {pending ? "저장하는 중..." : product ? "수정하기" : "판매 등록하기"}
+      </button>
+    </form>
+  );
+}

@@ -72,6 +72,20 @@ export async function saveBook(conn: PoolConnection, book: BookDetails): Promise
   return result.insertId;
 }
 
+// 처음 보는 도서이면 기본 정보를 저장한다. 이미 있으면 관리자가 확인한 내용일 수 있으므로 바꾸지 않는다.
+export async function insertBookIfMissing(conn: PoolConnection, book: Omit<BookDetails, "categoryId" | "description" | "toc">) {
+  const [result] = await conn.execute<ResultSetHeader>(
+    `INSERT INTO books (isbn, title, author, publisher, published_date, list_price, cover_url)
+     VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)`,
+    [book.isbn, book.title, book.author, book.publisher, book.publishedDate, book.listPrice, book.coverUrl],
+  );
+  const [rows] = await conn.execute<RowDataPacket[]>(
+    "SELECT id, title, list_price AS listPrice FROM books WHERE id = ?",
+    [result.insertId],
+  );
+  return rows[0] as { id: number; title: string; listPrice: number };
+}
+
 // 삭제한 새 책 상품이 있으면 되살리고 true를 돌려준다.
 export async function restoreNewProduct(
   conn: PoolConnection,

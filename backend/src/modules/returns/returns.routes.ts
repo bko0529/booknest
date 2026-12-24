@@ -16,7 +16,7 @@ import { RETURN_IMAGES } from "./returns.service.ts";
 // /api/order-items 아래에 연결한다.
 export const itemReturnsRouter = Router();
 itemReturnsRouter.get("/:id/return-preview", requireLogin, getItemReturnPreview);
-itemReturnsRouter.post("/:id/return-requests", requireLogin, receiveImages, postItemReturn);
+itemReturnsRouter.post("/:id/return-requests", requireLogin, receiveImages(), postItemReturn);
 
 // app.ts에서 관리자 확인을 거친 뒤 /api/admin 아래에 연결한다.
 export const adminReturnsRouter = Router();

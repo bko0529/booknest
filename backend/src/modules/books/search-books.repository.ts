@@ -32,6 +32,13 @@ const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
 // 띄어쓰기가 달라도 찾을 수 있게 빈칸을 빼고 비교한다.
 const noSpace = (column: string) => `REPLACE(${column}, ' ', '')`;
 
+// 도서는 b로 이름 붙여 쓴다. 검색어마다 제목, 저자, 출판사, ISBN 중 하나에 들어 있어야 한다.
+export function termConditions(terms: string[]): { conditions: string[]; values: string[] } {
+  const likes = terms.map((term) => `%${escapeLike(term)}%`);
+  const condition = `(${noSpace("b.title")} LIKE ? OR ${noSpace("b.author")} LIKE ? OR ${noSpace("b.publisher")} LIKE ? OR b.isbn LIKE ?)`;
+  return { conditions: likes.map(() => condition), values: likes.flatMap((like) => [like, like, like, like]) };
+}
+
 // 조건에 맞는 상품이 하나라도 있는 도서만 남긴다. lowest_price는 그중 지금 살 수 있는 가장 낮은 가격이다.
 function matchedBooks(options: SearchOptions): Sql {
   const where = ["(p.status = 'ON_SALE' OR (p.type = 'NEW' AND p.status = 'SOLD_OUT'))"];
@@ -51,13 +58,9 @@ function matchedBooks(options: SearchOptions): Sql {
     bookWhere.push("b.category_id = ?");
     values.push(options.categoryId);
   }
-  for (const term of options.terms) {
-    const like = `%${escapeLike(term)}%`;
-    bookWhere.push(
-      `(${noSpace("b.title")} LIKE ? OR ${noSpace("b.author")} LIKE ? OR ${noSpace("b.publisher")} LIKE ? OR b.isbn LIKE ?)`,
-    );
-    values.push(like, like, like, like);
-  }
+  const matched = termConditions(options.terms);
+  bookWhere.push(...matched.conditions);
+  values.push(...matched.values);
   return {
     text: `FROM (SELECT p.book_id, MIN(IF(p.status = 'ON_SALE', p.price, NULL)) AS lowest_price
                    FROM products p WHERE ${where.join(" AND ")} GROUP BY p.book_id) m

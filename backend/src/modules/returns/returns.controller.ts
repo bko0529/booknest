@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import { z } from "zod";
+import { readImages } from "../../middlewares/images.ts";
 import { validate } from "../../validate.ts";
 import {
   approveReturn,
@@ -34,8 +35,7 @@ export const getItemReturnPreview: RequestHandler = async (req, res) => {
 
 export const postItemReturn: RequestHandler = async (req, res) => {
   const itemId = validate(idSchema, req.params.id);
-  const images = ((req.files ?? []) as Express.Multer.File[]).map((file) => file.buffer);
-  res.status(201).json(await requestReturn(res.locals.user.id, itemId, validate(requestSchema, req.body), images));
+  res.status(201).json(await requestReturn(res.locals.user.id, itemId, validate(requestSchema, req.body), readImages(req)));
 };
 
 export const getCanceled: RequestHandler = async (req, res) => {
