@@ -238,6 +238,7 @@ export type MemberProduct = BuybackProduct & {
   shippingFee: number;
   description: string | null;
   imageUrls: string[] | null;
+  sellerId: number;
   sellerNickname: string;
   sellerRating: number | null;
 };
@@ -265,6 +266,33 @@ export const getBook = cache(async (id: string): Promise<BookDetail | null> => {
   const res = await fetch(`${backendUrl}/api/books/${id}`, { cache: "no-store" });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`도서 조회 실패: ${res.status}`);
+  return res.json();
+});
+
+export type SellerPage = {
+  id: number;
+  nickname: string;
+  rating: number | null; // 아직 평점을 받지 않았으면 null
+  products: {
+    id: number;
+    bookId: number;
+    title: string;
+    coverUrl: string | null;
+    grade: Grade;
+    price: number;
+    shippingFee: number;
+  }[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+// 없는 판매자이면 null. 제목과 본문에서 함께 쓰므로 한 요청에서 한 번만 부른다.
+export const getSeller = cache(async (id: string, page: string): Promise<SellerPage | null> => {
+  if (!/^[1-9]\d{0,14}$/.test(id)) return null;
+  const res = await fetch(`${backendUrl}/api/sellers/${id}?${new URLSearchParams({ page })}`, { cache: "no-store" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`판매자 조회 실패: ${res.status}`);
   return res.json();
 });
 
@@ -486,6 +514,8 @@ export type OrderDetail = OrderSummary & {
     shippingFee: number;
     carrier: string | null;
     trackingNo: string | null;
+    sellerRating: number | null; // 이 주문에 남긴 판매자 평점
+    canRateSeller: boolean;
     // 취소하거나 환불한 상품에만 금액이 있고, 반품을 요청한 적이 있는 상품에만 처리 상태가 있다.
     items: (OrderedItem & {
       refundAmount: number | null;

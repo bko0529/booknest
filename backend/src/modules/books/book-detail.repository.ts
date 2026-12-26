@@ -1,5 +1,6 @@
 import type { RowDataPacket } from "mysql2";
 import { pool } from "../../db.ts";
+import { sellerRating } from "../sellers/sellers.repository.ts";
 import type { GRADES } from "./search-books.repository.ts";
 
 type Grade = (typeof GRADES)[number];
@@ -24,6 +25,7 @@ export type MemberProduct = BuybackProduct & {
   shippingFee: number;
   description: string | null;
   imageUrls: string[] | null;
+  sellerId: number;
   sellerNickname: string;
   // 아직 평점을 받지 않은 판매자는 null
   sellerRating: number | null;
@@ -62,10 +64,7 @@ export async function findBuybackProducts(bookId: number): Promise<BuybackProduc
 export async function findMemberProducts(bookId: number): Promise<MemberProduct[]> {
   const [rows] = await pool.execute<RowDataPacket[]>(
     `SELECT p.id, p.grade, p.price, p.shipping_fee AS shippingFee, p.description, p.image_urls AS imageUrls,
-            u.nickname AS sellerNickname,
-            (SELECT CAST(AVG(i.seller_rating) AS DOUBLE)
-               FROM products s JOIN order_items i ON i.product_id = s.id
-              WHERE s.seller_id = p.seller_id) AS sellerRating
+            p.seller_id AS sellerId, u.nickname AS sellerNickname, ${sellerRating("p.seller_id")} AS sellerRating
        FROM products p JOIN users u ON u.id = p.seller_id
       WHERE p.book_id = ? AND p.type = 'MEMBER' AND p.status = 'ON_SALE' ORDER BY p.price, p.id`,
     [bookId],

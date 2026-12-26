@@ -5,7 +5,7 @@ import { BookCover } from "./book-cover";
 
 export const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
 
-type CardProps = { bookId: number; title: string; author: string; coverUrl: string | null; rank?: number; children: ReactNode };
+type CardProps = { bookId: number; title: string; author?: string; coverUrl: string | null; rank?: number; children: ReactNode };
 
 // 메인 화면과 검색 결과에서 책 한 권을 보여주는 칸
 export function Card({ bookId, title, author, coverUrl, rank, children }: CardProps) {
@@ -19,7 +19,7 @@ export function Card({ bookId, title, author, coverUrl, rank, children }: CardPr
           <span className="line-clamp-2">{title}</span>
         </Link>
       </h3>
-      <p className="truncate text-neutral-600">{author}</p>
+      {author && <p className="truncate text-neutral-600">{author}</p>}
       {children}
     </li>
   );

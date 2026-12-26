@@ -89,7 +89,7 @@ describe("판매 등록 (FR-MK-01)", () => {
     expect(body.memberProducts).toEqual([
       {
         id: res.body.id, grade: "GOOD", price: 9000, shippingFee: 3000, description: basic.description,
-        imageUrls: expect.any(Array), sellerNickname: "책방주인", sellerRating: null,
+        imageUrls: expect.any(Array), sellerId: me, sellerNickname: "책방주인", sellerRating: null,
       },
     ]);
     const [url] = body.memberProducts[0].imageUrls;

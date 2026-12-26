@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { AddToCart } from "@/components/add-to-cart";
 import { won } from "@/components/book-card";
@@ -128,7 +129,10 @@ function SaleList({ type, book }: { type: SaleType; book: BookDetail }) {
         >
           <p>등급 {grades[product.grade]}</p>
           <p className="break-words text-neutral-600">
-            {product.sellerNickname} ·{" "}
+            <Link href={`/sellers/${product.sellerId}`} className="underline">
+              {product.sellerNickname}
+            </Link>{" "}
+            ·{" "}
             {product.sellerRating === null ? "판매자 평점 없음" : `판매자 평점 ${product.sellerRating.toFixed(1)}`}
           </p>
           {product.description && <p className="mt-1 break-words whitespace-pre-line">{product.description}</p>}

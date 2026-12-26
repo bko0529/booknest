@@ -71,7 +71,7 @@ describe("판매 목록 (FR-SC-06)", () => {
     });
     const expected = {
       id: productId, grade: "GOOD", price: 9000, shippingFee: 3000, imageUrls: ["/a.jpg", "/b.jpg"],
-      description: "모서리가 조금 접혔어요.", sellerNickname: "독서왕", sellerRating: null,
+      description: "모서리가 조금 접혔어요.", sellerId: expect.any(Number), sellerNickname: "독서왕", sellerRating: null,
     };
     expect((await detail(id)).body.memberProducts).toEqual([expected]);
     // 평점은 판매자가 판 다른 책까지 합해 평균을 낸다. 평점을 남기지 않은 주문은 세지 않는다.
