@@ -6,6 +6,7 @@ import { cancelItem, getCancelPreview } from "./order-cancel.service.ts";
 import { confirmItem } from "./order-confirm.service.ts";
 import { getOrderDetail, getOrderHistory } from "./order-history.service.ts";
 import { orderLines } from "./orders.schema.ts";
+import { rateSeller } from "./seller-rating.service.ts";
 import { cancelOrderPayment, createOrder, payOrder } from "./orders.service.ts";
 
 const addressError = "배송지를 선택해 주세요.";
@@ -30,6 +31,15 @@ const orderSchema = z.object(
   "주문 정보를 입력해 주세요.",
 );
 const pageSchema = z.object({ page: z.coerce.number().int().min(1).max(100_000).catch(1) });
+const ratingError = "평점을 1점부터 5점까지 선택해 주세요.";
+const sellerError = "판매자 번호를 확인해 주세요.";
+const ratingSchema = z.object(
+  {
+    sellerId: z.int(sellerError).positive(sellerError),
+    rating: z.int(ratingError).min(1, ratingError).max(5, ratingError),
+  },
+  ratingError,
+);
 const paySchema = z.object({ paymentKey: z.string(keyError).regex(/^[\w-]{1,200}$/, keyError) }, keyError);
 
 export const postOrder: RequestHandler = async (req, res) => {
@@ -51,6 +61,13 @@ export const postPay: RequestHandler = async (req, res) => {
 
 export const postCancelPayment: RequestHandler = async (req, res) => {
   await cancelOrderPayment(res.locals.user.id, validate(orderId, req.params.id));
+  res.status(204).end();
+};
+
+export const postSellerRating: RequestHandler = async (req, res) => {
+  const id = validate(orderId, req.params.id);
+  const { sellerId, rating } = validate(ratingSchema, req.body);
+  await rateSeller(res.locals.user.id, id, sellerId, rating);
   res.status(204).end();
 };
 

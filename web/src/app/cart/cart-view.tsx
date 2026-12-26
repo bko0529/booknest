@@ -112,7 +112,16 @@ export function CartView({ initialCart }: { initialCart: Cart }) {
       {cart.groups.map((group) => (
         <section key={group.sellerId ?? "booknest"}>
           <h2 className="text-base font-bold break-words">
-            {group.sellerId === null ? "북네스트 배송" : `${group.sellerNickname}님 배송`}
+            {group.sellerId === null ? (
+              "북네스트 배송"
+            ) : (
+              <>
+                <Link href={`/sellers/${group.sellerId}`} className="underline">
+                  {group.sellerNickname}
+                </Link>
+                님 배송
+              </>
+            )}
           </h2>
           <p className="mt-1 mb-3 text-neutral-600">
             {group.sellerId === null

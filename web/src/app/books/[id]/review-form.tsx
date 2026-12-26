@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { ErrorText, TextArea } from "@/components/field";
 import { ImageInput } from "@/components/image-input";
+import { StarInput } from "@/components/star-input";
 import type { Review } from "@/lib/api";
 import { postForm, putForm } from "@/lib/post";
 import { useReady } from "@/lib/use-ready";
 
 type Errors = { rating?: string; content?: string; images?: string; form?: string };
-const ratings = [1, 2, 3, 4, 5];
 
 // review가 있으면 수정, 없으면 등록
 export function ReviewForm({ bookId, review, onClose }: { bookId: number; review?: Review; onClose?: () => void }) {
@@ -50,36 +50,16 @@ export function ReviewForm({ bookId, review, onClose }: { bookId: number; review
 
   return (
     <form method="post" onSubmit={submit} noValidate className="space-y-5">
-      <fieldset aria-describedby={errors.rating ? "rating-error" : undefined}>
-        <legend className="mb-1 text-sm font-medium">평점</legend>
-        <div className="flex items-center gap-1">
-          {ratings.map((value) => (
-            <label key={value} className="cursor-pointer rounded text-3xl leading-none text-green-700 has-focus-visible:outline-2">
-              <input
-                type="radio"
-                name="rating"
-                value={value}
-                checked={rating === value}
-                onChange={() => {
-                  setRating(value);
-                  setErrors((prev) => ({ ...prev, rating: undefined }));
-                }}
-                className="sr-only"
-              />
-              <span aria-hidden="true">{value <= rating ? "★" : "☆"}</span>
-              <span className="sr-only">{value}점</span>
-            </label>
-          ))}
-          <span aria-hidden="true" className="ml-2 text-sm text-neutral-600">
-            {rating ? `${rating}점` : "별을 눌러 주세요."}
-          </span>
-        </div>
-        {errors.rating && (
-          <p id="rating-error" className="mt-1 text-sm text-red-700">
-            {errors.rating}
-          </p>
-        )}
-      </fieldset>
+      <StarInput
+        name="rating"
+        label="평점"
+        value={rating}
+        error={errors.rating}
+        onChange={(value) => {
+          setRating(value);
+          setErrors((prev) => ({ ...prev, rating: undefined }));
+        }}
+      />
       <TextArea
         name="content"
         label="내용"

@@ -10,6 +10,7 @@ import { formatPhone } from "@/lib/format-phone";
 import { returnStatuses } from "@/lib/labels";
 import { OrderedItemRow } from "../ordered-item";
 import { ConfirmButton } from "./confirm-button";
+import { SellerRatingForm } from "./seller-rating-form";
 
 export const metadata: Metadata = { title: "주문 상세 | 북네스트" };
 
@@ -106,6 +107,19 @@ async function Order({ params }: { params: Props["params"] }) {
                   </OrderedItemRow>
                 ))}
               </ul>
+              {group.sellerRating !== null && (
+                <p className="mt-3 text-sm">
+                  판매자 평점{" "}
+                  <span aria-hidden="true" className="text-green-700">
+                    {"★".repeat(group.sellerRating)}
+                    {"☆".repeat(5 - group.sellerRating)}
+                  </span>{" "}
+                  {group.sellerRating}점을 남겼습니다.
+                </p>
+              )}
+              {group.canRateSeller && group.sellerId !== null && (
+                <SellerRatingForm orderId={order.id} sellerId={group.sellerId} nickname={group.sellerNickname ?? ""} />
+              )}
             </div>
           ))}
         </div>
