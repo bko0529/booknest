@@ -64,12 +64,14 @@ describe("판매 목록 (FR-SC-06)", () => {
     expect(ids(body.memberProducts)).toEqual([member[1], member[0]]);
   });
 
-  it("회원 중고는 닉네임, 평점, 사진, 배송비를 보여주고 다른 개인정보는 보내지 않는다", async () => {
+  it("회원 중고는 닉네임, 평점, 상태 설명, 사진, 배송비를 보여주고 다른 개인정보는 보내지 않는다", async () => {
     const id = await addBook("책");
-    const productId = await addMemberBook(id, { image_urls: JSON.stringify(["/a.jpg", "/b.jpg"]) });
+    const productId = await addMemberBook(id, {
+      image_urls: JSON.stringify(["/a.jpg", "/b.jpg"]), description: "모서리가 조금 접혔어요.",
+    });
     const expected = {
       id: productId, grade: "GOOD", price: 9000, shippingFee: 3000, imageUrls: ["/a.jpg", "/b.jpg"],
-      sellerNickname: "독서왕", sellerRating: null,
+      description: "모서리가 조금 접혔어요.", sellerNickname: "독서왕", sellerRating: null,
     };
     expect((await detail(id)).body.memberProducts).toEqual([expected]);
     // 평점은 판매자가 판 다른 책까지 합해 평균을 낸다. 평점을 남기지 않은 주문은 세지 않는다.

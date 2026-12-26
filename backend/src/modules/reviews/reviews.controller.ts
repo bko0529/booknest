@@ -1,5 +1,6 @@
-import type { Request, RequestHandler } from "express";
+import type { RequestHandler } from "express";
 import { z } from "zod";
+import { keepImageUrls, readImages } from "../../middlewares/images.ts";
 import { validate } from "../../validate.ts";
 import { bookId } from "../books/books.schema.ts";
 import { addReview, deleteMyReview, editReview, getMyReview, getReviews, removeReview } from "./reviews.service.ts";
@@ -17,14 +18,7 @@ const reviewSchema = z.object(
   },
   "평점과 리뷰 내용을 입력해 주세요.",
 );
-// 같은 이름의 값을 하나만 보내면 배열이 아니라 글자로 온다.
-const keepImageUrls = z.preprocess(
-  (value) => [...new Set([value ?? []].flat())],
-  z.array(z.string("남길 사진을 확인해 주세요."), "남길 사진을 확인해 주세요."),
-);
 const editSchema = reviewSchema.extend({ keepImageUrls });
-
-const readImages = (req: Request) => ((req.files ?? []) as Express.Multer.File[]).map((file) => file.buffer);
 
 export const getBookReviews: RequestHandler = async (req, res) => {
   res.json(await getReviews(validate(bookId, req.params.id), validate(pageSchema, req.query).page));

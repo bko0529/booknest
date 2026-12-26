@@ -22,6 +22,7 @@ export type NewProduct = { id: number; price: number; status: "ON_SALE" | "SOLD_
 export type BuybackProduct = { id: number; grade: Grade; price: number };
 export type MemberProduct = BuybackProduct & {
   shippingFee: number;
+  description: string | null;
   imageUrls: string[] | null;
   sellerNickname: string;
   // 아직 평점을 받지 않은 판매자는 null
@@ -60,7 +61,7 @@ export async function findBuybackProducts(bookId: number): Promise<BuybackProduc
 // 판매자의 이름과 연락처는 꺼내지 않는다.
 export async function findMemberProducts(bookId: number): Promise<MemberProduct[]> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT p.id, p.grade, p.price, p.shipping_fee AS shippingFee, p.image_urls AS imageUrls,
+    `SELECT p.id, p.grade, p.price, p.shipping_fee AS shippingFee, p.description, p.image_urls AS imageUrls,
             u.nickname AS sellerNickname,
             (SELECT CAST(AVG(i.seller_rating) AS DOUBLE)
                FROM products s JOIN order_items i ON i.product_id = s.id

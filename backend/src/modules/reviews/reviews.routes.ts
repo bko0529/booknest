@@ -15,10 +15,10 @@ import { REVIEW_IMAGES } from "./reviews.service.ts";
 export const bookReviewsRouter = Router();
 bookReviewsRouter.get("/:id/reviews", getBookReviews);
 bookReviewsRouter.get("/:id/reviews/mine", requireLogin, getMine);
-bookReviewsRouter.post("/:id/reviews", requireLogin, receiveImages, postReview);
+bookReviewsRouter.post("/:id/reviews", requireLogin, receiveImages(), postReview);
 
 export const reviewsRouter = Router();
-reviewsRouter.put("/:id", requireLogin, receiveImages, putReview);
+reviewsRouter.put("/:id", requireLogin, receiveImages(), putReview);
 reviewsRouter.delete("/:id", requireLogin, deleteReviewById);
 
 // 리뷰 사진은 누구나 볼 수 있다. 지운 사진이 계속 보이지 않게 브라우저가 매번 서버에 확인한다.

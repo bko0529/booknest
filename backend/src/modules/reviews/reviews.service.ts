@@ -1,6 +1,6 @@
 import type { PoolConnection } from "mysql2/promise";
 import { withTransaction } from "../../db.ts";
-import { MAX_IMAGES } from "../../middlewares/images.ts";
+import { MAX_IMAGES, tooManyImages } from "../../middlewares/images.ts";
 import { AppError } from "../../middlewares/error.ts";
 import { removeImages, saveImages } from "../../uploads.ts";
 import { lockUser } from "../users/users.repository.ts";
@@ -112,9 +112,7 @@ export async function editReview(
   { keepImageUrls, ...text }: ReviewText & { keepImageUrls: string[] },
   images: Buffer[],
 ): Promise<void> {
-  if (keepImageUrls.length + images.length > MAX_IMAGES) {
-    throw new AppError(400, "INVALID_IMAGE", `사진은 ${MAX_IMAGES}장까지 올릴 수 있습니다.`);
-  }
+  if (keepImageUrls.length + images.length > MAX_IMAGES) throw tooManyImages(MAX_IMAGES);
   const names = await saveImages(REVIEW_IMAGES, images);
   try {
     await changeReview(id, userId, async (conn, review) => {

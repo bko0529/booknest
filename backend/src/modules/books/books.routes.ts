@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireLogin } from "../../middlewares/auth.ts";
 import {
   deleteAdminBooks,
   getAdminBook,
@@ -8,6 +9,7 @@ import {
   postRestock,
 } from "./admin-books.controller.ts";
 import { getBookById } from "./book-detail.controller.ts";
+import { getBookLookups } from "./book-lookup.controller.ts";
 import { getBookInfo, getCategories, postBook } from "./books.controller.ts";
 import { getFeatured } from "./featured-books.controller.ts";
 import { getBooks } from "./search-books.controller.ts";
@@ -20,6 +22,10 @@ booksRouter.get("/", getBooks);
 booksRouter.get("/featured", getFeatured);
 // "featured"가 도서 번호로 읽히지 않게 마지막에 둔다.
 booksRouter.get("/:id", getBookById);
+
+// 팔 도서를 찾는다 (FR-MK-01, FR-ES-03). 지금 파는 상품이 없는 도서도 나온다.
+export const bookLookupsRouter = Router();
+bookLookupsRouter.get("/", requireLogin, getBookLookups);
 
 // app.ts에서 관리자 확인을 거친 뒤 /api/admin 아래에 연결한다.
 export const adminBooksRouter = Router();

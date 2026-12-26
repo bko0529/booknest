@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { orderStatuses, pointReasons, returnReasons, returnStatuses } from "./labels";
+import type { orderStatuses, pointReasons, returnReasons, returnStatuses, tradeStatuses } from "./labels";
 import { loginPath } from "./login-path";
 
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
@@ -236,6 +236,7 @@ export type NewProduct = { id: number; price: number; status: "ON_SALE" | "SOLD_
 export type BuybackProduct = { id: number; grade: Grade; price: number };
 export type MemberProduct = BuybackProduct & {
   shippingFee: number;
+  description: string | null;
   imageUrls: string[] | null;
   sellerNickname: string;
   sellerRating: number | null;
@@ -370,6 +371,61 @@ export async function getBanks(): Promise<string[]> {
   const res = await fetch(`${backendUrl}/api/banks`, { cache: "no-store" });
   if (!res.ok) throw new Error(`은행 조회 실패: ${res.status}`);
   return (await res.json()).banks;
+}
+
+export type SellerStatus = { hasAccount: boolean; restrictedUntil: string | null };
+
+// 새로 판매 등록할 수 있는지 확인한다.
+export async function getSellerStatus(path: string): Promise<SellerStatus> {
+  const res = (await fetchWithSession("/api/member-products/seller-status")) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`판매 회원 상태 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+// 도서 정보 API나 북네스트에서 찾은 도서
+export type FoundBook = {
+  isbn: string;
+  title: string;
+  author: string;
+  publisher: string;
+  publishedDate: string | null;
+  listPrice: number;
+  coverUrl: string | null;
+};
+export type RecentTrades = {
+  grades: { grade: Grade; averagePrice: number; count: number; trades: { price: number; completedAt: string }[] }[];
+  newPrice: number | null;
+};
+export type MyProduct = {
+  id: number;
+  bookId: number;
+  title: string;
+  coverUrl: string | null;
+  listPrice: number;
+  grade: Grade;
+  description: string;
+  price: number;
+  shippingFee: number;
+  imageUrls: string[];
+  hiddenReason: string | null;
+  createdAt: string;
+  status: keyof typeof tradeStatuses;
+};
+export type MyProducts = { products: MyProduct[]; total: number; page: number; pageSize: number };
+
+export async function getMyProducts(page: string, path: string): Promise<MyProducts> {
+  const res = (await fetchWithSession(`/api/member-products?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`판매 상품 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+// 내 상품이 아니면 null, 수정할 수 없는 상태이면 그 까닭을 돌려준다.
+export async function getMyProduct(id: string, path: string): Promise<MyProduct | { reason: string } | null> {
+  const res = (await fetchWithSession(`/api/member-products/${encodeURIComponent(id)}`)) ?? redirect(loginPath(path));
+  if (res.status === 400 || res.status === 404) return null;
+  if (res.status === 409) return { reason: (await res.json()).message };
+  if (!res.ok) throw new Error(`판매 상품 조회 실패: ${res.status}`);
+  return res.json();
 }
 
 export type OrderPreview = {
