@@ -22,6 +22,7 @@ import {
   reviewsRouter,
 } from "./modules/reviews/reviews.routes.ts";
 import { sellersRouter } from "./modules/sellers/sellers.routes.ts";
+import { salesRouter, settlementsRouter } from "./modules/settlements/settlements.routes.ts";
 import { authRouter } from "./modules/users/auth.routes.ts";
 import { identityRouter } from "./modules/users/identity.routes.ts";
 import { termsRouter } from "./modules/users/terms.routes.ts";
@@ -46,7 +47,9 @@ app.use("/api/member-products", memberProductsRouter);
 app.use("/api/product-images", productImagesRouter);
 app.use("/api/recent-trades", recentTradesRouter);
 app.use("/api/reviews", reviewsRouter);
+app.use("/api/sales", salesRouter);
 app.use("/api/sellers", sellersRouter);
+app.use("/api/settlements", settlementsRouter);
 app.use("/api/review-images", reviewImagesRouter);
 app.use("/api/wishlists", wishlistsRouter);
 app.use("/api/cart-items", cartRouter);

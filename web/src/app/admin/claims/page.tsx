@@ -3,6 +3,7 @@ import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { won } from "@/components/book-card";
 import { Pagination } from "@/components/pagination";
+import { Tab, Tabs } from "@/components/tab";
 import { type Claim, getCanceledItems, getReturns, requireAdmin } from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import { grades, productTypes, returnReasons, returnStatuses } from "@/lib/labels";
@@ -29,28 +30,16 @@ async function Claims({ searchParams }: { searchParams: Props["searchParams"] })
   const page = typeof params.page === "string" ? params.page : "1";
   return (
     <>
-      <nav aria-label="클레임 종류" className="mb-6 flex gap-6 border-b border-neutral-200">
+      <Tabs label="클레임 종류">
         <Tab href="/admin/claims" selected={!canceled}>
           반품 요청
         </Tab>
         <Tab href="/admin/claims?type=cancel" selected={canceled}>
           구매 취소
         </Tab>
-      </nav>
+      </Tabs>
       {canceled ? <CanceledItems page={page} /> : <Returns page={page} />}
     </>
-  );
-}
-
-function Tab({ href, selected, children }: { href: "/admin/claims" | "/admin/claims?type=cancel"; selected: boolean; children: string }) {
-  return (
-    <Link
-      href={href}
-      aria-current={selected ? "page" : undefined}
-      className={`-mb-px border-b-2 pb-2 ${selected ? "border-green-700 font-bold" : "border-transparent text-neutral-600"}`}
-    >
-      {children}
-    </Link>
   );
 }
 

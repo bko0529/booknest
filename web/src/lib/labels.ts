@@ -24,6 +24,7 @@ export const tradeStatuses = {
   DISPUTED: "분쟁 중",
   CANCELED: "거래 취소",
 };
+export const settlementStatuses = { SCHEDULED: "정산 예정", DONE: "정산 완료", HOLD: "정산 보류" };
 export const returnReasons = {
   CHANGE_OF_MIND: "단순 변심",
   DEFECT: "상품 불량",
