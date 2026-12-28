@@ -1,6 +1,7 @@
 import { withTransaction } from "../../db.ts";
 import { AppError } from "../../middlewares/error.ts";
 import { calculateEarnedPoints, earnPoints } from "../points/points.service.ts";
+import { createSettlement } from "../settlements/settlements.service.ts";
 import { lockUser } from "../users/users.repository.ts";
 import { findItemsToConfirm, markConfirmed } from "./order-confirm.repository.ts";
 import { findItemStates, findRefundTarget } from "./order-refund.repository.ts";
@@ -14,7 +15,8 @@ const reasons: Record<string, string> = {
   ORDERED: "배송이 완료된 뒤 구매확정할 수 있습니다.",
 };
 
-// 상품 하나를 구매확정하고 적립금을 준다 (FR-PO-05, FR-PO-06). 반품 요청과 동시에 처리되지 않게 회원을 먼저 잠근다.
+// 상품 하나를 구매확정하고 적립금을 준다 (FR-PO-05, FR-PO-06). 회원 중고이면 판매 회원의 정산을 만든다 (FR-MK-07).
+// 반품 요청과 동시에 처리되지 않게 회원을 먼저 잠근다.
 export async function confirmItem(userId: number, itemId: number): Promise<{ earnedPoint: number }> {
   return withTransaction(async (conn) => {
     await lockUser(conn, userId);
@@ -24,6 +26,7 @@ export async function confirmItem(userId: number, itemId: number): Promise<{ ear
     if (!(await markConfirmed(conn, itemId))) throw new AppError(409, "NOT_CONFIRMABLE", reasons[item.status]!);
     const earnedPoint = calculateEarnedPoints({ ...item, sellerId: target.sellerId });
     await earnPoints(conn, userId, target.orderId, earnedPoint);
+    if (target.sellerId !== null) await createSettlement(conn, target.sellerId, itemId);
     return { earnedPoint };
   });
 }

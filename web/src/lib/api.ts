@@ -1,7 +1,14 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { orderStatuses, pointReasons, returnReasons, returnStatuses, tradeStatuses } from "./labels";
+import type {
+  orderStatuses,
+  pointReasons,
+  returnReasons,
+  returnStatuses,
+  settlementStatuses,
+  tradeStatuses,
+} from "./labels";
 import { loginPath } from "./login-path";
 
 const backendUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
@@ -452,6 +459,56 @@ export type MyProducts = { products: MyProduct[]; total: number; page: number; p
 export async function getMyProducts(page: string, path: string): Promise<MyProducts> {
   const res = (await fetchWithSession(`/api/member-products?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
   if (!res.ok) throw new Error(`판매 상품 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+type SoldItem = {
+  id: number; // 주문 상품 번호
+  title: string;
+  coverUrl: string | null;
+  grade: Grade;
+  saleAmount: number;
+  orderNo: string;
+};
+export type Sale = SoldItem & {
+  status: keyof typeof tradeStatuses;
+  orderedAt: string;
+  carrier: string | null;
+  trackingNo: string | null;
+};
+export type SaleList = { sales: Sale[]; total: number; page: number; pageSize: number };
+
+export async function getSales(page: string, path: string): Promise<SaleList> {
+  const res = (await fetchWithSession(`/api/sales?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`판매 내역 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+export type SettlementStatus = keyof typeof settlementStatuses;
+// 분쟁 중인 상품은 아직 정산할 금액이 정해지지 않았다.
+export type Settlement = SoldItem & { status: SettlementStatus } & (
+    | { amount: null }
+    | {
+        amount: number;
+        fee: number;
+        shippingFee: number;
+        scheduledDate: string; // 예: 2026-12-22
+        confirmedAt: string;
+        settledAt: string | null;
+      }
+  );
+export type SettlementList = {
+  settlements: Settlement[];
+  status: SettlementStatus;
+  counts: Record<SettlementStatus, number>;
+  page: number;
+  pageSize: number;
+};
+
+export async function getSettlements(status: string, page: string, path: string): Promise<SettlementList> {
+  const res =
+    (await fetchWithSession(`/api/settlements?${new URLSearchParams({ status, page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`정산 내역 조회 실패: ${res.status}`);
   return res.json();
 }
 
