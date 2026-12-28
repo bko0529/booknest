@@ -510,6 +510,26 @@ export async function getAdminBuyback(id: string): Promise<AdminBuyback | null> 
   return res.ok ? res.json() : null;
 }
 
+export type WaitingItem = {
+  id: number;
+  title: string;
+  isbn: string;
+  coverUrl: string | null;
+  requestId: number;
+  requestNo: string;
+  grade: Grade;
+  boughtPrice: number;
+  listPrice: number;
+  // 판매 중인 새 책이 없으면 null
+  newPrice: number | null;
+};
+
+// 매입했지만 아직 상품으로 등록하지 않은 책
+export async function getWaitingItems(page: string): Promise<Page & { items: WaitingItem[] }> {
+  const res = await fetchAdmin(`/buyback-products/waiting?${new URLSearchParams({ page })}`);
+  return res.json();
+}
+
 export async function getBuybacks(page: string, path: string): Promise<BuybackHistory> {
   const res = (await fetchWithSession(`/api/buyback-requests?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
   if (!res.ok) throw new Error(`매입 신청 내역 조회 실패: ${res.status}`);

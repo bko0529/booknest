@@ -37,6 +37,11 @@ async function Request({ params }: { params: Props["params"] }) {
         guide={status === "REPLY_WAIT" ? `회원이 ${formatDate(replyDeadline!)}까지 답하지 않으면 매입가가 바뀐 책을 반송합니다.` : undefined}
         rows={[["신청 회원", `${request.nickname} (${request.name}, ${request.phone ?? "전화번호 없음"})`]]}
       />
+      {(status === "CONFIRMED" || status === "COMPLETED") && (
+        <Link href="/admin/buyback-products" className="mt-6 block text-green-700 underline">
+          매입한 책을 상품으로 등록하기
+        </Link>
+      )}
       {status === "PICKED_UP" && <StartInspection id={id} />}
       {status === "INSPECTING" && <InspectionForm id={id} items={request.items} />}
     </>
