@@ -8,6 +8,7 @@ import {
   postInspectionStart,
 } from "./buyback-inspections.controller.ts";
 import { getBuybackPrices, getBuybackQuote, putBuybackPrices } from "./buyback-prices.controller.ts";
+import { getWaitingItems, postBuybackProduct } from "./buyback-products.controller.ts";
 import {
   getBuybackRequest,
   getBuybackRequests,
@@ -36,3 +37,6 @@ adminBuybacksRouter.get("/buyback-requests", getAdminBuybacks);
 adminBuybacksRouter.get("/buyback-requests/:id", getAdminBuyback);
 adminBuybacksRouter.post("/buyback-requests/:id/start-inspection", postInspectionStart);
 adminBuybacksRouter.post("/buyback-requests/:id/inspection", postInspection);
+// 매입한 책을 직매입 중고 상품으로 등록 (FR-BB-09)
+adminBuybacksRouter.get("/buyback-products/waiting", getWaitingItems);
+adminBuybacksRouter.post("/buyback-products", postBuybackProduct);

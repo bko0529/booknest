@@ -8,6 +8,7 @@ const menu = [
   { href: "/admin/disputes", label: "분쟁 관리" },
   { href: "/admin/product-reports", label: "판매 글 신고" },
   { href: "/admin/buybacks", label: "매입 검수" },
+  { href: "/admin/buyback-products", label: "직매입 상품 등록" },
   { href: "/admin/buyback-prices", label: "매입가 설정" },
 ];
 
