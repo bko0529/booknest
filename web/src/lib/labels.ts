@@ -81,3 +81,13 @@ export const pointReasons = {
   EXPIRE: "탈퇴로 소멸",
 };
 export const returnStatuses = { REQUESTED: "요청", APPROVED: "승인", REJECTED: "거절", COMPLETED: "완료" };
+// 자주 묻는 질문과 문의의 유형 (FR-CS-02)
+export const supportCategories = {
+  ORDER: "주문·배송",
+  RETURN: "취소·반품",
+  BUYBACK: "중고 매입",
+  MEMBER_TRADE: "회원 간 거래",
+  ACCOUNT: "계정",
+  ETC: "기타",
+};
+export const inquiryStatuses = { WAITING: "답변 대기", ANSWERED: "답변 완료" };

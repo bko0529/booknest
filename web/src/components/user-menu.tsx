@@ -36,10 +36,16 @@ export async function UserMenu() {
           <Link href="/my-page" className="shrink-0 hover:underline">
             마이페이지
           </Link>
+          <Link href="/support" className="shrink-0 hover:underline">
+            고객센터
+          </Link>
           <LogoutButton />
         </>
       ) : (
         <>
+          <Link href="/support" className="hover:underline">
+            고객센터
+          </Link>
           <Link href="/login" className="hover:underline">
             로그인
           </Link>

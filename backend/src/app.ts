@@ -31,6 +31,13 @@ import {
 } from "./modules/reviews/reviews.routes.ts";
 import { sellersRouter } from "./modules/sellers/sellers.routes.ts";
 import { salesRouter, settlementsRouter } from "./modules/settlements/settlements.routes.ts";
+import {
+  adminSupportRouter,
+  faqsRouter,
+  inquiriesRouter,
+  inquiryImagesRouter,
+  inquiryTargetsRouter,
+} from "./modules/support/support.routes.ts";
 import { authRouter } from "./modules/users/auth.routes.ts";
 import { identityRouter } from "./modules/users/identity.routes.ts";
 import { termsRouter } from "./modules/users/terms.routes.ts";
@@ -73,6 +80,10 @@ app.use("/api/carriers", carriersRouter);
 app.use("/api/deliveries", deliveriesRouter);
 app.use("/api/point-histories", pointHistoriesRouter);
 app.use("/api/notifications", notificationsRouter);
+app.use("/api/faqs", faqsRouter);
+app.use("/api/inquiries", inquiriesRouter);
+app.use("/api/inquiry-targets", inquiryTargetsRouter);
+app.use("/api/inquiry-images", inquiryImagesRouter);
 app.use("/api/addresses", addressesRouter);
 app.use("/api/address-lookups", addressLookupsRouter);
 
@@ -88,6 +99,7 @@ app.use(
   adminProductReportsRouter,
   adminReturnsRouter,
   adminReviewsRouter,
+  adminSupportRouter,
 );
 
 // 아래 두 줄은 항상 마지막에 둔다.
