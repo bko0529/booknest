@@ -2,10 +2,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type {
+  buybackStatuses,
   disputeReasons,
   disputeStatuses,
   memberProductStatuses,
   orderStatuses,
+  payoutMethods,
   pointReasons,
   reportReasons,
   reportStatuses,
@@ -68,9 +70,9 @@ export async function getMe(): Promise<Me | null> {
 }
 
 // 로그인해야 볼 수 있는 화면에서 쓴다. 로그인하지 않았으면 로그인 화면으로 보내고,
-// 서버에 문제가 있으면 오류를 던져 공통 안내를 보여준다. path를 주면 로그인한 뒤 그 화면으로 돌아온다.
-export async function requireMe(path?: string): Promise<Me> {
-  return (await fetchMe()) ?? redirect(path ? loginPath(path) : "/login");
+// 서버에 문제가 있으면 오류를 던져 공통 안내를 보여준다.
+export async function requireMe(): Promise<Me> {
+  return (await fetchMe()) ?? redirect("/login");
 }
 
 // 관리자 화면에서 쓴다. 관리자가 아니면 첫 화면으로 보낸다. 서버의 관리자 API도 권한을 따로 확인한다.
@@ -457,6 +459,47 @@ export type PricedBook = FoundBook & { prices: GradePrices };
 
 export async function getBuybackPrices(query: string, page: string): Promise<Page & { books: PricedBook[] }> {
   const res = await fetchAdmin(`/buyback-prices?${new URLSearchParams({ query, page })}`);
+  return res.json();
+}
+
+type BuybackSummary = {
+  id: number;
+  requestNo: string;
+  status: keyof typeof buybackStatuses;
+  payoutMethod: keyof typeof payoutMethods;
+  createdAt: string;
+  finalAmount: number | null;
+};
+export type BuybackHistory = Page & {
+  requests: (BuybackSummary & { firstTitle: string; itemCount: number; expectedAmount: number })[];
+};
+export type BuybackDetail = BuybackSummary & {
+  pickupNo: string | null;
+  pickupAddress: string;
+  returnFee: number;
+  items: {
+    id: number;
+    title: string;
+    coverUrl: string | null;
+    requestedGrade: Grade;
+    expectedPrice: number;
+    judgedGrade: Grade | "REJECT" | null;
+    finalPrice: number | null;
+    decision: "PENDING" | "ACCEPTED" | "RETURNED";
+  }[];
+};
+
+export async function getBuybacks(page: string, path: string): Promise<BuybackHistory> {
+  const res = (await fetchWithSession(`/api/buyback-requests?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`매입 신청 내역 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+// 내 매입 신청이 아니면 null
+export async function getBuyback(id: string, path: string): Promise<BuybackDetail | null> {
+  const res = (await fetchWithSession(`/api/buyback-requests/${encodeURIComponent(id)}`)) ?? redirect(loginPath(path));
+  if (res.status === 400 || res.status === 404) return null;
+  if (!res.ok) throw new Error(`매입 신청 조회 실패: ${res.status}`);
   return res.json();
 }
 

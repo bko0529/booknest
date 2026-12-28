@@ -6,6 +6,18 @@ export const gradeGuides = {
   GOOD: "약간의 사용감이 있고 필기가 없음",
   FAIR: "필기나 변색이 일부 있음",
 };
+export const judgedGrades = { ...grades, REJECT: "매입 불가" };
+export const buybackStatuses = {
+  PICKUP_WAIT: "수거 대기",
+  PICKED_UP: "수거 완료",
+  INSPECTING: "검수 중",
+  REPLY_WAIT: "회원 확인 대기",
+  CONFIRMED: "매입 확정",
+  COMPLETED: "정산 완료",
+  RETURNED: "반송",
+  CANCELED: "취소",
+};
+export const payoutMethods = { CASH: "계좌 입금", POINT: "적립금" };
 export const orderStatuses = {
   READY: "결제완료",
   PREPARING: "상품준비",
