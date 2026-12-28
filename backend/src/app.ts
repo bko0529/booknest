@@ -29,6 +29,7 @@ import {
   reviewImagesRouter,
   reviewsRouter,
 } from "./modules/reviews/reviews.routes.ts";
+import { adminSalesReportsRouter } from "./modules/sales-reports/sales-reports.routes.ts";
 import { sellersRouter } from "./modules/sellers/sellers.routes.ts";
 import { salesRouter, settlementsRouter } from "./modules/settlements/settlements.routes.ts";
 import {
@@ -99,6 +100,7 @@ app.use(
   adminProductReportsRouter,
   adminReturnsRouter,
   adminReviewsRouter,
+  adminSalesReportsRouter,
   adminSupportRouter,
 );
 

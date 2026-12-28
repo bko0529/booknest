@@ -10,6 +10,7 @@ import type {
   orderStatuses,
   payoutMethods,
   pointReasons,
+  productTypes,
   reportReasons,
   reportStatuses,
   returnReasons,
@@ -992,4 +993,18 @@ export async function getAdminInquiry(id: string): Promise<(Inquiry & { nickname
   if (!/^[1-9]\d{0,14}$/.test(id)) return null;
   const res = await fetchAdmin(`/inquiries/${id}`);
   return res.ok ? res.json() : null;
+}
+
+export type SalesReport = {
+  sales: { type: keyof typeof productTypes; quantity: number; revenue: number }[];
+  totalQuantity: number;
+  totalRevenue: number;
+};
+
+// 기간이 잘못됐으면 안내 문구를 돌려준다.
+export async function getSalesReport(from: string, to: string): Promise<SalesReport | string> {
+  const res = (await fetchWithSession(`/api/admin/sales-reports?${new URLSearchParams({ from, to })}`)) ?? redirect("/login");
+  if (res.status === 400) return (await res.json()).message;
+  if (!res.ok) throw new Error(`판매 현황 조회 실패: ${res.status}`);
+  return res.json();
 }
