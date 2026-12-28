@@ -24,11 +24,13 @@ export type BuybackProduct = { id: number; grade: Grade; price: number };
 export type MemberProduct = BuybackProduct & {
   shippingFee: number;
   description: string | null;
+  ownerNote: string | null; // 전 주인의 한 줄
   imageUrls: string[] | null;
   sellerId: number;
   sellerNickname: string;
   // 아직 평점을 받지 않은 판매자는 null
   sellerRating: number | null;
+  questionCount: number;
 };
 
 export async function findBookDetail(bookId: number): Promise<BookDetail | null> {
@@ -63,8 +65,10 @@ export async function findBuybackProducts(bookId: number): Promise<BuybackProduc
 // 판매자의 이름과 연락처는 꺼내지 않는다.
 export async function findMemberProducts(bookId: number): Promise<MemberProduct[]> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT p.id, p.grade, p.price, p.shipping_fee AS shippingFee, p.description, p.image_urls AS imageUrls,
-            p.seller_id AS sellerId, u.nickname AS sellerNickname, ${sellerRating("p.seller_id")} AS sellerRating
+    `SELECT p.id, p.grade, p.price, p.shipping_fee AS shippingFee, p.description, p.owner_note AS ownerNote,
+            p.image_urls AS imageUrls, p.seller_id AS sellerId, u.nickname AS sellerNickname,
+            ${sellerRating("p.seller_id")} AS sellerRating,
+            (SELECT COUNT(*) FROM product_questions WHERE product_id = p.id) AS questionCount
        FROM products p JOIN users u ON u.id = p.seller_id
       WHERE p.book_id = ? AND p.type = 'MEMBER' AND p.status = 'ON_SALE' ORDER BY p.price, p.id`,
     [bookId],

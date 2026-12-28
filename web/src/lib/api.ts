@@ -262,10 +262,12 @@ export type BuybackProduct = { id: number; grade: Grade; price: number };
 export type MemberProduct = BuybackProduct & {
   shippingFee: number;
   description: string | null;
+  ownerNote: string | null; // 전 주인의 한 줄
   imageUrls: string[] | null;
   sellerId: number;
   sellerNickname: string;
   sellerRating: number | null;
+  questionCount: number;
 };
 export type BookDetail = {
   id: number;
@@ -291,6 +293,47 @@ export const getBook = cache(async (id: string): Promise<BookDetail | null> => {
   const res = await fetch(`${backendUrl}/api/books/${id}`, { cache: "no-store" });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`도서 조회 실패: ${res.status}`);
+  return res.json();
+});
+
+export type Question = {
+  id: number;
+  nickname: string; // 일부를 가린 닉네임
+  question: string;
+  answer: string | null;
+  createdAt: string;
+  answeredAt: string | null;
+  isMine: boolean;
+};
+export type QuestionPage = {
+  product: {
+    id: number;
+    bookId: number;
+    title: string;
+    coverUrl: string | null;
+    grade: Grade;
+    price: number;
+    shippingFee: number;
+    status: "ON_SALE" | "HELD" | "SOLD";
+    sellerId: number;
+    sellerNickname: string;
+  };
+  questions: Question[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+
+// 비회원도 볼 수 있다. 로그인했으면 내 질문인지도 알려준다. 없는 상품이면 null
+export const getQuestions = cache(async (productId: string, page: string): Promise<QuestionPage | null> => {
+  if (!/^[1-9]\d{0,14}$/.test(productId)) return null;
+  const session = (await cookies()).get("session")?.value;
+  const res = await fetch(`${backendUrl}/api/products/${productId}/questions?${new URLSearchParams({ page })}`, {
+    cache: "no-store",
+    headers: session ? { Cookie: `session=${session}` } : undefined,
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`질문 조회 실패: ${res.status}`);
   return res.json();
 });
 
@@ -559,6 +602,7 @@ export type MyProduct = {
   listPrice: number;
   grade: Grade;
   description: string;
+  ownerNote: string | null;
   price: number;
   shippingFee: number;
   imageUrls: string[];
@@ -566,7 +610,8 @@ export type MyProduct = {
   createdAt: string;
   status: keyof typeof tradeStatuses;
 };
-export type MyProducts = { products: MyProduct[]; total: number; page: number; pageSize: number };
+export type ListedProduct = MyProduct & { questionCount: number; waitingQuestionCount: number };
+export type MyProducts = { products: ListedProduct[]; total: number; page: number; pageSize: number };
 
 export async function getMyProducts(page: string, path: string): Promise<MyProducts> {
   const res = (await fetchWithSession(`/api/member-products?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
@@ -696,6 +741,7 @@ export type OrderDetail = OrderSummary & {
     canRateSeller: boolean;
     // 취소하거나 환불한 상품에만 금액이 있고, 반품을 요청한 적이 있는 상품에만 처리 상태가 있다.
     items: (OrderedItem & {
+      ownerNote: string | null; // 전 주인의 한 줄 (회원 중고)
       refundAmount: number | null;
       refundPoint: number | null;
       canReturn: boolean;
@@ -838,6 +884,7 @@ export type HiddenProduct = AdminProduct & { hiddenReason: string };
 export type MemberProductDetail = AdminProduct & {
   shippingFee: number;
   description: string | null;
+  ownerNote: string | null;
   imageUrls: string[];
   hiddenReason: string | null;
   createdAt: string;

@@ -30,6 +30,14 @@ const productSchema = z.object(
       .trim()
       .min(1, descriptionError)
       .max(500, "상태 설명은 500자까지 입력할 수 있습니다."),
+    // 입력하지 않아도 된다. 한 줄이므로 줄바꿈은 빈칸으로 바꾼다 (FR-MK-15).
+    ownerNote: z
+      .string("한 줄을 확인해 주세요.")
+      .transform((value) => value.replace(/\s+/g, " ").trim())
+      .pipe(z.string().max(100, "한 줄은 100자까지 입력할 수 있습니다."))
+      .transform((value) => value || null)
+      .nullable()
+      .default(null),
     price: z.string(priceError).regex(/^[1-9]\d{0,5}00$/, priceError).transform(Number),
     shippingFee: z
       .string(shippingError)

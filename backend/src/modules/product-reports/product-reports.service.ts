@@ -1,7 +1,7 @@
 import type { PoolConnection } from "mysql2/promise";
 import { withTransaction } from "../../db.ts";
 import { AppError } from "../../middlewares/error.ts";
-import { notify } from "../notifications/notifications.service.ts";
+import { notify, shorten } from "../notifications/notifications.service.ts";
 import {
   closeReports,
   findHiddenProducts,
@@ -18,9 +18,6 @@ import {
 } from "./product-reports.repository.ts";
 
 const PAGE_SIZE = 20;
-// 알림 내용은 300자까지 저장하므로 긴 제목은 줄인다.
-const MAX_TITLE = 50;
-const shorten = (title: string) => (title.length > MAX_TITLE ? `${title.slice(0, MAX_TITLE)}…` : title);
 
 const productNotFound = () => new AppError(404, "PRODUCT_NOT_FOUND", "회원 중고 상품을 찾을 수 없습니다.");
 

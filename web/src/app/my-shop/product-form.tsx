@@ -14,7 +14,7 @@ const MAX_IMAGES = 5;
 const MAX_SHIPPING_FEE = 4000;
 const gradeOptions = Object.entries(grades).map(([value, label]) => ({ value, label }));
 
-type Values = { grade: string; description: string; price: string; shippingFee: string };
+type Values = { grade: string; description: string; ownerNote: string; price: string; shippingFee: string };
 type Errors = Partial<Record<keyof Values | "images" | "form", string>>;
 
 // 서버도 같은 규칙으로 다시 검사한다.
@@ -48,6 +48,7 @@ export function ProductForm({ listPrice, target, onSaved }: Props) {
   const [values, setValues] = useState<Values>({
     grade: product?.grade ?? "",
     description: product?.description ?? "",
+    ownerNote: product?.ownerNote ?? "",
     price: product ? String(product.price) : "",
     shippingFee: product ? String(product.shippingFee) : "",
   });
@@ -95,6 +96,16 @@ export function ProductForm({ listPrice, target, onSaved }: Props) {
         hint={`구매자에게 보입니다. 접힘, 낙서, 얼룩을 적어 주세요. ${values.description.length} / 500자`}
         rows={5}
         maxLength={500}
+        onChange={change}
+      />
+      <Field
+        name="ownerNote"
+        label="다음 주인에게 남기는 한 줄 (선택)"
+        value={values.ownerNote}
+        error={errors.ownerNote}
+        hint={`상품 목록에 보입니다. 연락처는 적을 수 없습니다. ${values.ownerNote.length} / 100자`}
+        autoComplete="off"
+        maxLength={100}
         onChange={change}
       />
       <ImageInput

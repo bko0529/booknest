@@ -80,6 +80,41 @@ afterAll(async () => {
   await pool.end();
 });
 
+describe("전 주인의 한 줄 (FR-MK-15)", () => {
+  const noteOf = async (bookId: number) => (await request(app).get(`/api/books/${bookId}`)).body.memberProducts[0].ownerNote;
+
+  it("등록하고 수정한 한 줄을 회원 중고 목록과 수정 화면에 돌려준다", async () => {
+    const { id, bookId } = (await sell({ fields: { ownerNote: "  비 오는 날\r\n읽기 좋아요. " } })).body;
+    expect(await noteOf(bookId)).toBe("비 오는 날 읽기 좋아요.");
+    const product = (await get(`/api/member-products/${id}`)).body;
+    expect(product.ownerNote).toBe("비 오는 날 읽기 좋아요.");
+    expect((await edit(id, { fields: { ownerNote: "세 번 읽었어요." }, keep: product.imageUrls })).status).toBe(204);
+    expect(await noteOf(bookId)).toBe("세 번 읽었어요.");
+    expect((await edit(id, { fields: { ownerNote: " " }, keep: product.imageUrls })).status).toBe(204);
+    expect(await noteOf(bookId)).toBeNull();
+  });
+
+  it("100자까지 입력할 수 있다", async () => {
+    expect((await sell({ fields: { ownerNote: "가".repeat(100) } })).status).toBe(201);
+    const res = await sell({ fields: { ownerNote: "가".repeat(101) } });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe("한 줄은 100자까지 입력할 수 있습니다.");
+  });
+
+  it("연락처가 있으면 등록도 수정도 하지 않는다", async () => {
+    const res = await sell({ fields: { ownerNote: "문의는 010-1234-5678" } });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({
+      code: "CONTACT_NOT_ALLOWED", message: "한 줄에 전화번호를 적을 수 없습니다. 지우고 다시 등록해 주세요.",
+    });
+    expect(files()).toEqual([]);
+    const { id, bookId } = (await sell({ fields: { ownerNote: "좋은 책" } })).body;
+    expect((await edit(id, { fields: { ownerNote: "www.example.com" }, images: [jpg] })).body.code).toBe("CONTACT_NOT_ALLOWED");
+    expect(await noteOf(bookId)).toBe("좋은 책");
+    expect(files()).toHaveLength(1);
+  });
+});
+
 describe("판매 등록 (FR-MK-01)", () => {
   it("처음 보는 도서이면 도서 정보를 저장하고 회원 중고 탭에 보여준다", async () => {
     const res = await sell({ images: [jpg, jpg] });
@@ -89,7 +124,8 @@ describe("판매 등록 (FR-MK-01)", () => {
     expect(body.memberProducts).toEqual([
       {
         id: res.body.id, grade: "GOOD", price: 9000, shippingFee: 3000, description: basic.description,
-        imageUrls: expect.any(Array), sellerId: me, sellerNickname: "책방주인", sellerRating: null,
+        ownerNote: null, imageUrls: expect.any(Array), sellerId: me, sellerNickname: "책방주인", sellerRating: null,
+        questionCount: 0,
       },
     ]);
     const [url] = body.memberProducts[0].imageUrls;
