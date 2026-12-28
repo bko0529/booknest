@@ -26,8 +26,13 @@ export const getCarriers: RequestHandler = (_req, res) => {
   res.json({ carriers });
 };
 
-export const getDeliveries: RequestHandler = async (req, res) => {
-  res.json(await getWaitingDeliveries(validate(pageSchema, req.query).page));
+// 관리자는 북네스트의 배송을, 판매 회원은 자기 배송만 다룬다.
+export const getOurDeliveries: RequestHandler = async (req, res) => {
+  res.json(await getWaitingDeliveries(null, validate(pageSchema, req.query).page));
+};
+
+export const getMyDeliveries: RequestHandler = async (req, res) => {
+  res.json(await getWaitingDeliveries(res.locals.user.id, validate(pageSchema, req.query).page));
 };
 
 export const postPrepare: RequestHandler = async (req, res) => {
@@ -35,9 +40,16 @@ export const postPrepare: RequestHandler = async (req, res) => {
   res.status(204).end();
 };
 
-export const postShip: RequestHandler = async (req, res) => {
+export const postShipOurs: RequestHandler = async (req, res) => {
   const id = validate(deliveryId, req.params.id);
   const { itemIds, ...tracking } = validate(shipSchema, req.body);
   await ship(id, tracking, itemIds);
+  res.status(204).end();
+};
+
+export const postShipMine: RequestHandler = async (req, res) => {
+  const id = validate(deliveryId, req.params.id);
+  const { itemIds, ...tracking } = validate(shipSchema, req.body);
+  await ship(id, tracking, itemIds, res.locals.user.id);
   res.status(204).end();
 };

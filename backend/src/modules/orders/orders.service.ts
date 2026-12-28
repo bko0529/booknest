@@ -1,9 +1,12 @@
 import { randomBytes } from "node:crypto";
 import type { PoolConnection } from "mysql2/promise";
+import { endOfBusinessDay } from "../../business-days.ts";
 import { withTransaction } from "../../db.ts";
 import { cancelPayment, confirmPayment } from "../../external/payment.ts";
+import { formatDate } from "../../format-date.ts";
 import { AppError } from "../../middlewares/error.ts";
 import { findAddresses } from "../addresses/addresses.repository.ts";
+import { notify } from "../notifications/notifications.service.ts";
 import { findPointBalance } from "../points/points.repository.ts";
 import { allocatePoints, restorePoints, usePoints } from "../points/points.service.ts";
 import { lockUser } from "../users/users.repository.ts";
@@ -14,6 +17,7 @@ import {
   deleteCartItems,
   findExpiredOrders,
   findOrder,
+  findSellersToShip,
   holdProduct,
   insertDelivery,
   insertOrder,
@@ -38,6 +42,8 @@ export type OrderInput = {
   phone: string;
   deliveryMessage: string | null;
 };
+
+const SHIP_DAYS = 3; // 회원 중고는 주문일로부터 영업일 3일 안에 보낸다 (FR-MK-04)
 
 const orderClosed = () =>
   new AppError(409, "ORDER_CLOSED", "결제 시간이 지났거나 취소된 주문입니다. 다시 결제해 주세요.");
@@ -89,7 +95,12 @@ export async function createOrder(userId: number, input: OrderInput): Promise<Or
     const ordered = quote.groups.flatMap((group) => group.items);
     const points = allocatePoints(input.point, ordered.map((item) => item.price * item.quantity));
     for (const group of quote.groups) {
-      const deliveryId = await insertDelivery(conn, { orderId: id, sellerId: group.sellerId, shippingFee: group.shippingFee });
+      const deliveryId = await insertDelivery(conn, {
+        orderId: id,
+        sellerId: group.sellerId,
+        shippingFee: group.shippingFee,
+        shipDeadline: group.sellerId === null ? null : endOfBusinessDay(new Date(), SHIP_DAYS),
+      });
       for (const item of group.items) {
         const taken =
           item.type === "NEW"
@@ -105,7 +116,21 @@ export async function createOrder(userId: number, input: OrderInput): Promise<Or
     return { id, replaced };
   });
   for (const order of replaced) await cancelPaymentOf(order);
-  return getOrder(userId, id);
+  const order = await getOrder(userId, id);
+  if (order.status === "PAID") await notifySellers(order);
+  return order;
+}
+
+// 결제완료된 주문을 판매 회원에게 알린다 (FR-MK-03).
+async function notifySellers({ id, orderNo }: Order): Promise<void> {
+  for (const { sellerId, shipDeadline } of await findSellersToShip(id)) {
+    await notify([sellerId], {
+      type: "TRADE",
+      title: "상품 판매",
+      content: `주문번호 ${orderNo}의 상품이 판매되었습니다. ${formatDate(shipDeadline)}까지 발송해 주세요.`,
+      linkPath: "/my-shop/orders",
+    });
+  }
 }
 
 async function getOrder(userId: number, id: number): Promise<Order> {
@@ -154,7 +179,9 @@ export async function payOrder(userId: number, id: number, paymentKey: string): 
       throw error;
     }
   }
-  return getOrder(userId, id);
+  const paid = await getOrder(userId, id);
+  await notifySellers(paid);
+  return paid;
 }
 
 // 회원이 결제창에서 취소했다.

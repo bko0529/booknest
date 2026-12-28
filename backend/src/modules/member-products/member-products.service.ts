@@ -1,4 +1,5 @@
 import { withTransaction } from "../../db.ts";
+import { formatDate } from "../../format-date.ts";
 import { AppError } from "../../middlewares/error.ts";
 import { tooManyImages } from "../../middlewares/images.ts";
 import { removeImages, saveImages } from "../../uploads.ts";
@@ -45,8 +46,7 @@ function checkCanSell({ hasAccount, restrictedUntil }: SellerStatus): void {
     throw new AppError(409, "SETTLEMENT_ACCOUNT_REQUIRED", "판매 대금을 받을 정산 계좌를 먼저 등록해 주세요.");
   }
   if (restrictedUntil) {
-    const date = restrictedUntil.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
-    throw new AppError(403, "SELLING_RESTRICTED", `판매 제한 중입니다. ${date}까지 새로 판매 등록할 수 없습니다.`);
+    throw new AppError(403, "SELLING_RESTRICTED", `판매 제한 중입니다. ${formatDate(restrictedUntil)}까지 새로 판매 등록할 수 없습니다.`);
   }
 }
 

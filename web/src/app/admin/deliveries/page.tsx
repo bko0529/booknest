@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { DeliveryList } from "@/components/delivery-list";
 import { Pagination } from "@/components/pagination";
 import { getCarriers, getWaitingDeliveries, requireAdmin } from "@/lib/api";
-import { DeliveryList } from "./delivery-list";
 
 export const metadata: Metadata = { title: "발송 관리 | 북네스트" };
 
@@ -30,7 +30,7 @@ async function Deliveries({ searchParams }: { searchParams: Props["searchParams"
   return (
     <>
       <p className="mb-4 text-sm text-neutral-600">발송할 주문 {total.toLocaleString("ko-KR")}건 (먼저 주문한 순서)</p>
-      <DeliveryList deliveries={deliveries} carriers={carriers} />
+      <DeliveryList deliveries={deliveries} carriers={carriers} apiPath="/api/admin/deliveries" />
       {deliveries.length === 0 && (
         <p className="py-8 text-neutral-600">
           {total > 0 ? "이 페이지에는 주문이 없습니다." : "발송할 주문이 없습니다."}

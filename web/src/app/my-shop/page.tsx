@@ -18,9 +18,17 @@ export default function MyShopPage({ searchParams }: Props) {
     <main className="mx-auto max-w-3xl px-6 py-12">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">내 상점</h1>
-        <Link href="/my-shop/new" className="rounded-md bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800">
-          판매 등록
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/my-shop/orders"
+            className="rounded-md border border-green-700 px-4 py-2 font-medium text-green-700 hover:bg-green-50"
+          >
+            발송할 주문
+          </Link>
+          <Link href="/my-shop/new" className="rounded-md bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800">
+            판매 등록
+          </Link>
+        </div>
       </div>
       <p className="mb-8 text-sm break-keep text-neutral-600">
         판매 중인 상품만 수정하거나 삭제할 수 있습니다. 구매자가 결제를 시작하면 바꿀 수 없습니다.
