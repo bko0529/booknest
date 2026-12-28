@@ -21,8 +21,8 @@ const requestSchema = z.object(
   },
   "매입 신청 정보를 입력해 주세요.",
 );
-const pageSchema = z.object({ page: z.coerce.number().int().min(1).max(100_000).catch(1) });
-const requestId = z.coerce.number("신청 번호를 확인해 주세요.").int().positive("신청 번호를 확인해 주세요.");
+export const pageSchema = z.object({ page: z.coerce.number().int().min(1).max(100_000).catch(1) });
+export const requestId = z.coerce.number("신청 번호를 확인해 주세요.").int().positive("신청 번호를 확인해 주세요.");
 
 export const postBuybackRequest: RequestHandler = async (req, res) => {
   res.status(201).json(await createRequest(res.locals.user.id, validate(requestSchema, req.body)));

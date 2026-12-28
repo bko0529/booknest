@@ -8,8 +8,9 @@ export type Grade = (typeof GRADES)[number];
 // 등급별 매입가. null인 등급은 매입하지 않는다.
 export type GradePrices = Record<Grade, number | null>;
 
-type PriceRow = { grade: Grade; price: number };
-const toPrices = (rows: PriceRow[]): GradePrices => {
+export type PriceRow = { grade: Grade; price: number };
+// 가격이 없는 등급은 null로 채운다.
+export const toPrices = (rows: PriceRow[]): GradePrices => {
   const priceOf = (grade: Grade) => rows.find((row) => row.grade === grade)?.price ?? null;
   return { BEST: priceOf("BEST"), GOOD: priceOf("GOOD"), FAIR: priceOf("FAIR") };
 };

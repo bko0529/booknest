@@ -1,7 +1,7 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { PoolConnection } from "mysql2/promise";
 import { pool } from "../../db.ts";
-import type { Grade } from "./buyback-prices.repository.ts";
+import type { Grade, GradePrices } from "./buyback-prices.repository.ts";
 
 export type BuybackStatus =
   | "PICKUP_WAIT"
@@ -34,7 +34,7 @@ export type NewRequest = {
   payoutMethod: PayoutMethod;
   pickupNo: string;
   pickupAddress: string;
-  items: { bookId: number; grade: Grade; price: number }[];
+  items: { bookId: number; grade: Grade; price: number; gradePrices: GradePrices }[];
 };
 
 export async function insertRequest(conn: PoolConnection, request: NewRequest): Promise<number> {
@@ -42,8 +42,8 @@ export async function insertRequest(conn: PoolConnection, request: NewRequest): 
     `INSERT INTO buyback_requests (request_no, user_id, payout_method, pickup_no, pickup_address) VALUES (?, ?, ?, ?, ?)`,
     [request.requestNo, request.userId, request.payoutMethod, request.pickupNo, request.pickupAddress],
   );
-  await conn.query("INSERT INTO buyback_items (request_id, book_id, requested_grade, expected_price) VALUES ?", [
-    request.items.map((item) => [result.insertId, item.bookId, item.grade, item.price]),
+  await conn.query("INSERT INTO buyback_items (request_id, book_id, requested_grade, expected_price, grade_prices) VALUES ?", [
+    request.items.map((item) => [result.insertId, item.bookId, item.grade, item.price, JSON.stringify(item.gradePrices)]),
   ]);
   return result.insertId;
 }
@@ -60,6 +60,12 @@ export type RequestSummary = {
 const SUMMARY = `r.id, r.request_no AS requestNo, r.status, r.payout_method AS payoutMethod, r.created_at AS createdAt,
   r.final_amount AS finalAmount`;
 
+const LIST_ITEM = `${SUMMARY},
+  (SELECT b.title FROM buyback_items i JOIN books b ON b.id = i.book_id
+    WHERE i.request_id = r.id ORDER BY i.id LIMIT 1) AS firstTitle,
+  (SELECT COUNT(*) FROM buyback_items i WHERE i.request_id = r.id) AS itemCount,
+  (SELECT CAST(SUM(i.expected_price) AS SIGNED) FROM buyback_items i WHERE i.request_id = r.id) AS expectedAmount`;
+
 export type RequestListItem = RequestSummary & { firstTitle: string; itemCount: number; expectedAmount: number };
 
 export async function findRequests(
@@ -71,27 +77,63 @@ export async function findRequests(
     userId,
   ]);
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT ${SUMMARY},
-            (SELECT b.title FROM buyback_items i JOIN books b ON b.id = i.book_id
-              WHERE i.request_id = r.id ORDER BY i.id LIMIT 1) AS firstTitle,
-            (SELECT COUNT(*) FROM buyback_items i WHERE i.request_id = r.id) AS itemCount,
-            (SELECT CAST(SUM(i.expected_price) AS SIGNED) FROM buyback_items i WHERE i.request_id = r.id) AS expectedAmount
-       FROM buyback_requests r WHERE r.user_id = ? ORDER BY r.id DESC LIMIT ? OFFSET ?`,
+    `SELECT ${LIST_ITEM} FROM buyback_requests r WHERE r.user_id = ? ORDER BY r.id DESC LIMIT ? OFFSET ?`,
     [userId, pageSize, (page - 1) * pageSize],
   );
   return { requests: rows as RequestListItem[], total: counts[0]!.total };
 }
 
-export type RequestDetail = RequestSummary & { pickupNo: string | null; pickupAddress: string; returnFee: number };
+export type RequestDetail = RequestSummary & {
+  pickupNo: string | null;
+  pickupAddress: string;
+  returnFee: number;
+  replyDeadline: Date | null;
+  canReply: boolean;
+  // 계좌로 보낼 돈이 없거나 아직 확정되지 않았으면 null
+  payout: { status: "SCHEDULED" | "DONE" | "HOLD"; date: string } | null;
+};
+const DETAIL = `${SUMMARY}, r.pickup_no AS pickupNo, r.pickup_address AS pickupAddress, r.return_fee AS returnFee,
+  r.reply_deadline AS replyDeadline, r.status = 'REPLY_WAIT' AND r.reply_deadline >= NOW() AS canReply,
+  IF(s.id IS NULL, NULL, JSON_OBJECT('status', s.status, 'date',
+    DATE_FORMAT(COALESCE(DATE(s.settled_at), s.scheduled_date), '%Y-%m-%d'))) AS payout`;
 
 // 내 신청이 아니거나 없으면 null
 export async function findRequest(userId: number, id: number): Promise<RequestDetail | null> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT ${SUMMARY}, r.pickup_no AS pickupNo, r.pickup_address AS pickupAddress, r.return_fee AS returnFee
-       FROM buyback_requests r WHERE r.id = ? AND r.user_id = ?`,
+    `SELECT ${DETAIL} FROM buyback_requests r LEFT JOIN settlements s ON s.buyback_request_id = r.id
+      WHERE r.id = ? AND r.user_id = ?`,
     [id, userId],
   );
-  return (rows[0] as RequestDetail | undefined) ?? null;
+  return rows[0] ? toDetail<RequestDetail>(rows[0]) : null;
+}
+
+const toDetail = <Detail>(row: RowDataPacket) => ({ ...row, canReply: Boolean(row.canReply) }) as Detail;
+
+export type AdminRequest = RequestListItem & { nickname: string };
+// 이름과 전화번호는 책을 돌려보낼 때 쓴다.
+export type AdminRequestDetail = RequestDetail & { userId: number; nickname: string; name: string; phone: string | null };
+
+const TO_INSPECT = "(r.status IN ('PICKED_UP', 'INSPECTING'))";
+
+// 검수할 신청을 오래된 것부터 먼저, 나머지는 최근 신청부터 보여준다.
+export async function findAllRequests(page: number, pageSize: number): Promise<{ requests: AdminRequest[]; total: number }> {
+  const [counts] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS total FROM buyback_requests");
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT ${LIST_ITEM}, u.nickname FROM buyback_requests r JOIN users u ON u.id = r.user_id
+      ORDER BY ${TO_INSPECT} DESC, IF(${TO_INSPECT}, r.id, -r.id) LIMIT ? OFFSET ?`,
+    [pageSize, (page - 1) * pageSize],
+  );
+  return { requests: rows as AdminRequest[], total: counts[0]!.total };
+}
+
+export async function findAnyRequest(id: number): Promise<AdminRequestDetail | null> {
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT ${DETAIL}, r.user_id AS userId, u.nickname, u.name, u.phone
+       FROM buyback_requests r JOIN users u ON u.id = r.user_id LEFT JOIN settlements s ON s.buyback_request_id = r.id
+      WHERE r.id = ?`,
+    [id],
+  );
+  return rows[0] ? toDetail<AdminRequestDetail>(rows[0]) : null;
 }
 
 export type BuybackItem = {

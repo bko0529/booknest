@@ -477,6 +477,11 @@ export type BuybackDetail = BuybackSummary & {
   pickupNo: string | null;
   pickupAddress: string;
   returnFee: number;
+  replyDeadline: string | null;
+  canReply: boolean;
+  // 매입이 확정되기 전에는 null
+  payoutAmount: number | null;
+  payout: { status: SettlementStatus; date: string } | null;
   items: {
     id: number;
     title: string;
@@ -488,6 +493,22 @@ export type BuybackDetail = BuybackSummary & {
     decision: "PENDING" | "ACCEPTED" | "RETURNED";
   }[];
 };
+
+export type BuybackItem = BuybackDetail["items"][number];
+export type AdminBuybacks = Page & { requests: (BuybackHistory["requests"][number] & { nickname: string })[] };
+export type AdminBuyback = BuybackDetail & { nickname: string; name: string; phone: string | null };
+
+export async function getAdminBuybacks(page: string): Promise<AdminBuybacks> {
+  const res = await fetchAdmin(`/buyback-requests?${new URLSearchParams({ page })}`);
+  return res.json();
+}
+
+// 없는 신청이면 null
+export async function getAdminBuyback(id: string): Promise<AdminBuyback | null> {
+  if (!/^[1-9]\d{0,14}$/.test(id)) return null;
+  const res = await fetchAdmin(`/buyback-requests/${id}`);
+  return res.ok ? res.json() : null;
+}
 
 export async function getBuybacks(page: string, path: string): Promise<BuybackHistory> {
   const res = (await fetchWithSession(`/api/buyback-requests?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));

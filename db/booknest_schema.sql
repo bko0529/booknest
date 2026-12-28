@@ -167,6 +167,7 @@ CREATE TABLE buyback_items (
   book_id         BIGINT NOT NULL,
   requested_grade ENUM('BEST','GOOD','FAIR') NOT NULL,
   expected_price  INT NOT NULL COMMENT '신청 당시 매입가. 나중에 매입가가 바뀌어도 유지',
+  grade_prices    JSON NOT NULL COMMENT '신청 당시 등급별 매입가. 판정 등급이 신청 등급보다 낮을 때 사용',
   judged_grade    ENUM('BEST','GOOD','FAIR','REJECT') NULL,
   final_price     INT NULL,
   decision        ENUM('PENDING','ACCEPTED','RETURNED') NOT NULL DEFAULT 'PENDING',

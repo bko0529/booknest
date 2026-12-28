@@ -1,4 +1,5 @@
 import cron from "node-cron";
+import { expireBuybackReplies } from "../modules/buybacks/buyback-inspections.service.ts";
 import { updatePickups } from "../modules/buybacks/buyback-requests.service.ts";
 import { updateDeliveries } from "../modules/deliveries/deliveries.service.ts";
 import { expireReplies } from "../modules/disputes/disputes.repository.ts";
@@ -32,6 +33,8 @@ export function startJobs(): void {
   cron.schedule("0 * * * *", run("배송 상태 조회", updateDeliveries));
   // 1시간마다: 매입 신청한 책을 택배 기사가 가져갔는지 배송사에서 조회 (FR-BB-03)
   cron.schedule("0 * * * *", run("매입 수거 조회", updatePickups));
+  // 1시간마다: 3일 안에 답하지 않은 변경 매입가를 반송으로 처리 (FR-BB-07)
+  cron.schedule("0 * * * *", run("매입가 응답 만료", expireBuybackReplies));
   // 1시간마다: 발송 기한이 지난 회원 중고 주문을 취소하고 환불 (FR-MK-05)
   cron.schedule("0 * * * *", run("미발송 자동 취소", cancelUnshippedDeliveries));
   // 1시간마다: 배송완료 후 7일이 지난 상품을 구매확정하고 적립금 지급 (FR-PO-05, FR-PO-06)
