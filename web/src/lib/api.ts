@@ -5,6 +5,7 @@ import type {
   buybackStatuses,
   disputeReasons,
   disputeStatuses,
+  inquiryStatuses,
   memberProductStatuses,
   orderStatuses,
   payoutMethods,
@@ -14,6 +15,7 @@ import type {
   returnReasons,
   returnStatuses,
   settlementStatuses,
+  supportCategories,
   tradeStatuses,
 } from "./labels";
 import { loginPath } from "./login-path";
@@ -920,4 +922,74 @@ export async function getUnreadCount(): Promise<number> {
   } catch {
     return 0;
   }
+}
+
+export type SupportCategory = keyof typeof supportCategories;
+export type Faq = { id: number; category: SupportCategory; question: string; answer: string };
+
+export async function getFaqs(): Promise<Faq[]> {
+  const res = await fetch(`${backendUrl}/api/faqs`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`자주 묻는 질문 조회 실패: ${res.status}`);
+  return (await res.json()).faqs;
+}
+
+export type InquirySummary = {
+  id: number;
+  category: SupportCategory;
+  title: string;
+  status: keyof typeof inquiryStatuses;
+  createdAt: string;
+};
+export type Inquiry = InquirySummary & {
+  content: string;
+  imageUrls: string[];
+  answer: string | null;
+  answeredAt: string | null;
+  target:
+    | { kind: "ORDER_ITEM"; id: number; orderId: number; orderNo: string; title: string; bought: boolean }
+    | { kind: "BUYBACK"; id: number; requestNo: string; title: string }
+    | null;
+};
+// 문의에 첨부할 수 있는 내 내역
+export type InquiryTargets = {
+  orderItems: { id: number; orderNo: string; title: string; orderedAt: string; bought: boolean; memberTrade: boolean }[];
+  buybacks: { id: number; requestNo: string; title: string; createdAt: string }[];
+};
+
+export async function getInquiryTargets(path: string): Promise<InquiryTargets> {
+  const res = (await fetchWithSession("/api/inquiry-targets")) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`첨부할 내역 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+export async function getMyInquiries(page: string, path: string): Promise<Page & { inquiries: InquirySummary[] }> {
+  const res = (await fetchWithSession(`/api/inquiries?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`문의 내역 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+// 내 문의가 아니면 null
+export async function getMyInquiry(id: string, path: string): Promise<Inquiry | null> {
+  const res = (await fetchWithSession(`/api/inquiries/${encodeURIComponent(id)}`)) ?? redirect(loginPath(path));
+  if (res.status === 400 || res.status === 404) return null;
+  if (!res.ok) throw new Error(`문의 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+export async function getAdminInquiries(filter: {
+  category?: SupportCategory;
+  status?: InquirySummary["status"];
+  page: string;
+}): Promise<Page & { inquiries: (InquirySummary & { nickname: string })[] }> {
+  const { category, status, page } = filter;
+  const params = new URLSearchParams({ page, ...(category && { category }), ...(status && { status }) });
+  const res = await fetchAdmin(`/inquiries?${params}`);
+  return res.json();
+}
+
+// 없는 문의이면 null
+export async function getAdminInquiry(id: string): Promise<(Inquiry & { nickname: string }) | null> {
+  if (!/^[1-9]\d{0,14}$/.test(id)) return null;
+  const res = await fetchAdmin(`/inquiries/${id}`);
+  return res.ok ? res.json() : null;
 }

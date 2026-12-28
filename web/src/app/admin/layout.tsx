@@ -10,6 +10,8 @@ const menu = [
   { href: "/admin/buybacks", label: "매입 검수" },
   { href: "/admin/buyback-products", label: "직매입 상품 등록" },
   { href: "/admin/buyback-prices", label: "매입가 설정" },
+  { href: "/admin/inquiries", label: "문의 관리" },
+  { href: "/admin/faqs", label: "자주 묻는 질문" },
 ];
 
 // 권한은 화면마다 requireAdmin()으로 확인한다.
