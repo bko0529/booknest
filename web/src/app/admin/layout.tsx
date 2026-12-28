@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 const menu = [
+  { href: "/admin/sales", label: "판매 현황" },
   { href: "/admin/books", label: "도서 목록" },
   { href: "/admin/books/new", label: "도서 등록" },
   { href: "/admin/deliveries", label: "발송 관리" },
