@@ -3,6 +3,7 @@ import { requireAdmin, requireLogin } from "./middlewares/auth.ts";
 import { errorHandler, notFound } from "./middlewares/error.ts";
 import { addressesRouter, addressLookupsRouter } from "./modules/addresses/addresses.routes.ts";
 import { adminBooksRouter, bookLookupsRouter, booksRouter, categoriesRouter } from "./modules/books/books.routes.ts";
+import { adminBuybacksRouter, buybackQuotesRouter } from "./modules/buybacks/buybacks.routes.ts";
 import { cartRouter } from "./modules/cart/cart.routes.ts";
 import { adminDeliveriesRouter, carriersRouter, deliveriesRouter } from "./modules/deliveries/deliveries.routes.ts";
 import {
@@ -50,6 +51,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/books", booksRouter, bookReviewsRouter);
 app.use("/api/book-lookups", bookLookupsRouter);
+app.use("/api/buyback-quotes", buybackQuotesRouter);
 app.use("/api/member-products", memberProductsRouter);
 app.use("/api/product-images", productImagesRouter);
 app.use("/api/products", productReportsRouter);
@@ -79,6 +81,7 @@ app.use(
   requireLogin,
   requireAdmin,
   adminBooksRouter,
+  adminBuybacksRouter,
   adminDeliveriesRouter,
   adminDisputesRouter,
   adminProductReportsRouter,
