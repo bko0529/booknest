@@ -10,10 +10,17 @@ import { grades, orderStatuses, productTypes } from "@/lib/labels";
 import { type ApiResult, postJson } from "@/lib/post";
 import { useReady } from "@/lib/use-ready";
 
-type Props = { delivery: WaitingDelivery; carriers: string[]; onDone: (message: string) => void };
+// apiPath가 "/api/admin/deliveries"이면 북네스트의 배송, "/api/deliveries"이면 판매 회원의 배송이다.
+export type DeliveryApiPath = "/api/admin/deliveries" | "/api/deliveries";
+type Props = {
+  delivery: WaitingDelivery;
+  carriers: string[];
+  apiPath: DeliveryApiPath;
+  onDone: (message: string) => void;
+};
 
-export function DeliveryCard({ delivery, carriers, onDone }: Props) {
-  const { id, status, orderNo } = delivery;
+export function DeliveryCard({ delivery, carriers, apiPath, onDone }: Props) {
+  const { id, status, orderNo, shipDeadline } = delivery;
   const router = useRouter();
   const ready = useReady();
   const [carrier, setCarrier] = useState("");
@@ -37,7 +44,7 @@ export function DeliveryCard({ delivery, carriers, onDone }: Props) {
   }
 
   const prepare = () =>
-    send(() => postJson(`/api/admin/deliveries/${id}/prepare`, {}), `주문번호 ${orderNo}의 상품 준비를 시작했습니다.`);
+    send(() => postJson(`${apiPath}/${id}/prepare`, {}), `주문번호 ${orderNo}의 상품 준비를 시작했습니다.`);
 
   function ship(event: FormEvent) {
     event.preventDefault();
@@ -49,7 +56,7 @@ export function DeliveryCard({ delivery, carriers, onDone }: Props) {
     };
     if (found.carrier || found.trackingNo) return setErrors(found);
     send(
-      () => postJson(`/api/admin/deliveries/${id}/ship`, { carrier, trackingNo, itemIds: delivery.items.map((item) => item.id) }),
+      () => postJson(`${apiPath}/${id}/ship`, { carrier, trackingNo, itemIds: delivery.items.map((item) => item.id) }),
       `주문번호 ${orderNo}의 발송 처리를 마쳤습니다. (${carrier} ${trackingNo.trim()})`,
     );
   }
@@ -61,7 +68,9 @@ export function DeliveryCard({ delivery, carriers, onDone }: Props) {
           <h2 className="font-bold break-all">주문번호 {orderNo}</h2>
           <p className="text-sm text-neutral-600">주문일 {formatDate(delivery.orderedAt)}</p>
         </div>
-        <p className="text-sm font-bold text-green-700">{orderStatuses[status]}</p>
+        <p className="text-sm font-bold text-green-700">
+          {shipDeadline ? `${formatDate(shipDeadline)}까지 발송` : orderStatuses[status]}
+        </p>
       </div>
       <ul className="my-4 space-y-1 border-y border-neutral-200 py-3 text-sm">
         {delivery.items.map((item) => (
@@ -116,7 +125,7 @@ export function DeliveryCard({ delivery, carriers, onDone }: Props) {
         </div>
         <ErrorText>{errors.form}</ErrorText>
         <div className="flex flex-wrap gap-2">
-          {status === "READY" && (
+          {apiPath === "/api/admin/deliveries" && status === "READY" && (
             <button
               type="button"
               onClick={prepare}

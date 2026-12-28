@@ -102,11 +102,11 @@ export async function insertOrder(conn: PoolConnection, order: NewOrder): Promis
 
 export async function insertDelivery(
   conn: PoolConnection,
-  delivery: { orderId: number; sellerId: number | null; shippingFee: number },
+  delivery: { orderId: number; sellerId: number | null; shippingFee: number; shipDeadline: Date | null },
 ): Promise<number> {
   const [result] = await conn.execute<ResultSetHeader>(
-    "INSERT INTO deliveries (order_id, seller_id, shipping_fee) VALUES (?, ?, ?)",
-    [delivery.orderId, delivery.sellerId, delivery.shippingFee],
+    "INSERT INTO deliveries (order_id, seller_id, shipping_fee, ship_deadline) VALUES (?, ?, ?, ?)",
+    [delivery.orderId, delivery.sellerId, delivery.shippingFee, delivery.shipDeadline],
   );
   return result.insertId;
 }
@@ -147,6 +147,16 @@ export const markPaid = (conn: PoolConnection, id: number, paymentMethod: string
     "UPDATE orders SET status = 'PAID', paid_at = NOW(), payment_method = ? WHERE id = ? AND status = 'PENDING'",
     [paymentMethod, id],
   );
+
+// 회원 중고를 보낼 판매 회원과 발송 기한
+export async function findSellersToShip(orderId: number): Promise<{ sellerId: number; shipDeadline: Date }[]> {
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    `SELECT seller_id AS sellerId, ship_deadline AS shipDeadline FROM deliveries
+      WHERE order_id = ? AND seller_id IS NOT NULL ORDER BY id`,
+    [orderId],
+  );
+  return rows as { sellerId: number; shipDeadline: Date }[];
+}
 
 export const markFailed = (conn: PoolConnection, id: number) =>
   changed(conn, "UPDATE orders SET status = 'FAILED' WHERE id = ? AND status = 'PENDING'", [id]);

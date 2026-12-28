@@ -124,12 +124,20 @@ export type WaitingDelivery = {
   zipcode: string;
   address: string;
   deliveryMessage: string | null;
+  shipDeadline: string | null; // 회원 중고에만 있다
   items: (Pick<CartItem, "title" | "type" | "grade" | "quantity"> & { id: number })[];
 };
 export type WaitingDeliveryList = { deliveries: WaitingDelivery[]; total: number; page: number; pageSize: number };
 
 export async function getWaitingDeliveries(page: string): Promise<WaitingDeliveryList> {
   const res = await fetchAdmin(`/deliveries?${new URLSearchParams({ page })}`);
+  return res.json();
+}
+
+// 내가 판 상품 중 발송할 주문
+export async function getMyDeliveries(page: string, path: string): Promise<WaitingDeliveryList> {
+  const res = (await fetchWithSession(`/api/deliveries?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`발송할 주문 조회 실패: ${res.status}`);
   return res.json();
 }
 

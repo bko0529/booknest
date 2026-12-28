@@ -4,7 +4,7 @@ import { errorHandler, notFound } from "./middlewares/error.ts";
 import { addressesRouter, addressLookupsRouter } from "./modules/addresses/addresses.routes.ts";
 import { adminBooksRouter, bookLookupsRouter, booksRouter, categoriesRouter } from "./modules/books/books.routes.ts";
 import { cartRouter } from "./modules/cart/cart.routes.ts";
-import { adminDeliveriesRouter, carriersRouter } from "./modules/deliveries/deliveries.routes.ts";
+import { adminDeliveriesRouter, carriersRouter, deliveriesRouter } from "./modules/deliveries/deliveries.routes.ts";
 import { healthRouter } from "./modules/health/health.routes.ts";
 import {
   memberProductsRouter,
@@ -54,6 +54,7 @@ app.use("/api/order-previews", orderPreviewsRouter);
 app.use("/api/orders", ordersRouter);
 app.use("/api/order-items", orderItemsRouter, itemReturnsRouter);
 app.use("/api/carriers", carriersRouter);
+app.use("/api/deliveries", deliveriesRouter);
 app.use("/api/point-histories", pointHistoriesRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/addresses", addressesRouter);

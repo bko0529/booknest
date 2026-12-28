@@ -13,31 +13,36 @@ export type WaitingDelivery = {
   zipcode: string;
   address: string;
   deliveryMessage: string | null;
+  shipDeadline: Date | null; // 회원 중고에만 있다
 };
 export type DeliveryItem = {
   id: number;
   deliveryId: number;
   title: string;
-  type: "NEW" | "BUYBACK";
+  type: "NEW" | "BUYBACK" | "MEMBER";
   grade: string | null;
   quantity: number;
 };
 
-// 북네스트가 보내는 배송. 회원 중고는 판매 회원이 직접 보낸다.
-const OURS = "FROM deliveries d JOIN orders o ON o.id = d.order_id WHERE d.seller_id IS NULL AND o.status = 'PAID'";
+// 보내는 사람의 배송. 회원 중고는 판매 회원이 직접 보내고, sellerId가 null이면 북네스트가 보낸다.
+const SENT_BY = "FROM deliveries d JOIN orders o ON o.id = d.order_id WHERE d.seller_id <=> ? AND o.status = 'PAID'";
+// 회원 중고는 발송 기한이 지나면 자동으로 취소하므로 보낼 수 없다 (FR-MK-05).
+const CAN_SHIP = "d.status IN ('READY', 'PREPARING') AND (d.seller_id IS NULL OR d.ship_deadline >= NOW())";
 
-// 먼저 주문한 것부터 보내도록 오래된 순서로 보여준다.
+// 먼저 보내야 하는 것부터 보여준다. 북네스트 배송은 기한이 없으므로 주문한 순서이다.
 export async function findWaiting(
+  sellerId: number | null,
   page: number,
   pageSize: number,
 ): Promise<{ deliveries: WaitingDelivery[]; total: number }> {
-  const waiting = `${OURS} AND d.status IN ('READY', 'PREPARING')`;
-  const [counts] = await pool.execute<RowDataPacket[]>(`SELECT COUNT(*) AS total ${waiting}`);
+  const waiting = `${SENT_BY} AND ${CAN_SHIP}`;
+  const [counts] = await pool.execute<RowDataPacket[]>(`SELECT COUNT(*) AS total ${waiting}`, [sellerId]);
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT d.id, d.status, o.order_no AS orderNo, o.created_at AS orderedAt, o.recipient,
-            o.recipient_phone AS phone, o.zipcode, o.address, o.delivery_message AS deliveryMessage
-       ${waiting} ORDER BY d.id LIMIT ? OFFSET ?`,
-    [pageSize, (page - 1) * pageSize],
+            o.recipient_phone AS phone, o.zipcode, o.address, o.delivery_message AS deliveryMessage,
+            d.ship_deadline AS shipDeadline
+       ${waiting} ORDER BY d.ship_deadline, d.id LIMIT ? OFFSET ?`,
+    [sellerId, pageSize, (page - 1) * pageSize],
   );
   return { deliveries: rows as WaitingDelivery[], total: counts[0]!.total };
 }
@@ -56,10 +61,10 @@ export async function findItemsToShip(deliveryIds: number[]): Promise<DeliveryIt
 
 export type DeliveryOrder = { orderId: number; orderNo: string; userId: number };
 
-export async function findOurDelivery(id: number): Promise<DeliveryOrder | null> {
+export async function findDelivery(sellerId: number | null, id: number): Promise<DeliveryOrder | null> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT o.id AS orderId, o.order_no AS orderNo, o.user_id AS userId ${OURS} AND d.id = ?`,
-    [id],
+    `SELECT o.id AS orderId, o.order_no AS orderNo, o.user_id AS userId ${SENT_BY} AND d.id = ?`,
+    [sellerId, id],
   );
   return (rows[0] as DeliveryOrder | undefined) ?? null;
 }
@@ -82,15 +87,17 @@ export async function lockItemIds(conn: PoolConnection, id: number): Promise<num
   return rows.map((row) => row.id);
 }
 
+// 회원 중고는 발송하면 바로 배송중이 된다 (FR-MK-04).
 export async function markShipped(
   conn: PoolConnection,
+  sellerId: number | null,
   id: number,
   { carrier, trackingNo }: Tracking,
 ): Promise<boolean> {
   const [result] = await conn.execute<ResultSetHeader>(
-    `UPDATE deliveries SET status = 'SHIPPED', carrier = ?, tracking_no = ?, shipped_at = NOW()
-      WHERE id = ? AND seller_id IS NULL AND status IN ('READY', 'PREPARING')`,
-    [carrier, trackingNo, id],
+    `UPDATE deliveries d SET d.status = ?, d.carrier = ?, d.tracking_no = ?, d.shipped_at = NOW()
+      WHERE d.id = ? AND d.seller_id <=> ? AND ${CAN_SHIP}`,
+    [sellerId === null ? "SHIPPED" : "SHIPPING", carrier, trackingNo, id, sellerId],
   );
   return result.affectedRows === 1;
 }

@@ -43,8 +43,14 @@ export async function getCancelPreview(userId: number, itemId: number) {
   return { orderId: target.orderId, title: item.title, quantity: item.quantity, ...refund };
 }
 
-// 발송 전의 상품 하나를 취소한다 (FR-PO-03). 먼저 취소로 바꿔서 발송되지 않게 한다.
-export async function cancelItem(userId: number, itemId: number) {
+// 발송 전의 상품 하나를 취소한다 (FR-PO-03). 중고 상품은 다시 판매한다.
+export const cancelItem = (userId: number, itemId: number) => cancel(userId, itemId, true);
+
+// 판매 회원이 보내지 않은 상품을 취소한다 (FR-MK-05). 상품은 다시 팔지 않고 거래 취소로 남긴다.
+export const cancelUnshippedItem = (userId: number, itemId: number) => cancel(userId, itemId, false);
+
+// 먼저 취소로 바꿔서 발송되지 않게 한 뒤 환불한다.
+async function cancel(userId: number, itemId: number, restock: boolean) {
   const quote = await withTransaction(async (conn) => {
     await lockUser(conn, userId);
     const quote = await quoteCancel(userId, itemId, conn);
@@ -58,7 +64,7 @@ export async function cancelItem(userId: number, itemId: number) {
   await payBack(userId, {
     ...quote,
     requestId: `cancel-${itemId}`,
-    restock: true,
+    restock,
     undo: (conn) => undoItemCancel(conn, itemId),
   });
   return quote.refund;

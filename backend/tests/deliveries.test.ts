@@ -92,6 +92,7 @@ describe("발송할 주문 목록 (FR-MF-09)", () => {
     expect(body.deliveries[0]).toEqual({
       id: first.id, status: "READY", orderNo: expect.any(String), orderedAt: expect.any(String), recipient: "이수령",
       phone: "01012345678", zipcode: "00101", address: "달빛로 1", deliveryMessage: "문 앞",
+      shipDeadline: null,
       items: [
         { id: expect.any(Number), title: "달빛 서점", type: "NEW", grade: null, quantity: 2 },
         { id: expect.any(Number), title: "달빛 서점", type: "BUYBACK", grade: "GOOD", quantity: 2 },
