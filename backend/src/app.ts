@@ -21,6 +21,11 @@ import {
 import { notificationsRouter } from "./modules/notifications/notifications.routes.ts";
 import { orderItemsRouter, orderPreviewsRouter, ordersRouter } from "./modules/orders/orders.routes.ts";
 import { pointHistoriesRouter } from "./modules/points/points.routes.ts";
+import {
+  adminProductQuestionsRouter,
+  productQuestionsRouter,
+  questionsRouter,
+} from "./modules/product-questions/product-questions.routes.ts";
 import { adminProductReportsRouter, productReportsRouter } from "./modules/product-reports/product-reports.routes.ts";
 import { adminReturnsRouter, itemReturnsRouter } from "./modules/returns/returns.routes.ts";
 import {
@@ -63,7 +68,8 @@ app.use("/api/buyback-quotes", buybackQuotesRouter);
 app.use("/api/buyback-requests", buybackRequestsRouter);
 app.use("/api/member-products", memberProductsRouter);
 app.use("/api/product-images", productImagesRouter);
-app.use("/api/products", productReportsRouter);
+app.use("/api/products", productReportsRouter, productQuestionsRouter);
+app.use("/api/product-questions", questionsRouter);
 app.use("/api/recent-trades", recentTradesRouter);
 app.use("/api/reviews", reviewsRouter);
 app.use("/api/sales", salesRouter);
@@ -97,6 +103,7 @@ app.use(
   adminBuybacksRouter,
   adminDeliveriesRouter,
   adminDisputesRouter,
+  adminProductQuestionsRouter,
   adminProductReportsRouter,
   adminReturnsRouter,
   adminReviewsRouter,

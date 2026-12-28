@@ -35,6 +35,7 @@ export type OrderedItem = Pick<CartRow, "productId" | "bookId" | "title" | "cove
   returnStatus: string | null; // 마지막 반품 요청의 처리 상태
   rejectReason: string | null;
   sellerRating: number | null; // 이 상품에 저장한 판매자 평점
+  ownerNote: string | null; // 전 주인의 한 줄 (회원 중고)
 };
 
 const SUMMARY_COLUMNS = "id, order_no AS orderNo, created_at AS orderedAt, pay_amount AS payAmount";
@@ -80,7 +81,7 @@ export async function findOrderedItems(orderIds: number[]): Promise<OrderedItem[
             oi.status = 'ORDERED' AND d.seller_id IS NOT NULL AND (${WITHIN_RETURN_PERIOD} OR ${OVERDUE}) AS canDispute,
             dp.id AS disputeId,
             r.status AS returnStatus, r.reject_reason AS rejectReason, oi.seller_rating AS sellerRating,
-            p.type, p.grade, b.id AS bookId, b.title, b.cover_url AS coverUrl
+            p.type, p.grade, p.owner_note AS ownerNote, b.id AS bookId, b.title, b.cover_url AS coverUrl
        FROM order_items oi JOIN deliveries d ON d.id = oi.delivery_id
        JOIN products p ON p.id = oi.product_id JOIN books b ON b.id = p.book_id
        LEFT JOIN users u ON u.id = d.seller_id

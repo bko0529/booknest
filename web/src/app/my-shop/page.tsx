@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { won } from "@/components/book-card";
 import { BookCover } from "@/components/book-cover";
 import { Pagination } from "@/components/pagination";
-import { getMyProducts, type MyProduct } from "@/lib/api";
+import { getMyProducts, type ListedProduct } from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import { grades, tradeStatuses } from "@/lib/labels";
 import { RemoveProduct } from "./remove-product";
@@ -62,7 +62,7 @@ async function Products({ searchParams }: { searchParams: Props["searchParams"] 
   );
 }
 
-function ProductRow({ product }: { product: MyProduct }) {
+function ProductRow({ product }: { product: ListedProduct }) {
   const { id, title, status } = product;
   return (
     <li className="flex gap-3 py-4 text-sm">
@@ -77,6 +77,16 @@ function ProductRow({ product }: { product: MyProduct }) {
         <p className="break-keep text-neutral-600">
           등급 {grades[product.grade]} · {formatDate(product.createdAt)} 등록
         </p>
+        {product.questionCount > 0 && status !== "HIDDEN" && (
+          <Link
+            href={`/products/${id}/questions`}
+            aria-label={`${title} 질문 보기`}
+            className="mt-1 inline-block break-keep text-green-700 underline"
+          >
+            질문 {product.questionCount.toLocaleString("ko-KR")}개
+            {product.waitingQuestionCount > 0 && ` (답변 대기 ${product.waitingQuestionCount.toLocaleString("ko-KR")}개)`}
+          </Link>
+        )}
         {status === "HIDDEN" && (
           <p className="mt-1 break-words text-red-700">
             관리자가 숨긴 상품입니다. 삭제만 할 수 있습니다.

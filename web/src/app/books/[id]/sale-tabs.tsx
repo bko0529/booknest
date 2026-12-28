@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type KeyboardEvent, type ReactNode, Suspense, useRef, useState } from "react";
 import { AddToCart } from "@/components/add-to-cart";
 import { won } from "@/components/book-card";
+import { OwnerNote } from "@/components/owner-note";
 import type { BookDetail } from "@/lib/api";
 import { grades, productTypes } from "@/lib/labels";
 import { ReportProduct, type Viewer } from "./report-product";
@@ -127,9 +128,18 @@ function SaleList({ type, book, viewer }: { type: SaleType; book: BookDetail; vi
                 productId={product.id}
                 title={`${book.title} ${product.sellerNickname}님의 중고 ${won(product.price)}`}
               />
-              <Suspense>
-                <ReportProduct bookId={book.id} product={product} viewer={viewer} />
-              </Suspense>
+              <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-1">
+                <Link
+                  href={`/products/${product.id}/questions`}
+                  aria-label={`${product.sellerNickname}님의 중고 ${won(product.price)} 질문 ${product.questionCount}개 보기`}
+                  className="text-green-700 underline"
+                >
+                  질문 {product.questionCount.toLocaleString("ko-KR")}개
+                </Link>
+                <Suspense>
+                  <ReportProduct bookId={book.id} product={product} viewer={viewer} />
+                </Suspense>
+              </div>
             </>
           }
         >
@@ -141,6 +151,7 @@ function SaleList({ type, book, viewer }: { type: SaleType; book: BookDetail; vi
             ·{" "}
             {product.sellerRating === null ? "판매자 평점 없음" : `판매자 평점 ${product.sellerRating.toFixed(1)}`}
           </p>
+          {product.ownerNote && <OwnerNote>{product.ownerNote}</OwnerNote>}
           {product.description && <p className="mt-1 break-words whitespace-pre-line">{product.description}</p>}
           {product.imageUrls && product.imageUrls.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-2">

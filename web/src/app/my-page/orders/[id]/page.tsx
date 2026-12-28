@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 import { won } from "@/components/book-card";
 import { Lines } from "@/components/lines";
+import { OwnerNote } from "@/components/owner-note";
 import { getOrder } from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import { formatPhone } from "@/lib/format-phone";
@@ -60,6 +61,7 @@ async function Order({ params }: { params: Props["params"] }) {
               <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
                 {group.items.map((item) => (
                   <OrderedItemRow key={item.id} item={item}>
+                    {item.ownerNote && <OwnerNote>{item.ownerNote}</OwnerNote>}
                     {item.refundAmount !== null && (
                       <p className="break-keep text-neutral-600">
                         환불 {won(item.refundAmount)}, 돌려받은 적립금 {won(item.refundPoint ?? 0)}

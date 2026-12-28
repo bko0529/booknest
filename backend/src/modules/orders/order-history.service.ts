@@ -37,6 +37,7 @@ export async function getOrderDetail(userId: number, id: number) {
       canRateSeller: sellerId !== null && rating === null && items.some((item) => item.status === "CONFIRMED"),
       items: items.map((item) => ({
         ...toItem(item),
+        ownerNote: item.ownerNote,
         refundAmount: item.refundAmount,
         refundPoint: item.refundPoint,
         canReturn: item.canReturn === 1,

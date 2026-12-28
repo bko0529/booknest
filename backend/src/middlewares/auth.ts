@@ -9,6 +9,8 @@ declare global {
     interface Locals {
       // requireLogin을 지난 요청에만 들어 있다.
       user: LoginUser;
+      // optionalLogin을 지난 요청에서, 로그인했을 때만 들어 있다.
+      viewer?: LoginUser;
     }
   }
 }
@@ -34,11 +36,21 @@ export function readToken(req: Request): { token: string; client: Client } | nul
   return token ? { token, client: "WEB" } : null;
 }
 
-export const requireLogin: RequestHandler = async (req, res, next) => {
+async function findLoginUser(req: Request): Promise<LoginUser | null> {
   const found = readToken(req);
-  const user = found && (await authenticate(found.token, found.client));
+  return found && (await authenticate(found.token, found.client));
+}
+
+export const requireLogin: RequestHandler = async (req, res, next) => {
+  const user = await findLoginUser(req);
   if (!user) throw new AppError(401, "LOGIN_REQUIRED", "로그인이 필요합니다.");
   res.locals.user = user;
+  next();
+};
+
+// 비회원도 볼 수 있지만, 로그인한 회원에게는 내 것인지도 알려주는 주소에 쓴다.
+export const optionalLogin: RequestHandler = async (req, res, next) => {
+  res.locals.viewer = (await findLoginUser(req)) ?? undefined;
   next();
 };
 

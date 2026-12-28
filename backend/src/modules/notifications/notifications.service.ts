@@ -9,6 +9,9 @@ import {
 } from "./notifications.repository.ts";
 
 const PAGE_SIZE = 20;
+// 알림 내용은 300자까지 저장하므로 긴 도서 제목은 줄인다.
+const MAX_TITLE = 50;
+export const shorten = (title: string) => (title.length > MAX_TITLE ? `${title.slice(0, MAX_TITLE)}…` : title);
 
 export async function getNotifications(userId: number, page: number) {
   return { ...(await findNotifications(userId, page, PAGE_SIZE)), page, pageSize: PAGE_SIZE };

@@ -26,6 +26,7 @@ export type HiddenProduct = ProductSummary & { hiddenReason: string };
 export type ProductForAdmin = ProductSummary & {
   shippingFee: number;
   description: string | null;
+  ownerNote: string | null;
   imageUrls: string[];
   hiddenReason: string | null;
   createdAt: Date;
@@ -111,7 +112,8 @@ export async function findHiddenProducts(
 
 export async function findProductForAdmin(id: number): Promise<ProductForAdmin | null> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT ${SUMMARY}, p.shipping_fee AS shippingFee, p.description, IFNULL(p.image_urls, JSON_ARRAY()) AS imageUrls,
+    `SELECT ${SUMMARY}, p.shipping_fee AS shippingFee, p.description, p.owner_note AS ownerNote,
+            IFNULL(p.image_urls, JSON_ARRAY()) AS imageUrls,
             p.hidden_reason AS hiddenReason, p.created_at AS createdAt
        FROM ${TABLES} WHERE p.id = ? AND p.type = 'MEMBER'`,
     [id],

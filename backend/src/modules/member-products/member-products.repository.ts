@@ -5,7 +5,13 @@ import { VISIBLE_NEW } from "../books/book-card.ts";
 import type { GRADES } from "../books/search-books.repository.ts";
 
 export type Grade = (typeof GRADES)[number];
-export type ProductInput = { grade: Grade; description: string; price: number; shippingFee: number };
+export type ProductInput = {
+  grade: Grade;
+  description: string;
+  ownerNote: string | null; // 전 주인의 한 줄
+  price: number;
+  shippingFee: number;
+};
 export type SellerStatus = { hasAccount: boolean; restrictedUntil: Date | null };
 type ProductStatus = "ON_SALE" | "HELD" | "SOLD" | "HIDDEN" | "DELETED";
 export type MyProduct = ProductInput & {
@@ -24,6 +30,7 @@ export type TradeState = {
   itemStatus: "ORDERED" | "CANCELED" | "RETURN_REQUESTED" | "DISPUTED" | "CONFIRMED" | "REFUNDED" | null;
   deliveryStatus: "READY" | "PREPARING" | "SHIPPED" | "SHIPPING" | "DELIVERED" | "CANCELED" | null;
 };
+export type ListedProduct = MyProduct & TradeState & { questionCount: number; waitingQuestionCount: number };
 
 type Connection = Pick<PoolConnection, "execute">;
 
@@ -46,7 +53,7 @@ export async function lockSeller(conn: PoolConnection, userId: number): Promise<
 }
 
 const MY_PRODUCT = `SELECT p.id, p.book_id AS bookId, b.title, b.cover_url AS coverUrl, b.list_price AS listPrice,
-  p.grade, p.description, p.price, p.shipping_fee AS shippingFee, IFNULL(p.image_urls, JSON_ARRAY()) AS imageUrls,
+  p.grade, p.description, p.owner_note AS ownerNote, p.price, p.shipping_fee AS shippingFee, IFNULL(p.image_urls, JSON_ARRAY()) AS imageUrls,
   p.hidden_reason AS hiddenReason, p.created_at AS createdAt, p.status`;
 
 // 삭제한 상품은 보여주지 않는다.
@@ -54,13 +61,15 @@ export async function findMyProducts(
   userId: number,
   page: number,
   pageSize: number,
-): Promise<{ products: (MyProduct & TradeState)[]; total: number }> {
+): Promise<{ products: ListedProduct[]; total: number }> {
   const [counts] = await pool.execute<RowDataPacket[]>(
     "SELECT COUNT(*) AS total FROM products WHERE seller_id = ? AND status <> 'DELETED'",
     [userId],
   );
   const [rows] = await pool.query<RowDataPacket[]>(
-    `${MY_PRODUCT}, t.itemStatus, t.deliveryStatus
+    `${MY_PRODUCT}, t.itemStatus, t.deliveryStatus,
+            (SELECT COUNT(*) FROM product_questions WHERE product_id = p.id) AS questionCount,
+            (SELECT COUNT(*) FROM product_questions WHERE product_id = p.id AND answer IS NULL) AS waitingQuestionCount
        FROM products p JOIN books b ON b.id = p.book_id
        LEFT JOIN LATERAL (
          SELECT oi.status AS itemStatus, d.status AS deliveryStatus
@@ -70,7 +79,7 @@ export async function findMyProducts(
       WHERE p.seller_id = ? AND p.status <> 'DELETED' ORDER BY p.id DESC LIMIT ? OFFSET ?`,
     [userId, pageSize, (page - 1) * pageSize],
   );
-  return { products: rows as (MyProduct & TradeState)[], total: counts[0]!.total };
+  return { products: rows as ListedProduct[], total: counts[0]!.total };
 }
 
 const MINE = "FROM products p JOIN books b ON b.id = p.book_id WHERE p.id = ? AND p.seller_id = ? AND p.status <> 'DELETED'";
@@ -99,13 +108,14 @@ export async function insertMemberProduct(
   product: ProductInput & { bookId: number; sellerId: number; imageUrls: string[] },
 ): Promise<number> {
   const [result] = await conn.execute<ResultSetHeader>(
-    `INSERT INTO products (book_id, type, seller_id, grade, description, price, shipping_fee, image_urls)
-     VALUES (?, 'MEMBER', ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO products (book_id, type, seller_id, grade, description, owner_note, price, shipping_fee, image_urls)
+     VALUES (?, 'MEMBER', ?, ?, ?, ?, ?, ?, ?)`,
     [
       product.bookId,
       product.sellerId,
       product.grade,
       product.description,
+      product.ownerNote,
       product.price,
       product.shippingFee,
       JSON.stringify(product.imageUrls),
@@ -120,9 +130,17 @@ export async function updateMemberProduct(
   product: ProductInput & { imageUrls: string[] },
 ): Promise<boolean> {
   const [result] = await conn.execute<ResultSetHeader>(
-    `UPDATE products SET grade = ?, description = ?, price = ?, shipping_fee = ?, image_urls = ?
+    `UPDATE products SET grade = ?, description = ?, owner_note = ?, price = ?, shipping_fee = ?, image_urls = ?
       WHERE id = ? AND status = 'ON_SALE'`,
-    [product.grade, product.description, product.price, product.shippingFee, JSON.stringify(product.imageUrls), id],
+    [
+      product.grade,
+      product.description,
+      product.ownerNote,
+      product.price,
+      product.shippingFee,
+      JSON.stringify(product.imageUrls),
+      id,
+    ],
   );
   return result.affectedRows === 1;
 }

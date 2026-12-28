@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { won } from "@/components/book-card";
+import { OwnerNote } from "@/components/owner-note";
 import { Photos } from "@/components/photos";
 import { getMemberProduct, requireAdmin } from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
@@ -59,6 +60,7 @@ async function Product({ params }: { params: Props["params"] }) {
       <section className="mt-8">
         <h2 className="mb-2 text-lg font-bold">상태 설명과 사진</h2>
         <p className="break-words whitespace-pre-line">{description ?? "상태 설명이 없습니다."}</p>
+        {product.ownerNote && <OwnerNote>{product.ownerNote}</OwnerNote>}
         <Photos urls={product.imageUrls} label="상품 사진" />
       </section>
       <section className="mt-8">

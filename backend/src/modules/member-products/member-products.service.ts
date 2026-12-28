@@ -1,4 +1,5 @@
 import type { PoolConnection } from "mysql2/promise";
+import { rejectContact } from "../../contact-check.ts";
 import { withTransaction } from "../../db.ts";
 import { formatDate } from "../../format-date.ts";
 import { AppError } from "../../middlewares/error.ts";
@@ -70,6 +71,7 @@ export async function registerProduct(
   images: Buffer[],
 ): Promise<{ id: number; bookId: number }> {
   checkImageCount(images.length);
+  rejectContact(input.ownerNote, "한 줄에");
   checkCanSell(await findSellerStatus(sellerId));
   const info = await getBookByIsbn(isbn);
   checkPrice(input.price, info.listPrice);
@@ -158,6 +160,7 @@ export async function editProduct(
   images: Buffer[],
 ): Promise<void> {
   checkImageCount(keepImageUrls.length + images.length);
+  rejectContact(input.ownerNote, "한 줄에");
   const names = await saveImages(PRODUCT_IMAGES, images);
   const unused = await withTransaction(async (conn) => {
     const product = await lockMyProduct(conn, userId, id);
