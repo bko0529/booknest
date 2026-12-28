@@ -1,5 +1,11 @@
 export const productTypes = { NEW: "새 책", BUYBACK: "직매입 중고", MEMBER: "회원 중고" };
 export const grades = { BEST: "최상", GOOD: "상", FAIR: "중" };
+// 북네스트가 책을 사들일 때의 등급 기준 (FR-BB-01)
+export const gradeGuides = {
+  BEST: "사용감이 거의 없음",
+  GOOD: "약간의 사용감이 있고 필기가 없음",
+  FAIR: "필기나 변색이 일부 있음",
+};
 export const orderStatuses = {
   READY: "결제완료",
   PREPARING: "상품준비",

@@ -27,6 +27,9 @@ export async function UserMenu() {
           <Link href="/cart" className="shrink-0 hover:underline">
             장바구니
           </Link>
+          <Link href="/buyback" className="shrink-0 hover:underline">
+            책 팔기
+          </Link>
           <Link href="/my-shop" className="shrink-0 hover:underline">
             내 상점
           </Link>

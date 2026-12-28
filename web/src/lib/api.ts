@@ -68,9 +68,9 @@ export async function getMe(): Promise<Me | null> {
 }
 
 // 로그인해야 볼 수 있는 화면에서 쓴다. 로그인하지 않았으면 로그인 화면으로 보내고,
-// 서버에 문제가 있으면 오류를 던져 공통 안내를 보여준다.
-export async function requireMe(): Promise<Me> {
-  return (await fetchMe()) ?? redirect("/login");
+// 서버에 문제가 있으면 오류를 던져 공통 안내를 보여준다. path를 주면 로그인한 뒤 그 화면으로 돌아온다.
+export async function requireMe(path?: string): Promise<Me> {
+  return (await fetchMe()) ?? redirect(path ? loginPath(path) : "/login");
 }
 
 // 관리자 화면에서 쓴다. 관리자가 아니면 첫 화면으로 보낸다. 서버의 관리자 API도 권한을 따로 확인한다.
@@ -440,6 +440,26 @@ export type FoundBook = {
   listPrice: number;
   coverUrl: string | null;
 };
+// 등급별 매입가. null인 등급은 매입하지 않는다.
+export type GradePrices = Record<Grade, number | null>;
+export type BuybackQuote = { book: FoundBook; prices: GradePrices; unavailable: "NO_PRICE" | "ENOUGH_STOCK" | null };
+
+// 없는 도서이면 null
+export async function getBuybackQuote(isbn: string): Promise<BuybackQuote | null> {
+  if (!/^\d{13}$/.test(isbn)) return null;
+  const res = (await fetchWithSession(`/api/buyback-quotes?${new URLSearchParams({ isbn })}`)) ?? redirect("/login");
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`매입가 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+export type PricedBook = FoundBook & { prices: GradePrices };
+
+export async function getBuybackPrices(query: string, page: string): Promise<Page & { books: PricedBook[] }> {
+  const res = await fetchAdmin(`/buyback-prices?${new URLSearchParams({ query, page })}`);
+  return res.json();
+}
+
 export type RecentTrades = {
   grades: { grade: Grade; averagePrice: number; count: number; trades: { price: number; completedAt: string }[] }[];
   newPrice: number | null;
