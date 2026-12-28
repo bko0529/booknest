@@ -39,6 +39,21 @@ export const disputeStatuses = {
   CLOSED_REFUND: "환불로 종료",
   CLOSED_SETTLE: "정산으로 종료",
 };
+export const reportReasons = {
+  NOT_BOOK: "책이 아닌 상품",
+  FALSE_INFO: "거짓 정보",
+  INAPPROPRIATE: "부적절한 사진이나 글",
+  ETC: "기타",
+};
+export const reportStatuses = { WAITING: "처리 대기", HIDDEN: "숨김", DISMISSED: "문제 없음" };
+// 관리자에게 보여주는 회원 중고 상태
+export const memberProductStatuses = {
+  ON_SALE: "판매 중",
+  HIDDEN: "숨김",
+  HELD: "결제 대기",
+  SOLD: "거래 진행 또는 완료",
+  DELETED: "판매 회원이 삭제함",
+};
 export const pointReasons = {
   SIGNUP: "가입 축하",
   PURCHASE: "구매확정 적립",

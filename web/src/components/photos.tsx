@@ -1,5 +1,5 @@
-// 반품이나 분쟁에 올린 사진. 누르면 크게 볼 수 있다.
-// 정해진 회원만 볼 수 있는 사진이라 next/image로 줄이지 않고 그대로 보여준다.
+// 반품이나 분쟁, 판매 글에 올린 사진. 누르면 크게 볼 수 있다.
+// 정해진 회원만 볼 수 있거나 지울 수 있는 사진이라 next/image로 줄이지 않고 그대로 보여준다.
 export function Photos({ urls, label }: { urls: string[]; label: string }) {
   if (urls.length === 0) return null;
   return (

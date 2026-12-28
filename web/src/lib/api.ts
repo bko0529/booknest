@@ -4,8 +4,11 @@ import { cache } from "react";
 import type {
   disputeReasons,
   disputeStatuses,
+  memberProductStatuses,
   orderStatuses,
   pointReasons,
+  reportReasons,
+  reportStatuses,
   returnReasons,
   returnStatuses,
   settlementStatuses,
@@ -708,6 +711,54 @@ export type AdminDispute = DisputeContent &
 export async function getDispute(id: string): Promise<AdminDispute | null> {
   if (!/^[1-9]\d{0,14}$/.test(id)) return null;
   const res = await fetchAdmin(`/disputes/${id}`);
+  return res.ok ? res.json() : null;
+}
+
+export type ReportReason = keyof typeof reportReasons;
+type AdminProduct = {
+  id: number;
+  bookId: number;
+  title: string;
+  coverUrl: string | null;
+  grade: Grade;
+  price: number;
+  status: keyof typeof memberProductStatuses;
+  sellerId: number;
+  sellerNickname: string;
+};
+export type ReportedProduct = AdminProduct & { reportCount: number; firstReportedAt: string };
+export type HiddenProduct = AdminProduct & { hiddenReason: string };
+export type MemberProductDetail = AdminProduct & {
+  shippingFee: number;
+  description: string | null;
+  imageUrls: string[];
+  hiddenReason: string | null;
+  createdAt: string;
+  reports: {
+    id: number;
+    reason: ReportReason;
+    detail: string;
+    reporterNickname: string;
+    status: keyof typeof reportStatuses;
+    createdAt: string;
+    handledAt: string | null;
+  }[];
+};
+
+export async function getReportedProducts(page: string): Promise<Page & { products: ReportedProduct[] }> {
+  const res = await fetchAdmin(`/reported-products?${new URLSearchParams({ page })}`);
+  return res.json();
+}
+
+export async function getHiddenProducts(page: string): Promise<Page & { products: HiddenProduct[] }> {
+  const res = await fetchAdmin(`/hidden-products?${new URLSearchParams({ page })}`);
+  return res.json();
+}
+
+// 회원 중고 상품이 아니면 null
+export async function getMemberProduct(id: string): Promise<MemberProductDetail | null> {
+  if (!/^[1-9]\d{0,14}$/.test(id)) return null;
+  const res = await fetchAdmin(`/member-products/${id}`);
   return res.ok ? res.json() : null;
 }
 

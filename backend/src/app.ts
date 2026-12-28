@@ -20,6 +20,7 @@ import {
 import { notificationsRouter } from "./modules/notifications/notifications.routes.ts";
 import { orderItemsRouter, orderPreviewsRouter, ordersRouter } from "./modules/orders/orders.routes.ts";
 import { pointHistoriesRouter } from "./modules/points/points.routes.ts";
+import { adminProductReportsRouter, productReportsRouter } from "./modules/product-reports/product-reports.routes.ts";
 import { adminReturnsRouter, itemReturnsRouter } from "./modules/returns/returns.routes.ts";
 import {
   adminReviewsRouter,
@@ -51,6 +52,7 @@ app.use("/api/books", booksRouter, bookReviewsRouter);
 app.use("/api/book-lookups", bookLookupsRouter);
 app.use("/api/member-products", memberProductsRouter);
 app.use("/api/product-images", productImagesRouter);
+app.use("/api/products", productReportsRouter);
 app.use("/api/recent-trades", recentTradesRouter);
 app.use("/api/reviews", reviewsRouter);
 app.use("/api/sales", salesRouter);
@@ -79,6 +81,7 @@ app.use(
   adminBooksRouter,
   adminDeliveriesRouter,
   adminDisputesRouter,
+  adminProductReportsRouter,
   adminReturnsRouter,
   adminReviewsRouter,
 );
