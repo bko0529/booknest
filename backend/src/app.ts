@@ -5,6 +5,12 @@ import { addressesRouter, addressLookupsRouter } from "./modules/addresses/addre
 import { adminBooksRouter, bookLookupsRouter, booksRouter, categoriesRouter } from "./modules/books/books.routes.ts";
 import { cartRouter } from "./modules/cart/cart.routes.ts";
 import { adminDeliveriesRouter, carriersRouter, deliveriesRouter } from "./modules/deliveries/deliveries.routes.ts";
+import {
+  adminDisputesRouter,
+  disputeImagesRouter,
+  disputesRouter,
+  itemDisputesRouter,
+} from "./modules/disputes/disputes.routes.ts";
 import { healthRouter } from "./modules/health/health.routes.ts";
 import {
   memberProductsRouter,
@@ -55,7 +61,9 @@ app.use("/api/wishlists", wishlistsRouter);
 app.use("/api/cart-items", cartRouter);
 app.use("/api/order-previews", orderPreviewsRouter);
 app.use("/api/orders", ordersRouter);
-app.use("/api/order-items", orderItemsRouter, itemReturnsRouter);
+app.use("/api/order-items", orderItemsRouter, itemReturnsRouter, itemDisputesRouter);
+app.use("/api/disputes", disputesRouter);
+app.use("/api/dispute-images", disputeImagesRouter);
 app.use("/api/carriers", carriersRouter);
 app.use("/api/deliveries", deliveriesRouter);
 app.use("/api/point-histories", pointHistoriesRouter);
@@ -70,6 +78,7 @@ app.use(
   requireAdmin,
   adminBooksRouter,
   adminDeliveriesRouter,
+  adminDisputesRouter,
   adminReturnsRouter,
   adminReviewsRouter,
 );

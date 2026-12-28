@@ -275,7 +275,7 @@ describe("판매·정산 내역 조회 (FR-MK-11)", () => {
     // 구매 회원의 정보는 돌려주지 않는다.
     expect(body.sales[1]).toEqual({
       id: shipping, title: "달빛 서점", coverUrl: null, grade: "GOOD", saleAmount: 6000, orderNo: expect.any(String),
-      orderedAt: expect.any(String), carrier: "한진택배", trackingNo: "1234567890", status: "SHIPPING",
+      orderedAt: expect.any(String), carrier: "한진택배", trackingNo: "1234567890", disputeId: null, status: "SHIPPING",
     });
   });
 

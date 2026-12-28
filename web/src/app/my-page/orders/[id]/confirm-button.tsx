@@ -14,7 +14,7 @@ export function ConfirmButton({ itemId, title, earnedPoint }: Props) {
   const [error, setError] = useState<string>();
 
   function confirmItem() {
-    if (!confirm(`${title}\n구매확정할까요? 확정하면 반품할 수 없습니다.`)) return;
+    if (!confirm(`${title}\n구매확정할까요? 확정하면 반품이나 분쟁 신고를 할 수 없습니다.`)) return;
     setError(undefined);
     startTransition(async () => {
       const result = await postJson(`/api/order-items/${itemId}/confirm`, {});

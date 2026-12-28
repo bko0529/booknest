@@ -1,7 +1,7 @@
 import type { RowDataPacket } from "mysql2";
 import { pool } from "../../db.ts";
 import type { CartRow } from "../cart/cart.repository.ts";
-import { WITHIN_RETURN_PERIOD } from "./order-refund.repository.ts";
+import { OVERDUE, WITHIN_RETURN_PERIOD } from "./order-refund.repository.ts";
 
 export type OrderSummary = { id: number; orderNo: string; orderedAt: Date; payAmount: number };
 export type OrderInfo = OrderSummary & {
@@ -30,6 +30,8 @@ export type OrderedItem = Pick<CartRow, "productId" | "bookId" | "title" | "cove
   pointUsed: number;
   canReturn: 0 | 1;
   canConfirm: 0 | 1;
+  canDispute: 0 | 1;
+  disputeId: number | null;
   returnStatus: string | null; // 마지막 반품 요청의 처리 상태
   rejectReason: string | null;
   sellerRating: number | null; // 이 상품에 저장한 판매자 평점
@@ -75,11 +77,14 @@ export async function findOrderedItems(orderIds: number[]): Promise<OrderedItem[
             oi.refund_amount AS refundAmount, oi.refund_point AS refundPoint,
             oi.status = 'ORDERED' AND d.seller_id IS NULL AND ${WITHIN_RETURN_PERIOD} AS canReturn,
             oi.point_used AS pointUsed, oi.status = 'ORDERED' AND d.status = 'DELIVERED' AS canConfirm,
+            oi.status = 'ORDERED' AND d.seller_id IS NOT NULL AND (${WITHIN_RETURN_PERIOD} OR ${OVERDUE}) AS canDispute,
+            dp.id AS disputeId,
             r.status AS returnStatus, r.reject_reason AS rejectReason, oi.seller_rating AS sellerRating,
             p.type, p.grade, b.id AS bookId, b.title, b.cover_url AS coverUrl
        FROM order_items oi JOIN deliveries d ON d.id = oi.delivery_id
        JOIN products p ON p.id = oi.product_id JOIN books b ON b.id = p.book_id
        LEFT JOIN users u ON u.id = d.seller_id
+       LEFT JOIN disputes dp ON dp.order_item_id = oi.id
        LEFT JOIN return_requests r ON r.id = (SELECT MAX(id) FROM return_requests WHERE order_item_id = oi.id)
       WHERE oi.order_id IN (?) ORDER BY oi.id`,
     [orderIds],

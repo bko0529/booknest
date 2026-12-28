@@ -9,8 +9,10 @@ import {
   type DeliveryState,
   findItemStates,
   findRefundTarget,
+  markItemRefunded,
   type OrderItemState,
   type RefundTarget,
+  undoItemRefund,
 } from "../orders/order-refund.repository.ts";
 import { payBack } from "../orders/order-refund.service.ts";
 import { calculateReturnRefund, type ReturnReason } from "../orders/refund.ts";
@@ -21,11 +23,9 @@ import {
   findReturn,
   findReturns,
   insertReturn,
-  markItemRefunded,
   markRejected,
   markReturnRequested,
   type ReturnRequest,
-  undoItemRefund,
   undoReturnRequested,
 } from "./returns.repository.ts";
 
@@ -187,7 +187,7 @@ export async function completeReturn(id: number, resellable: boolean): Promise<v
     const after: DeliveryState = { ...before, shippingFee: refund.shippingFee };
     const saved =
       (await changeReturnStatus(id, "APPROVED", "COMPLETED", conn)) &&
-      (await markItemRefunded(conn, itemId, refund.refundAmount, refund.refundPoint)) &&
+      (await markItemRefunded(conn, itemId, "RETURN_REQUESTED", refund)) &&
       (await changeDelivery(conn, target.deliveryId, before, after));
     if (!saved) throw stateChanged();
     return { target, item, refund, before, after };
@@ -197,7 +197,7 @@ export async function completeReturn(id: number, resellable: boolean): Promise<v
     requestId: `return-${id}`,
     restock: resellable,
     undo: async (conn) =>
-      (await changeReturnStatus(id, "COMPLETED", "APPROVED", conn)) && (await undoItemRefund(conn, itemId)),
+      (await changeReturnStatus(id, "COMPLETED", "APPROVED", conn)) && (await undoItemRefund(conn, itemId, "RETURN_REQUESTED")),
   });
   await notifyResult(request, "환불 완료", "반품한 상품을 확인하고 환불했습니다.");
 }

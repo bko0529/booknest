@@ -143,6 +143,7 @@ export type Sale = SoldItem &
     orderedAt: Date;
     carrier: string | null;
     trackingNo: string | null;
+    disputeId: number | null;
   };
 
 // 결제완료된 주문에서 내가 판 상품. 취소된 거래도 남아 있다.
@@ -150,7 +151,7 @@ export async function findSales(userId: number, page: number, pageSize: number):
   const [counts] = await pool.execute<RowDataPacket[]>(`SELECT COUNT(*) AS total ${SOLD_BY_ME}`, [userId]);
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT ${SOLD_ITEM}, oi.status AS itemStatus, d.status AS deliveryStatus, o.created_at AS orderedAt, d.carrier,
-            d.tracking_no AS trackingNo
+            d.tracking_no AS trackingNo, (SELECT id FROM disputes WHERE order_item_id = oi.id) AS disputeId
        ${SOLD_BY_ME} ORDER BY oi.id DESC LIMIT ? OFFSET ?`,
     [userId, pageSize, (page - 1) * pageSize],
   );

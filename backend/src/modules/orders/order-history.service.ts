@@ -41,6 +41,8 @@ export async function getOrderDetail(userId: number, id: number) {
         refundPoint: item.refundPoint,
         canReturn: item.canReturn === 1,
         canConfirm: item.canConfirm === 1,
+        canDispute: item.canDispute === 1,
+        disputeId: item.disputeId,
         // 구매확정하면 받을 적립금. 이미 확정한 상품이면 받은 적립금이다.
         earnedPoint: calculateEarnedPoints(item),
         returnStatus: item.returnStatus,

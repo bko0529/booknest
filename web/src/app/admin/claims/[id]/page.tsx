@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { won } from "@/components/book-card";
 import { Lines } from "@/components/lines";
+import { Photos } from "@/components/photos";
 import { RefundSummary } from "@/components/refund-summary";
 import { getReturn, requireAdmin } from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
@@ -52,23 +53,7 @@ async function Request({ params }: { params: Props["params"] }) {
       />
       <h2 className="mt-8 mb-3 text-lg font-bold">상세 사유</h2>
       <p className="text-sm break-words whitespace-pre-line">{request.detail}</p>
-      {request.imageUrls.length > 0 && (
-        <ul className="mt-4 grid grid-cols-3 gap-3">
-          {request.imageUrls.map((url, index) => (
-            <li key={url}>
-              <a href={url} target="_blank" rel="noreferrer">
-                {/* 관리자만 볼 수 있는 사진이라 next/image로 줄이지 않고 그대로 보여준다. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={url}
-                  alt={`회원이 올린 사진 ${index + 1}`}
-                  className="aspect-square w-full rounded border border-neutral-200 object-cover"
-                />
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Photos urls={request.imageUrls} label="회원이 올린 사진" />
       {estimate && <RefundSummary refund={estimate}>검수를 마치면 이 금액을 환불합니다.</RefundSummary>}
       {status === "COMPLETED" && (
         <p className="mt-8 font-medium">

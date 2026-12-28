@@ -95,6 +95,24 @@ async function Order({ params }: { params: Props["params"] }) {
                         반품 요청
                       </Link>
                     )}
+                    {item.canDispute && (
+                      <Link
+                        href={`/my-page/orders/${order.id}/dispute/${item.id}`}
+                        aria-label={`${item.title} 분쟁 신고`}
+                        className="mt-1 inline-block underline"
+                      >
+                        분쟁 신고
+                      </Link>
+                    )}
+                    {item.disputeId !== null && (
+                      <Link
+                        href={`/disputes/${item.disputeId}`}
+                        aria-label={`${item.title} 분쟁 내용 보기`}
+                        className="mt-1 mr-3 inline-block underline"
+                      >
+                        분쟁 내용 보기
+                      </Link>
+                    )}
                     {(item.status === "READY" || item.status === "PREPARING") && (
                       <Link
                         href={`/my-page/orders/${order.id}/cancel/${item.id}`}
