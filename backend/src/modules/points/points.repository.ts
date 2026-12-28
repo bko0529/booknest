@@ -31,14 +31,15 @@ export async function insertPointHistory(
   history: { userId: number; amount: number } & (
     | { reason: "USE" | "RESTORE" | "PURCHASE"; orderId: number }
     | { reason: "BUYBACK"; buybackRequestId: number }
+    | { reason: "EXPIRE" }
   ),
 ): Promise<void> {
   await conn.execute("INSERT INTO point_histories (user_id, amount, reason, order_id, buyback_request_id) VALUES (?, ?, ?, ?, ?)", [
     history.userId,
     history.amount,
     history.reason,
-    history.reason === "BUYBACK" ? null : history.orderId,
-    history.reason === "BUYBACK" ? history.buybackRequestId : null,
+    "orderId" in history ? history.orderId : null,
+    "buybackRequestId" in history ? history.buybackRequestId : null,
   ]);
 }
 

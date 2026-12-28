@@ -76,13 +76,18 @@ async function AccountInfo() {
           </div>
         ))}
       </dl>
-      <p className="mt-6 flex gap-4 font-medium text-green-700">
+      <p className="mt-6 flex flex-wrap gap-x-4 gap-y-2 font-medium text-green-700">
         <Link href="/my-page/password" className="underline">
           비밀번호 변경
         </Link>
         <Link href="/my-page/phone" className="underline">
           전화번호 변경
         </Link>
+        {me.role === "USER" && (
+          <Link href="/my-page/withdrawal" className="underline">
+            회원 탈퇴
+          </Link>
+        )}
       </p>
     </section>
   );

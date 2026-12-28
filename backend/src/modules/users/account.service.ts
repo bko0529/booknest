@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import type { PoolConnection } from "mysql2/promise";
 import { withTransaction } from "../../db.ts";
 import { AppError } from "../../middlewares/error.ts";
 import { getLoginFailCount, reserveLoginAttempt } from "./auth.repository.ts";
@@ -8,6 +9,8 @@ import {
   duplicatedUserColumn,
   findPasswordHash,
   findProfile,
+  isActiveUser,
+  lockUser,
   type Profile,
   replacePassword,
   updatePhone,
@@ -18,6 +21,12 @@ import { BCRYPT_ROUNDS } from "./users.service.ts";
 export const loginRequired = () => new AppError(401, "LOGIN_REQUIRED", "로그인이 필요합니다.");
 const passwordLocked = () =>
   new AppError(403, "PASSWORD_LOCKED", "비밀번호를 5회 연속 잘못 입력했습니다. 비밀번호 재설정을 이용해 주세요.");
+
+// 회원을 잠그고, 그사이 탈퇴했으면 멈춘다. 탈퇴한 회원에게 새 주문이나 배송지가 생기지 않게 한다.
+export async function lockActiveUser(conn: PoolConnection, userId: number): Promise<void> {
+  await lockUser(conn, userId);
+  if (!(await isActiveUser(conn, userId))) throw loginRequired();
+}
 
 export async function getProfile(userId: number): Promise<Profile> {
   const profile = await findProfile(userId);

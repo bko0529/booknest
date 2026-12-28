@@ -1,6 +1,6 @@
 import { withTransaction } from "../../db.ts";
 import { AppError } from "../../middlewares/error.ts";
-import { lockUser } from "../users/users.repository.ts";
+import { lockActiveUser } from "../users/account.service.ts";
 import {
   type AddressInput,
   clearDefault,
@@ -14,7 +14,7 @@ const MAX_ADDRESSES = 5;
 // 회원을 잠가서 동시에 등록해도 5개를 넘지 않고 기본 배송지가 하나만 남게 한다.
 export async function addAddress(userId: number, input: AddressInput): Promise<number> {
   return withTransaction(async (conn) => {
-    await lockUser(conn, userId);
+    await lockActiveUser(conn, userId);
     const count = await countAddresses(conn, userId);
     if (count >= MAX_ADDRESSES) {
       throw new AppError(
@@ -32,7 +32,7 @@ export async function addAddress(userId: number, input: AddressInput): Promise<n
 
 export async function editAddress(userId: number, id: number, input: AddressInput): Promise<void> {
   await withTransaction(async (conn) => {
-    await lockUser(conn, userId);
+    await lockActiveUser(conn, userId);
     if (input.isDefault) await clearDefault(conn, userId);
     // 없는 배송지이면 되돌리므로 원래 기본 배송지가 그대로 남는다.
     if (!(await updateAddress(conn, userId, id, input))) {

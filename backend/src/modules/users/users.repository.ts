@@ -110,3 +110,8 @@ export function duplicatedUserColumn(error: unknown): "email" | "phone" | "nickn
 export async function lockUser(conn: PoolConnection, userId: number): Promise<void> {
   await conn.execute("SELECT id FROM users WHERE id = ? FOR UPDATE", [userId]);
 }
+
+export async function isActiveUser(conn: PoolConnection, userId: number): Promise<boolean> {
+  const [rows] = await conn.execute<RowDataPacket[]>("SELECT 1 FROM users WHERE id = ? AND status = 'ACTIVE'", [userId]);
+  return rows.length > 0;
+}

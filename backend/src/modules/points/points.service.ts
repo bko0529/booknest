@@ -79,6 +79,14 @@ export async function payBuybackPoints(
   await insertPointHistory(conn, { userId, amount, reason: "BUYBACK", buybackRequestId });
 }
 
+// 탈퇴하면 남은 적립금을 없앤다 (FR-UM-07). 회원을 잠근 트랜잭션 안에서 부른다.
+export async function expirePoints(conn: PoolConnection, userId: number): Promise<void> {
+  const balance = await findPointBalance(userId, conn);
+  if (balance === 0) return;
+  if (!(await subtractPoints(conn, userId, balance))) throw notEnough();
+  await insertPointHistory(conn, { userId, amount: -balance, reason: "EXPIRE" });
+}
+
 export async function getPointHistories(userId: number, page: number) {
   const [balance, found] = await Promise.all([findPointBalance(userId), findPointHistories(userId, page, PAGE_SIZE)]);
   return { balance, ...found, page, pageSize: PAGE_SIZE };

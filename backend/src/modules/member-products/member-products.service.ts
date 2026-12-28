@@ -1,3 +1,4 @@
+import type { PoolConnection } from "mysql2/promise";
 import { withTransaction } from "../../db.ts";
 import { formatDate } from "../../format-date.ts";
 import { AppError } from "../../middlewares/error.ts";
@@ -15,6 +16,7 @@ import {
   findRecentTrades,
   findSellerStatus,
   insertMemberProduct,
+  lockHiddenProducts,
   lockMyProduct,
   lockSeller,
   markProductDeleted,
@@ -184,6 +186,13 @@ export async function deleteProduct(userId: number, id: number): Promise<void> {
     return product.imageUrls;
   });
   await removeImages(PRODUCT_IMAGES, imageUrls.map(toName));
+}
+
+// 탈퇴하는 회원의 숨긴 상품을 삭제한다 (FR-UM-07). 저장이 끝난 뒤에 지울 사진 이름을 돌려준다.
+export async function deleteHiddenProducts(conn: PoolConnection, sellerId: number): Promise<string[]> {
+  const products = await lockHiddenProducts(conn, sellerId);
+  for (const { id } of products) await markProductDeleted(conn, id);
+  return products.flatMap(({ imageUrls }) => imageUrls.map(toName));
 }
 
 // 판매가를 정할 때 참고할 가격 (FR-MK-14). 거래가 없으면 grades가 비고, 새 책을 팔지 않으면 newPrice가 null이다.

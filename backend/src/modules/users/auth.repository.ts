@@ -92,14 +92,27 @@ export async function insertSession(
   );
 }
 
-export async function findSessionUser(tokenHash: string, client: Client): Promise<LoginUser | null> {
+// 최종 접속일은 하루에 한 번만 갱신한다 (FR-UM-08).
+const ACTIVE_LONG_AGO = "(last_active_at IS NULL OR last_active_at <= NOW() - INTERVAL 1 DAY)";
+
+export async function refreshLastActive(userId: number): Promise<void> {
+  await pool.execute(`UPDATE users SET last_active_at = NOW() WHERE id = ? AND status = 'ACTIVE' AND ${ACTIVE_LONG_AGO}`, [
+    userId,
+  ]);
+}
+
+export type SessionUser = { user: LoginUser; activeLongAgo: boolean };
+
+export async function findSessionUser(tokenHash: string, client: Client): Promise<SessionUser | null> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT u.id, u.nickname, u.role
+    `SELECT u.id, u.nickname, u.role, ${ACTIVE_LONG_AGO} AS activeLongAgo
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND s.client = ? AND s.expires_at > NOW() AND u.status = 'ACTIVE'`,
     [tokenHash, client],
   );
-  return (rows[0] as LoginUser | undefined) ?? null;
+  if (!rows[0]) return null;
+  const { activeLongAgo, ...user } = rows[0];
+  return { user: user as LoginUser, activeLongAgo: activeLongAgo === 1 };
 }
 
 export async function extendSession(tokenHash: string, minutes: number): Promise<void> {

@@ -3,6 +3,7 @@ import { cancelPickup, requestPickup, trackPickup } from "../../external/courier
 import { AppError } from "../../middlewares/error.ts";
 import { newNumber } from "../../new-number.ts";
 import { findAddresses } from "../addresses/addresses.repository.ts";
+import { lockActiveUser } from "../users/account.service.ts";
 import { findSettlementAccount } from "../users/settlement-account.repository.ts";
 import { type Grade, toPrices } from "./buyback-prices.repository.ts";
 import { MAX_ON_SALE } from "./buyback-prices.service.ts";
@@ -64,9 +65,10 @@ export async function createRequest(userId: number, input: RequestInput): Promis
     const { pickupNo } = await requestPickup({ requestId: requestNo, name, phone, zipcode, address: street });
     const pickupAddress = `(${zipcode}) ${street}`.slice(0, 400);
     const { payoutMethod } = input;
-    const id = await withTransaction((conn) =>
-      insertRequest(conn, { requestNo, userId, payoutMethod, pickupNo, pickupAddress, items }),
-    );
+    const id = await withTransaction(async (conn) => {
+      await lockActiveUser(conn, userId);
+      return insertRequest(conn, { requestNo, userId, payoutMethod, pickupNo, pickupAddress, items });
+    });
     return { id };
   } catch (error) {
     // 답을 받지 못했어도 접수됐을 수 있으므로, 저장하지 않은 신청의 책을 가지러 가지 않게 취소한다.
