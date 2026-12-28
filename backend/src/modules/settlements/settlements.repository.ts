@@ -29,7 +29,9 @@ export async function insertSettlement(
   conn: PoolConnection,
   settlement: {
     userId: number;
-    itemId: number;
+    // 회원 중고 판매 대금이면 주문 상품 번호, 매입 대금이면 매입 신청 번호 중 하나만 넣는다.
+    itemId?: number;
+    buybackRequestId?: number;
     fee: number;
     shippingFee: number;
     amount: number;
@@ -37,11 +39,12 @@ export async function insertSettlement(
   },
 ): Promise<void> {
   await conn.execute(
-    `INSERT INTO settlements (user_id, order_item_id, fee, shipping_fee, amount, scheduled_date)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO settlements (user_id, order_item_id, buyback_request_id, fee, shipping_fee, amount, scheduled_date)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
       settlement.userId,
-      settlement.itemId,
+      settlement.itemId ?? null,
+      settlement.buybackRequestId ?? null,
       settlement.fee,
       settlement.shippingFee,
       settlement.amount,
@@ -53,6 +56,8 @@ export async function insertSettlement(
 export type DueSettlement = {
   id: number;
   userId: number;
+  // 회원 중고 판매 대금이면 null
+  buybackRequestId: number | null;
   amount: number;
   status: "SCHEDULED" | "HOLD";
   account: SettlementAccount;
@@ -61,7 +66,7 @@ export type DueSettlement = {
 // 정산 예정일이 된 금액과 지금 등록된 계좌. 지난번에 보내지 못한 금액도 들어간다.
 export async function findDue(today: string): Promise<DueSettlement[]> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT s.id, s.user_id AS userId, s.amount, s.status,
+    `SELECT s.id, s.user_id AS userId, s.buyback_request_id AS buybackRequestId, s.amount, s.status,
             JSON_OBJECT('bankName', u.bank_name, 'accountNumber', u.account_number,
                         'accountHolder', u.account_holder) AS account
        FROM settlements s JOIN users u ON u.id = s.user_id
@@ -71,9 +76,12 @@ export async function findDue(today: string): Promise<DueSettlement[]> {
   return rows as DueSettlement[];
 }
 
+// 매입 대금이면 매입 신청도 함께 정산 완료로 바꾼다 (FR-BB-08).
 export async function markDone(id: number): Promise<void> {
   await pool.execute(
-    "UPDATE settlements SET status = 'DONE', settled_at = NOW() WHERE id = ? AND status IN ('SCHEDULED', 'HOLD')",
+    `UPDATE settlements s LEFT JOIN buyback_requests r ON r.id = s.buyback_request_id AND r.status = 'CONFIRMED'
+        SET s.status = 'DONE', s.settled_at = NOW(), r.status = 'COMPLETED'
+      WHERE s.id = ? AND s.status IN ('SCHEDULED', 'HOLD')`,
     [id],
   );
 }

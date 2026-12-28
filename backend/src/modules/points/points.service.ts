@@ -67,6 +67,18 @@ export async function earnPoints(conn: PoolConnection, userId: number, orderId: 
   await insertPointHistory(conn, { userId, amount, reason: "PURCHASE", orderId });
 }
 
+// 책을 판 대금을 적립금으로 준다 (FR-BB-08). 두 번 지급하지 않도록 정산 완료로 바꾼 트랜잭션 안에서 부른다.
+export async function payBuybackPoints(
+  conn: PoolConnection,
+  userId: number,
+  buybackRequestId: number,
+  amount: number,
+): Promise<void> {
+  if (amount === 0) return;
+  await addPoints(conn, userId, amount);
+  await insertPointHistory(conn, { userId, amount, reason: "BUYBACK", buybackRequestId });
+}
+
 export async function getPointHistories(userId: number, page: number) {
   const [balance, found] = await Promise.all([findPointBalance(userId), findPointHistories(userId, page, PAGE_SIZE)]);
   return { balance, ...found, page, pageSize: PAGE_SIZE };

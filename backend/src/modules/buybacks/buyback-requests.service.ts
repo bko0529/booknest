@@ -4,8 +4,9 @@ import { AppError } from "../../middlewares/error.ts";
 import { newNumber } from "../../new-number.ts";
 import { findAddresses } from "../addresses/addresses.repository.ts";
 import { findSettlementAccount } from "../users/settlement-account.repository.ts";
-import type { Grade } from "./buyback-prices.repository.ts";
+import { type Grade, toPrices } from "./buyback-prices.repository.ts";
 import { MAX_ON_SALE } from "./buyback-prices.service.ts";
+import { payoutAmount } from "./buyback-payout.ts";
 import {
   changeRequestStatus,
   findBuybackPrices,
@@ -44,7 +45,7 @@ async function priceItems(items: RequestInput["items"]) {
   if (priced.reduce((sum, { price }) => sum + price, 0) < MIN_AMOUNT) {
     throw new AppError(400, "AMOUNT_TOO_LOW", "예상 매입가 합계가 10,000원 이상이어야 신청할 수 있습니다.");
   }
-  return priced;
+  return priced.map((found) => ({ ...found, gradePrices: toPrices(prices.filter((price) => price.isbn === found.isbn)) }));
 }
 
 // 수거를 먼저 접수하고, 접수되면 신청을 저장한다 (FR-BB-02, FR-BB-03). 접수하지 못하면 신청도 하지 않는다.
@@ -86,7 +87,7 @@ async function requireRequest(userId: number, id: number): Promise<RequestDetail
 
 export async function getRequest(userId: number, id: number) {
   const [request, items] = await Promise.all([requireRequest(userId, id), findRequestItems(id)]);
-  return { ...request, items };
+  return { ...request, payoutAmount: payoutAmount(request), items };
 }
 
 const alreadyPickedUp = () => new AppError(409, "ALREADY_PICKED_UP", "이미 책을 수거해서 취소할 수 없습니다.");

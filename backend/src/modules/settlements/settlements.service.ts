@@ -40,6 +40,16 @@ export async function createSettlement(conn: PoolConnection, sellerId: number, i
   });
 }
 
+// 매입 대금의 정산을 만든다 (FR-BB-08). 매입 확정으로 바꾼 트랜잭션 안에서 부른다.
+export async function createBuybackSettlement(
+  conn: PoolConnection,
+  userId: number,
+  buybackRequestId: number,
+  amount: number,
+): Promise<void> {
+  await insertSettlement(conn, { userId, buybackRequestId, fee: 0, shippingFee: 0, amount, scheduledDate: koreanTomorrow() });
+}
+
 // 예약 작업: 정산 예정일이 된 금액을 회원의 계좌로 보낸다 (FR-ES-06). 하나가 실패해도 나머지는 계속한다.
 export async function sendDueSettlements(): Promise<void> {
   for (const settlement of await findDue(koreanDate(new Date()))) {
@@ -52,7 +62,7 @@ export async function sendDueSettlements(): Promise<void> {
 }
 
 // 돈을 보낸 뒤 저장하지 못해도, 다음에 같은 requestId로 요청하므로 두 번 보내지 않는다.
-async function sendSettlement({ id, userId, amount, status, account }: DueSettlement): Promise<void> {
+async function sendSettlement({ id, userId, buybackRequestId, amount, status, account }: DueSettlement): Promise<void> {
   const sent = await sendPayout({ requestId: `settlement-${id}`, ...account, amount }).then(
     () => true,
     () => false, // 실패 원인은 외부 API 공통 틀이 기록한다.
@@ -61,14 +71,17 @@ async function sendSettlement({ id, userId, amount, status, account }: DueSettle
   else await markHold(id, koreanTomorrow());
   // 계속 실패해도 보류는 처음 한 번만 알린다.
   if (!sent && status === "HOLD") return;
-  const won = `${amount.toLocaleString("ko-KR")}원`;
+  const money = `${buybackRequestId === null ? "판매" : "매입"} 대금 ${amount.toLocaleString("ko-KR")}원`;
   await notify([userId], {
     type: "SETTLEMENT",
     title: sent ? "정산 완료" : "정산 보류",
     content: sent
-      ? `판매 대금 ${won}을 정산 계좌로 보냈습니다.`
-      : `판매 대금 ${won}을 보내지 못했습니다. 다음 날 다시 보내겠습니다. 정산 계좌를 확인해 주세요.`,
-    linkPath: `/my-shop/settlements?status=${sent ? "DONE" : "HOLD"}`,
+      ? `${money}을 정산 계좌로 보냈습니다.`
+      : `${money}을 보내지 못했습니다. 다음 날 다시 보내겠습니다. 정산 계좌를 확인해 주세요.`,
+    linkPath:
+      buybackRequestId === null
+        ? `/my-shop/settlements?status=${sent ? "DONE" : "HOLD"}`
+        : `/my-page/buybacks/${buybackRequestId}`,
   });
 }
 

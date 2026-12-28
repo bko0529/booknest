@@ -28,13 +28,17 @@ export async function addPoints(conn: PoolConnection, userId: number, amount: nu
 // 지급은 +, 사용은 -로 남긴다.
 export async function insertPointHistory(
   conn: PoolConnection,
-  history: { userId: number; amount: number; reason: "USE" | "RESTORE" | "PURCHASE"; orderId: number },
+  history: { userId: number; amount: number } & (
+    | { reason: "USE" | "RESTORE" | "PURCHASE"; orderId: number }
+    | { reason: "BUYBACK"; buybackRequestId: number }
+  ),
 ): Promise<void> {
-  await conn.execute("INSERT INTO point_histories (user_id, amount, reason, order_id) VALUES (?, ?, ?, ?)", [
+  await conn.execute("INSERT INTO point_histories (user_id, amount, reason, order_id, buyback_request_id) VALUES (?, ?, ?, ?, ?)", [
     history.userId,
     history.amount,
     history.reason,
-    history.orderId,
+    history.reason === "BUYBACK" ? null : history.orderId,
+    history.reason === "BUYBACK" ? history.buybackRequestId : null,
   ]);
 }
 

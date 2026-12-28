@@ -87,6 +87,10 @@ describe("매입 신청 (FR-BB-02, FR-BB-03)", () => {
       { book_id: book, requested_grade: "GOOD", expected_price: 4000, decision: "PENDING" },
       { book_id: book, requested_grade: "GOOD", expected_price: 4000, decision: "PENDING" },
     ]);
+    // 검수에서 등급이 낮아질 때 쓸 신청 당시 매입가
+    expect(await rows("SELECT DISTINCT CAST(grade_prices AS CHAR) AS prices FROM buyback_items")).toEqual([
+      { prices: '{"BEST": 6000, "FAIR": null, "GOOD": 4000}' },
+    ]);
     expect(pickup).toHaveBeenCalledExactlyOnceWith({
       requestId: row!.request_no, name: "김수거", phone: "01011112222", zipcode: "04524", address: "서울 중구 세종대로 110 3층",
     });
