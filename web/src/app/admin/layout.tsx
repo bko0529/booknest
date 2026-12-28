@@ -6,6 +6,7 @@ const menu = [
   { href: "/admin/deliveries", label: "발송 관리" },
   { href: "/admin/claims", label: "주문 클레임" },
   { href: "/admin/disputes", label: "분쟁 관리" },
+  { href: "/admin/product-reports", label: "판매 글 신고" },
 ];
 
 // 권한은 화면마다 requireAdmin()으로 확인한다.
