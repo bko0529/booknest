@@ -1,10 +1,10 @@
-import { randomBytes } from "node:crypto";
 import type { PoolConnection } from "mysql2/promise";
 import { endOfBusinessDay } from "../../business-days.ts";
 import { withTransaction } from "../../db.ts";
 import { cancelPayment, confirmPayment } from "../../external/payment.ts";
 import { formatDate } from "../../format-date.ts";
 import { AppError } from "../../middlewares/error.ts";
+import { newNumber } from "../../new-number.ts";
 import { findAddresses } from "../addresses/addresses.repository.ts";
 import { notify } from "../notifications/notifications.service.ts";
 import { findPointBalance } from "../points/points.repository.ts";
@@ -48,10 +48,6 @@ const SHIP_DAYS = 3; // 회원 중고는 주문일로부터 영업일 3일 안�
 const orderClosed = () =>
   new AppError(409, "ORDER_CLOSED", "결제 시간이 지났거나 취소된 주문입니다. 다시 결제해 주세요.");
 
-// 예: 20261222-9F3A1C07BE
-const newOrderNo = () =>
-  `${new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }).replaceAll("-", "")}-${randomBytes(5).toString("hex").toUpperCase()}`;
-
 // 결제 대기 주문을 만든다 (FR-OR-08, FR-OR-09). 재고와 적립금을 먼저 빼고 중고 상품을 10분 동안 잡는다.
 export async function createOrder(userId: number, input: OrderInput): Promise<Order> {
   const productIds = input.items.map((item) => item.productId);
@@ -82,7 +78,7 @@ export async function createOrder(userId: number, input: OrderInput): Promise<Or
 
     const id = await insertOrder(conn, {
       ...quote,
-      orderNo: newOrderNo(),
+      orderNo: newNumber(),
       userId,
       recipient: input.recipient,
       phone: input.phone,

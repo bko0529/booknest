@@ -1,10 +1,24 @@
 import { Router } from "express";
 import { requireLogin } from "../../middlewares/auth.ts";
 import { getBuybackPrices, getBuybackQuote, putBuybackPrices } from "./buyback-prices.controller.ts";
+import {
+  getBuybackRequest,
+  getBuybackRequests,
+  postBuybackCancel,
+  postBuybackRequest,
+} from "./buyback-requests.controller.ts";
 
 // 북네스트에 팔 때 받을 금액 (FR-BB-01)
 export const buybackQuotesRouter = Router();
 buybackQuotesRouter.get("/", requireLogin, getBuybackQuote);
+
+// 내 매입 신청 (FR-BB-02 ~ FR-BB-05)
+export const buybackRequestsRouter = Router();
+buybackRequestsRouter.use(requireLogin);
+buybackRequestsRouter.post("/", postBuybackRequest);
+buybackRequestsRouter.get("/", getBuybackRequests);
+buybackRequestsRouter.get("/:id", getBuybackRequest);
+buybackRequestsRouter.post("/:id/cancel", postBuybackCancel);
 
 // app.ts에서 관리자 확인을 거친 뒤 /api/admin 아래에 연결한다.
 export const adminBuybacksRouter = Router();

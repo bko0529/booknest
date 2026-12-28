@@ -20,6 +20,9 @@ export default function MyPage() {
           <Link href="/my-page/orders" className="underline">
             주문 내역
           </Link>
+          <Link href="/my-page/buybacks" className="underline">
+            매입 신청 내역
+          </Link>
           <Link href="/my-page/points" className="underline">
             적립금 내역
           </Link>

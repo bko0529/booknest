@@ -9,7 +9,7 @@ import { countBuybackOnSale, findPricedBooks, findPrices, type GradePrices, save
 
 const PAGE_SIZE = 20;
 // 판매 중인 직매입 중고가 이만큼 있으면 더 사들이지 않는다 (FR-BB-01).
-const MAX_ON_SALE = 10;
+export const MAX_ON_SALE = 10;
 
 export type Quote = {
   prices: GradePrices;
