@@ -1008,3 +1008,16 @@ export async function getSalesReport(from: string, to: string): Promise<SalesRep
   if (!res.ok) throw new Error(`판매 현황 조회 실패: ${res.status}`);
   return res.json();
 }
+
+// 탈퇴를 막는 일. 비어 있으면 탈퇴할 수 있다.
+export type WithdrawalBlocker = {
+  code: "ORDER" | "SALE" | "RETURN" | "DISPUTE" | "BUYBACK" | "PRODUCT" | "SETTLEMENT";
+  label: string;
+  count: number;
+};
+
+export async function getWithdrawalBlockers(path: string): Promise<WithdrawalBlocker[]> {
+  const res = (await fetchWithSession("/api/users/me/withdrawal-blockers")) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`탈퇴 조건 조회 실패: ${res.status}`);
+  return (await res.json()).blockers;
+}

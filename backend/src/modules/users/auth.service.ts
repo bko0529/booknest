@@ -14,6 +14,7 @@ import {
   insertSession,
   type LoginUser,
   reactivateUser,
+  refreshLastActive,
   reserveLoginAttempt,
   resetLoginFailCount,
   updateLastActive,
@@ -85,9 +86,11 @@ export async function login(input: LoginInput): Promise<{ token: string; user: L
 // 토큰이 맞으면 회원을 돌려주고 만료 시각을 늘린다.
 export async function authenticate(token: string, client: Client): Promise<LoginUser | null> {
   const tokenHash = hashToken(token);
-  const user = await findSessionUser(tokenHash, client);
-  if (user) await extendSession(tokenHash, SESSION_MINUTES[client]);
-  return user;
+  const found = await findSessionUser(tokenHash, client);
+  if (!found) return null;
+  await extendSession(tokenHash, SESSION_MINUTES[client]);
+  if (found.activeLongAgo) await refreshLastActive(found.user.id);
+  return found.user;
 }
 
 export const logout = (token: string) => deleteSession(hashToken(token));

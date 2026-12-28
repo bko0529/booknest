@@ -9,6 +9,7 @@ import { findAddresses } from "../addresses/addresses.repository.ts";
 import { notify } from "../notifications/notifications.service.ts";
 import { findPointBalance } from "../points/points.repository.ts";
 import { allocatePoints, restorePoints, usePoints } from "../points/points.service.ts";
+import { lockActiveUser } from "../users/account.service.ts";
 import { lockUser } from "../users/users.repository.ts";
 import { findOrderProducts } from "./order-preview.repository.ts";
 import { type OrderLine, quoteOrder } from "./order-quote.ts";
@@ -59,6 +60,7 @@ export async function createOrder(userId: number, input: OrderInput): Promise<Or
 
   const { id, replaced } = await withTransaction(async (conn) => {
     await lockBuyerAndSellers(conn, userId, sellerIds);
+    await lockActiveUser(conn, userId);
     // 같은 상품을 결제하다 만 주문이 있으면 되돌리고 새로 진행한다.
     const replaced = (await findPendingOrders(userId, conn)).filter((order) =>
       order.items.some((item) => productIds.includes(item.productId)),

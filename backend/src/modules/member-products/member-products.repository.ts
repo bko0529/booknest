@@ -136,6 +136,16 @@ export async function markProductDeleted(conn: PoolConnection, id: number): Prom
   return result.affectedRows === 1;
 }
 
+// 관리자가 숨긴 상품의 사진. 삭제할 때까지 바뀌지 않게 잠근다.
+export async function lockHiddenProducts(conn: PoolConnection, sellerId: number): Promise<{ id: number; imageUrls: string[] }[]> {
+  const [rows] = await conn.execute<RowDataPacket[]>(
+    `SELECT id, IFNULL(image_urls, JSON_ARRAY()) AS imageUrls FROM products
+      WHERE seller_id = ? AND status = 'HIDDEN' ORDER BY id FOR UPDATE`,
+    [sellerId],
+  );
+  return rows as { id: number; imageUrls: string[] }[];
+}
+
 export type TradeRow = { grade: Grade; price: number; completedAt: Date; averagePrice: number; count: number };
 
 // 최근 6개월 동안 거래 완료된 회원 중고. 실제 판매 금액은 주문 당시 가격에서 묶음 할인을 뺀 금액이다.

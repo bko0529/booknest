@@ -119,7 +119,7 @@ const TO_INSPECT = "(r.status IN ('PICKED_UP', 'INSPECTING'))";
 export async function findAllRequests(page: number, pageSize: number): Promise<{ requests: AdminRequest[]; total: number }> {
   const [counts] = await pool.query<RowDataPacket[]>("SELECT COUNT(*) AS total FROM buyback_requests");
   const [rows] = await pool.query<RowDataPacket[]>(
-    `SELECT ${LIST_ITEM}, u.nickname FROM buyback_requests r JOIN users u ON u.id = r.user_id
+    `SELECT ${LIST_ITEM}, IF(u.status = 'WITHDRAWN', '탈퇴한 회원', u.nickname) AS nickname FROM buyback_requests r JOIN users u ON u.id = r.user_id
       ORDER BY ${TO_INSPECT} DESC, IF(${TO_INSPECT}, r.id, -r.id) LIMIT ? OFFSET ?`,
     [pageSize, (page - 1) * pageSize],
   );
@@ -128,7 +128,7 @@ export async function findAllRequests(page: number, pageSize: number): Promise<{
 
 export async function findAnyRequest(id: number): Promise<AdminRequestDetail | null> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT ${DETAIL}, r.user_id AS userId, u.nickname, u.name, u.phone
+    `SELECT ${DETAIL}, r.user_id AS userId, IF(u.status = 'WITHDRAWN', '탈퇴한 회원', u.nickname) AS nickname, u.name, u.phone
        FROM buyback_requests r JOIN users u ON u.id = r.user_id LEFT JOIN settlements s ON s.buyback_request_id = r.id
       WHERE r.id = ?`,
     [id],
