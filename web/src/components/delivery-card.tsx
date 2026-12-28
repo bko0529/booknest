@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
-import { ErrorText, Field, Select } from "@/components/field";
+import { ErrorText } from "@/components/field";
+import { checkTracking, type Tracking, type TrackingErrors, TrackingFields } from "@/components/tracking-fields";
 import type { WaitingDelivery } from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import { formatPhone } from "@/lib/format-phone";
@@ -23,9 +24,8 @@ export function DeliveryCard({ delivery, carriers, apiPath, onDone }: Props) {
   const { id, status, orderNo, shipDeadline } = delivery;
   const router = useRouter();
   const ready = useReady();
-  const [carrier, setCarrier] = useState("");
-  const [trackingNo, setTrackingNo] = useState("");
-  const [errors, setErrors] = useState<{ carrier?: string; trackingNo?: string; form?: string }>({});
+  const [tracking, setTracking] = useState<Tracking>({ carrier: "", trackingNo: "" });
+  const [errors, setErrors] = useState<TrackingErrors & { form?: string }>({});
   const [pending, startTransition] = useTransition();
 
   function send(request: () => Promise<ApiResult<null>>, message: string) {
@@ -48,16 +48,11 @@ export function DeliveryCard({ delivery, carriers, apiPath, onDone }: Props) {
 
   function ship(event: FormEvent) {
     event.preventDefault();
-    const found = {
-      carrier: carrier ? undefined : "택배사를 선택해 주세요.",
-      trackingNo: /^\d{10,14}$/.test(trackingNo.replace(/[\s-]/g, ""))
-        ? undefined
-        : "송장번호를 숫자 10~14자리로 입력해 주세요.",
-    };
-    if (found.carrier || found.trackingNo) return setErrors(found);
+    const found = checkTracking(tracking);
+    if (found) return setErrors(found);
     send(
-      () => postJson(`${apiPath}/${id}/ship`, { carrier, trackingNo, itemIds: delivery.items.map((item) => item.id) }),
-      `주문번호 ${orderNo}의 발송 처리를 마쳤습니다. (${carrier} ${trackingNo.trim()})`,
+      () => postJson(`${apiPath}/${id}/ship`, { ...tracking, itemIds: delivery.items.map((item) => item.id) }),
+      `주문번호 ${orderNo}의 발송 처리를 마쳤습니다. (${tracking.carrier} ${tracking.trackingNo.trim()})`,
     );
   }
 
@@ -97,32 +92,16 @@ export function DeliveryCard({ delivery, carriers, apiPath, onDone }: Props) {
         )}
       </address>
       <form method="post" onSubmit={ship} noValidate className="mt-4 space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Select
-            name={`carrier-${id}`}
-            label="택배사"
-            value={carrier}
-            error={errors.carrier}
-            options={carriers.map((name) => ({ value: name, label: name }))}
-            onChange={(_name, value) => {
-              setCarrier(value);
-              setErrors((prev) => ({ ...prev, carrier: undefined }));
-            }}
-          />
-          <Field
-            name={`tracking-${id}`}
-            label="송장번호"
-            value={trackingNo}
-            error={errors.trackingNo}
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={20}
-            onChange={(_name, value) => {
-              setTrackingNo(value);
-              setErrors((prev) => ({ ...prev, trackingNo: undefined }));
-            }}
-          />
-        </div>
+        <TrackingFields
+          id={id}
+          carriers={carriers}
+          value={tracking}
+          errors={errors}
+          onChange={(name, value) => {
+            setTracking((prev) => ({ ...prev, [name]: value }));
+            setErrors((prev) => ({ ...prev, [name]: undefined }));
+          }}
+        />
         <ErrorText>{errors.form}</ErrorText>
         <div className="flex flex-wrap gap-2">
           {apiPath === "/api/admin/deliveries" && status === "READY" && (

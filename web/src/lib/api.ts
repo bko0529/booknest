@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type {
+  disputeReasons,
+  disputeStatuses,
   orderStatuses,
   pointReasons,
   returnReasons,
@@ -475,6 +477,7 @@ export type Sale = SoldItem & {
   orderedAt: string;
   carrier: string | null;
   trackingNo: string | null;
+  disputeId: number | null;
 };
 export type SaleList = { sales: Sale[]; total: number; page: number; pageSize: number };
 
@@ -587,6 +590,8 @@ export type OrderDetail = OrderSummary & {
       refundPoint: number | null;
       canReturn: boolean;
       canConfirm: boolean;
+      canDispute: boolean;
+      disputeId: number | null; // 분쟁을 신고한 상품에만 있다
       earnedPoint: number; // 구매확정하면 받을 적립금. 확정한 상품이면 받은 적립금
       returnStatus: ReturnStatus | null;
       rejectReason: string | null;
@@ -626,18 +631,84 @@ export type ReturnPreview = {
 };
 
 export const getCancelPreview = (itemId: string, path: string) =>
-  getRefundPreview<CancelPreview>(itemId, "cancel-preview", path);
+  getItemPreview<CancelPreview>(itemId, "cancel-preview", path);
 export const getReturnPreview = (itemId: string, path: string) =>
-  getRefundPreview<ReturnPreview>(itemId, "return-preview", path);
+  getItemPreview<ReturnPreview>(itemId, "return-preview", path);
 
-// 취소나 반품을 할 수 없으면 이유를, 내 주문 상품이 아니면 null을 돌려준다.
-async function getRefundPreview<T>(itemId: string, name: string, path: string): Promise<T | { reason: string } | null> {
+export type DisputePreview = { orderId: number; title: string; reasons: DisputeReason[] };
+export const getDisputePreview = (itemId: string, path: string) =>
+  getItemPreview<DisputePreview>(itemId, "dispute-preview", path);
+
+// 취소, 반품, 분쟁 신고를 할 수 없으면 이유를, 내 주문 상품이 아니면 null을 돌려준다.
+async function getItemPreview<T>(itemId: string, name: string, path: string): Promise<T | { reason: string } | null> {
   const res =
     (await fetchWithSession(`/api/order-items/${encodeURIComponent(itemId)}/${name}`)) ?? redirect(loginPath(path));
   if (res.status === 400 || res.status === 404) return null;
   if (res.status === 409) return { reason: (await res.json()).message };
-  if (!res.ok) throw new Error(`환불 금액 조회 실패: ${res.status}`);
+  if (!res.ok) throw new Error(`주문 상품 조회 실패: ${res.status}`);
   return res.json();
+}
+
+export type DisputeReason = keyof typeof disputeReasons;
+export type DisputeStatus = keyof typeof disputeStatuses;
+type DisputeInfo = {
+  id: number;
+  reason: DisputeReason;
+  status: DisputeStatus;
+  openedAt: string;
+  title: string;
+  grade: Grade;
+  amount: number;
+  orderNo: string;
+};
+// 두 회원과 관리자에게 함께 보여주는 내용
+export type DisputeContent = DisputeInfo & {
+  detail: string;
+  imageUrls: string[];
+  reply: string | null;
+  replyImageUrls: string[];
+  replyDeadline: string;
+  returnDeadline: string | null;
+  returnCarrier: string | null;
+  returnTrackingNo: string | null;
+  closedAt: string | null;
+  refundAmount: number | null;
+  refundPoint: number | null;
+};
+// 주문 번호와 환불 금액은 구매 회원에게만 있다.
+export type MyDispute = DisputeContent & {
+  role: "BUYER" | "SELLER";
+  canReply: boolean;
+  canSendBack: boolean;
+  orderId: number | null;
+};
+
+// 내가 신고했거나 내가 판 상품의 분쟁이 아니면 null
+export async function getMyDispute(id: string, path: string): Promise<MyDispute | null> {
+  const res = (await fetchWithSession(`/api/disputes/${encodeURIComponent(id)}`)) ?? redirect(loginPath(path));
+  if (res.status === 400 || res.status === 404) return null;
+  if (!res.ok) throw new Error(`분쟁 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+type DisputeParties = { buyerNickname: string; sellerNickname: string };
+export type DisputeSummary = DisputeInfo & DisputeParties & { replied: boolean };
+
+export async function getDisputes(page: string): Promise<Page & { disputes: DisputeSummary[] }> {
+  const res = await fetchAdmin(`/disputes?${new URLSearchParams({ page })}`);
+  return res.json();
+}
+
+export type AdminDispute = DisputeContent &
+  DisputeParties & {
+    restrictedUntil: string | null; // 판매 회원이 판매 제한 중일 때만 있다
+    estimate: Pick<Refund, "refundAmount" | "refundPoint"> | null; // 아직 끝나지 않은 분쟁에만 있다
+  };
+
+export async function getDispute(id: string): Promise<AdminDispute | null> {
+  if (!/^[1-9]\d{0,14}$/.test(id)) return null;
+  const res = await fetchAdmin(`/disputes/${id}`);
+  return res.ok ? res.json() : null;
 }
 
 export type Notification = {

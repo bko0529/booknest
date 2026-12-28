@@ -61,6 +61,15 @@ const SaleRow = ({ sale }: { sale: Sale }) => (
           {sale.carrier} {sale.trackingNo}
         </p>
       )}
+      {sale.disputeId !== null && (
+        <Link
+          href={`/disputes/${sale.disputeId}`}
+          aria-label={`${sale.title} 분쟁 내용 보기`}
+          className="mt-1 inline-block underline"
+        >
+          분쟁 내용 보기
+        </Link>
+      )}
     </div>
     <p className="shrink-0 font-bold">{won(sale.saleAmount)}</p>
   </li>

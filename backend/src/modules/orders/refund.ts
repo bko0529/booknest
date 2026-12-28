@@ -50,15 +50,21 @@ export function calculateReturnRefund(
     refundable: number;
   },
 ): Refund {
-  if (reason !== "CHANGE_OF_MIND") {
-    const shippingRefund = allReturned ? shippingFee : 0;
-    const refund = splitRefund(item, { shippingRefund, shippingDeduction: 0, refundable });
-    return { ...refund, shippingFee: shippingFee - shippingRefund };
-  }
+  if (reason !== "CHANGE_OF_MIND") return calculateFaultRefund(item, { allReturned, shippingFee, refundable });
   const shippingDeduction = Math.max(ROUND_TRIP_FEE - shippingFee, 0);
   const refund = splitRefund(item, { shippingRefund: 0, shippingDeduction, refundable });
   // 돌아오는 배송비보다 많이 뺀 금액은 처음 배송비로 받은 것이다. 같은 배송에서 다시 빼지 않게 더해 둔다.
   return { ...refund, shippingFee: shippingFee + Math.max(refund.shippingDeduction - RETURN_FEE, 0) };
+}
+
+// 판매한 쪽의 잘못으로 환불할 때 돌려줄 금액. 회원 중고의 분쟁 환불도 이 금액이다 (FR-PO-09, FR-MK-10).
+export function calculateFaultRefund(
+  item: RefundItem,
+  { allReturned, shippingFee, refundable }: { allReturned: boolean; shippingFee: number; refundable: number },
+): Refund {
+  const shippingRefund = allReturned ? shippingFee : 0;
+  const refund = splitRefund(item, { shippingRefund, shippingDeduction: 0, refundable });
+  return { ...refund, shippingFee: shippingFee - shippingRefund };
 }
 
 //   돌려줄 금액 = 상품 금액 + 돌려줄 배송비 - 뺄 배송비 = 적립금 + 결제 수단

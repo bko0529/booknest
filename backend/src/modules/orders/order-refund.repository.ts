@@ -2,11 +2,15 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { PoolConnection } from "mysql2/promise";
 import { pool } from "../../db.ts";
 import type { ProductState } from "../cart/cart.repository.ts";
-import type { ReturnReason } from "./refund.ts";
+import type { Refund, ReturnReason } from "./refund.ts";
 
 // 배송완료일로부터 7일 이내 (FR-PO-04). deliveries를 d로 부르는 SQL에 넣는다.
 export const WITHIN_RETURN_PERIOD =
   "IFNULL(d.status = 'DELIVERED' AND d.delivered_at >= NOW() - INTERVAL 7 DAY, 0)";
+
+// 발송하고 14일이 지나도 도착하지 않은 배송 (FR-MK-08)
+export const OVERDUE =
+  "IFNULL(d.status IN ('SHIPPED', 'SHIPPING') AND d.shipped_at <= NOW() - INTERVAL 14 DAY, 0)";
 
 export type DeliveryStatus = "READY" | "PREPARING" | "SHIPPED" | "SHIPPING" | "DELIVERED" | "CANCELED";
 export type RefundTarget = {
@@ -18,6 +22,7 @@ export type RefundTarget = {
   deliveryStatus: DeliveryStatus;
   shippingFee: number;
   returnable: 0 | 1; // 배송완료일로부터 7일이 지나지 않았으면 1
+  overdue: 0 | 1; // 발송하고 14일이 지나도 도착하지 않았으면 1
 };
 export type OrderItemState = {
   id: number;
@@ -47,7 +52,7 @@ export async function findRefundTarget(
   const [rows] = await (conn ?? pool).execute<RowDataPacket[]>(
     `SELECT o.id AS orderId, d.id AS deliveryId, o.pay_amount AS payAmount, o.payment_key AS paymentKey,
             d.seller_id AS sellerId, d.status AS deliveryStatus, d.shipping_fee AS shippingFee,
-            ${WITHIN_RETURN_PERIOD} AS returnable
+            ${WITHIN_RETURN_PERIOD} AS returnable, ${OVERDUE} AS overdue
        FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN deliveries d ON d.id = oi.delivery_id
       WHERE oi.id = ? AND o.user_id = ? AND o.status = 'PAID'${conn ? " FOR UPDATE OF d" : ""}`,
     [itemId, userId],
@@ -81,3 +86,24 @@ export const changeDelivery = (conn: PoolConnection, id: number, from: DeliveryS
 // 판매 완료된 중고 상품을 다시 판다.
 export const resellProduct = (conn: PoolConnection, productId: number) =>
   changed(conn, "UPDATE products SET status = 'ON_SALE' WHERE id = ? AND type <> 'NEW' AND status = 'SOLD'", [productId]);
+
+// 반품이나 분쟁을 처리하던 상품을 환불 완료로 바꾼다.
+type BeforeRefunded = "RETURN_REQUESTED" | "DISPUTED";
+export const markItemRefunded = (
+  conn: PoolConnection,
+  itemId: number,
+  from: BeforeRefunded,
+  { refundAmount, refundPoint }: Pick<Refund, "refundAmount" | "refundPoint">,
+) =>
+  changed(
+    conn,
+    "UPDATE order_items SET status = 'REFUNDED', refund_amount = ?, refund_point = ? WHERE id = ? AND status = ?",
+    [refundAmount, refundPoint, itemId, from],
+  );
+
+export const undoItemRefund = (conn: PoolConnection, itemId: number, to: BeforeRefunded) =>
+  changed(
+    conn,
+    "UPDATE order_items SET status = ?, refund_amount = NULL, refund_point = NULL WHERE id = ? AND status = 'REFUNDED'",
+    [to, itemId],
+  );

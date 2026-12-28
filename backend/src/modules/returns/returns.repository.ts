@@ -47,22 +47,6 @@ export const markRejected = (conn: PoolConnection, id: number, rejectReason: str
 export const undoReturnRequested = (conn: PoolConnection, itemId: number) =>
   changed(conn, "UPDATE order_items SET status = 'ORDERED' WHERE id = ? AND status = 'RETURN_REQUESTED'", [itemId]);
 
-export const markItemRefunded = (conn: PoolConnection, itemId: number, refundAmount: number, refundPoint: number) =>
-  changed(
-    conn,
-    `UPDATE order_items SET status = 'REFUNDED', refund_amount = ?, refund_point = ?
-      WHERE id = ? AND status = 'RETURN_REQUESTED'`,
-    [refundAmount, refundPoint, itemId],
-  );
-
-export const undoItemRefund = (conn: PoolConnection, itemId: number) =>
-  changed(
-    conn,
-    `UPDATE order_items SET status = 'RETURN_REQUESTED', refund_amount = NULL, refund_point = NULL
-      WHERE id = ? AND status = 'REFUNDED'`,
-    [itemId],
-  );
-
 // 관리자의 주문 클레임 목록에 보여줄 주문, 회원, 상품, 결제 정보 (FR-MF-07)
 export type Claim = {
   orderId: number;

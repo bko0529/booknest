@@ -1,5 +1,7 @@
 import cron from "node-cron";
 import { updateDeliveries } from "../modules/deliveries/deliveries.service.ts";
+import { expireReplies } from "../modules/disputes/disputes.repository.ts";
+import { refundReturnedDisputes, settleExpiredReturns } from "../modules/disputes/disputes.service.ts";
 import { deleteOldNotifications } from "../modules/notifications/notifications.repository.ts";
 import { confirmDeliveredItems } from "../modules/orders/order-confirm.service.ts";
 import { endRestrictions } from "../modules/orders/order-unshipped.repository.ts";
@@ -31,6 +33,12 @@ export function startJobs(): void {
   cron.schedule("0 * * * *", run("미발송 자동 취소", cancelUnshippedDeliveries));
   // 1시간마다: 배송완료 후 7일이 지난 상품을 구매확정하고 적립금 지급 (FR-PO-05, FR-PO-06)
   cron.schedule("0 * * * *", run("자동 구매확정", confirmDeliveredItems));
+  // 1시간마다: 3일 안에 소명하지 않은 분쟁을 판정 대기로 변경 (FR-MK-09)
+  cron.schedule("0 * * * *", run("분쟁 소명 만료", expireReplies));
+  // 1시간마다: 돌려보낸 분쟁 상품이 도착했으면 환불 (FR-MK-10)
+  cron.schedule("0 * * * *", run("분쟁 반송 확인", refundReturnedDisputes));
+  // 1시간마다: 환불 결정 후 7일 안에 돌려보내지 않은 분쟁을 정산으로 처리 (FR-MK-10)
+  cron.schedule("0 * * * *", run("분쟁 반송 만료", settleExpiredReturns));
   // 매일 새벽 4시: 만료된 로그인 세션 삭제 (FR-UM-03)
   cron.schedule("0 4 * * *", run("만료된 세션 삭제", deleteExpiredSessions), { timezone: "Asia/Seoul" });
   // 매일 새벽 4시: 제한 기간이 끝난 회원의 판매 제한 해제 (FR-MK-06)
