@@ -8,6 +8,7 @@ import type {
   inquiryStatuses,
   memberProductStatuses,
   offerStatuses,
+  readingStatuses,
   orderStatuses,
   payoutMethods,
   pointReasons,
@@ -559,6 +560,42 @@ export async function findChosen(params: Record<string, string | string[] | unde
   if (!res?.ok) return undefined;
   const book = ((await res.json()).books as FoundBook[]).find((found) => found.isbn === isbn);
   return book && { book, grade: grade === "BEST" || grade === "GOOD" || grade === "FAIR" ? grade : undefined };
+}
+
+type ShelfBook = { bookId: number; isbn: string; title: string; author: string; coverUrl: string | null };
+export type ShelfItem = ShelfBook & {
+  status: keyof typeof readingStatuses;
+  startedOn: string | null; // 예: 2026-12-22
+  finishedOn: string | null;
+  noteCount: number;
+};
+export type Shelf = Omit<Page, "total"> & {
+  status: ShelfItem["status"];
+  counts: Record<ShelfItem["status"], number>;
+  items: ShelfItem[];
+};
+export type ReadingNote = { id: number; sentence: string | null; page: number | null; thought: string | null; createdAt: string };
+
+export async function getShelf(status: string, page: string, path: string): Promise<Shelf> {
+  const res =
+    (await fetchWithSession(`/api/bookshelf-items?${new URLSearchParams({ status, page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`책장 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+// 내 책장에 없는 도서이면 null
+export async function getShelfItem(bookId: string, path: string): Promise<(ShelfItem & { notes: ReadingNote[] }) | null> {
+  const res = (await fetchWithSession(`/api/bookshelf-items/${encodeURIComponent(bookId)}`)) ?? redirect(loginPath(path));
+  if (res.status === 400 || res.status === 404) return null;
+  if (!res.ok) throw new Error(`독서 기록 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+// 구매확정한 도서 중 책장에 담지 않은 것
+export async function getConfirmedBooks(page: string, path: string): Promise<Page & { books: ShelfBook[] }> {
+  const res = (await fetchWithSession(`/api/confirmed-books?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`구매확정 도서 조회 실패: ${res.status}`);
+  return res.json();
 }
 
 export type PricedBook = FoundBook & { prices: GradePrices };

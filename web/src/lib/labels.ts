@@ -43,6 +43,8 @@ export const tradeStatuses = {
   CANCELED: "거래 취소",
 };
 // 판매 회원에게 보여주는 가격 제안 상태
+export const readingStatuses = { READING: "읽는 중", DONE: "다 읽음" };
+
 export const offerStatuses = {
   WAITING: "답변 대기",
   ACCEPTED: "수락 (구매 대기)",
