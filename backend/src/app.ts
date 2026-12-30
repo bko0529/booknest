@@ -21,6 +21,7 @@ import {
 import { notificationsRouter } from "./modules/notifications/notifications.routes.ts";
 import { orderItemsRouter, orderPreviewsRouter, ordersRouter } from "./modules/orders/orders.routes.ts";
 import { pointHistoriesRouter } from "./modules/points/points.routes.ts";
+import { priceOffersRouter, productOffersRouter } from "./modules/price-offers/price-offers.routes.ts";
 import {
   adminProductQuestionsRouter,
   productQuestionsRouter,
@@ -69,7 +70,8 @@ app.use("/api/buyback-quotes", buybackQuotesRouter);
 app.use("/api/buyback-requests", buybackRequestsRouter);
 app.use("/api/member-products", memberProductsRouter);
 app.use("/api/product-images", productImagesRouter);
-app.use("/api/products", productReportsRouter, productQuestionsRouter);
+app.use("/api/products", productReportsRouter, productQuestionsRouter, productOffersRouter);
+app.use("/api/price-offers", priceOffersRouter);
 app.use("/api/product-questions", questionsRouter);
 app.use("/api/recent-trades", recentTradesRouter);
 app.use("/api/reviews", reviewsRouter);

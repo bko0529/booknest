@@ -11,6 +11,7 @@ export type ProductInput = {
   ownerNote: string | null; // 전 주인의 한 줄
   price: number;
   shippingFee: number;
+  acceptsOffers: boolean; // 가격 제안을 받을지
 };
 export type SellerStatus = { hasAccount: boolean; restrictedUntil: Date | null };
 type ProductStatus = "ON_SALE" | "HELD" | "SOLD" | "HIDDEN" | "DELETED";
@@ -30,7 +31,7 @@ export type TradeState = {
   itemStatus: "ORDERED" | "CANCELED" | "RETURN_REQUESTED" | "DISPUTED" | "CONFIRMED" | "REFUNDED" | null;
   deliveryStatus: "READY" | "PREPARING" | "SHIPPED" | "SHIPPING" | "DELIVERED" | "CANCELED" | null;
 };
-export type ListedProduct = MyProduct & TradeState & { questionCount: number; waitingQuestionCount: number };
+export type ListedProduct = MyProduct & TradeState & { questionCount: number; waitingQuestionCount: number; waitingOfferCount: number };
 
 type Connection = Pick<PoolConnection, "execute">;
 
@@ -53,8 +54,10 @@ export async function lockSeller(conn: PoolConnection, userId: number): Promise<
 }
 
 const MY_PRODUCT = `SELECT p.id, p.book_id AS bookId, b.title, b.cover_url AS coverUrl, b.list_price AS listPrice,
-  p.grade, p.description, p.owner_note AS ownerNote, p.price, p.shipping_fee AS shippingFee, IFNULL(p.image_urls, JSON_ARRAY()) AS imageUrls,
+  p.grade, p.description, p.owner_note AS ownerNote, p.price, p.shipping_fee AS shippingFee,
+  p.accepts_offers AS acceptsOffers, IFNULL(p.image_urls, JSON_ARRAY()) AS imageUrls,
   p.hidden_reason AS hiddenReason, p.created_at AS createdAt, p.status`;
+const toProduct = <T>(row: RowDataPacket) => ({ ...row, acceptsOffers: row.acceptsOffers === 1 }) as T;
 
 // 삭제한 상품은 보여주지 않는다.
 export async function findMyProducts(
@@ -69,7 +72,9 @@ export async function findMyProducts(
   const [rows] = await pool.query<RowDataPacket[]>(
     `${MY_PRODUCT}, t.itemStatus, t.deliveryStatus,
             (SELECT COUNT(*) FROM product_questions WHERE product_id = p.id) AS questionCount,
-            (SELECT COUNT(*) FROM product_questions WHERE product_id = p.id AND answer IS NULL) AS waitingQuestionCount
+            (SELECT COUNT(*) FROM product_questions WHERE product_id = p.id AND answer IS NULL) AS waitingQuestionCount,
+            (SELECT COUNT(*) FROM price_offers
+              WHERE product_id = p.id AND status = 'WAITING' AND expires_at > NOW()) AS waitingOfferCount
        FROM products p JOIN books b ON b.id = p.book_id
        LEFT JOIN LATERAL (
          SELECT oi.status AS itemStatus, d.status AS deliveryStatus
@@ -79,7 +84,7 @@ export async function findMyProducts(
       WHERE p.seller_id = ? AND p.status <> 'DELETED' ORDER BY p.id DESC LIMIT ? OFFSET ?`,
     [userId, pageSize, (page - 1) * pageSize],
   );
-  return { products: rows as ListedProduct[], total: counts[0]!.total };
+  return { products: rows.map((row) => toProduct<ListedProduct>(row)), total: counts[0]!.total };
 }
 
 const MINE = "FROM products p JOIN books b ON b.id = p.book_id WHERE p.id = ? AND p.seller_id = ? AND p.status <> 'DELETED'";
@@ -90,7 +95,7 @@ export async function findMyProduct(
   conn: Connection = pool,
 ): Promise<(MyProduct & { status: ProductStatus }) | null> {
   const [rows] = await conn.execute<RowDataPacket[]>(`${MY_PRODUCT} ${MINE}`, [id, userId]);
-  return (rows[0] as (MyProduct & { status: ProductStatus }) | undefined) ?? null;
+  return rows[0] ? toProduct(rows[0]) : null;
 }
 
 // 수정하거나 삭제하는 동안 다른 회원이 결제를 시작하지 못하게 잠근다.
@@ -100,7 +105,7 @@ export async function lockMyProduct(
   id: number,
 ): Promise<(MyProduct & { status: ProductStatus }) | null> {
   const [rows] = await conn.execute<RowDataPacket[]>(`${MY_PRODUCT} ${MINE} FOR UPDATE OF p`, [id, userId]);
-  return (rows[0] as (MyProduct & { status: ProductStatus }) | undefined) ?? null;
+  return rows[0] ? toProduct(rows[0]) : null;
 }
 
 export async function insertMemberProduct(
@@ -108,8 +113,9 @@ export async function insertMemberProduct(
   product: ProductInput & { bookId: number; sellerId: number; imageUrls: string[] },
 ): Promise<number> {
   const [result] = await conn.execute<ResultSetHeader>(
-    `INSERT INTO products (book_id, type, seller_id, grade, description, owner_note, price, shipping_fee, image_urls)
-     VALUES (?, 'MEMBER', ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO products (book_id, type, seller_id, grade, description, owner_note, price, shipping_fee,
+                           accepts_offers, image_urls)
+     VALUES (?, 'MEMBER', ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       product.bookId,
       product.sellerId,
@@ -118,6 +124,7 @@ export async function insertMemberProduct(
       product.ownerNote,
       product.price,
       product.shippingFee,
+      product.acceptsOffers,
       JSON.stringify(product.imageUrls),
     ],
   );
@@ -130,7 +137,8 @@ export async function updateMemberProduct(
   product: ProductInput & { imageUrls: string[] },
 ): Promise<boolean> {
   const [result] = await conn.execute<ResultSetHeader>(
-    `UPDATE products SET grade = ?, description = ?, owner_note = ?, price = ?, shipping_fee = ?, image_urls = ?
+    `UPDATE products SET grade = ?, description = ?, owner_note = ?, price = ?, shipping_fee = ?,
+                         accepts_offers = ?, image_urls = ?
       WHERE id = ? AND status = 'ON_SALE'`,
     [
       product.grade,
@@ -138,6 +146,7 @@ export async function updateMemberProduct(
       product.ownerNote,
       product.price,
       product.shippingFee,
+      product.acceptsOffers,
       JSON.stringify(product.imageUrls),
       id,
     ],

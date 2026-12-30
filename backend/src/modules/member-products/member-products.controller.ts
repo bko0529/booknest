@@ -44,6 +44,11 @@ const productSchema = z.object(
       .regex(/^\d{1,4}$/, shippingError)
       .transform(Number)
       .pipe(z.number().max(4000, shippingError)),
+    // 보내지 않으면 받지 않는다 (FR-MK-17).
+    acceptsOffers: z
+      .enum(["true", "false"], "가격 제안을 받을지 확인해 주세요.")
+      .default("false")
+      .transform((value) => value === "true"),
   },
   "판매할 상품의 정보를 입력해 주세요.",
 );

@@ -8,6 +8,8 @@ import { removeImages, saveImages } from "../../uploads.ts";
 import { getBookByIsbn } from "../books/book-lookup.service.ts";
 import { insertBookIfMissing } from "../books/books.repository.ts";
 import { GRADES } from "../books/search-books.repository.ts";
+import { expireWaitingOffers } from "../price-offers/price-offers.repository.ts";
+import { notifyPriceChanged } from "../price-offers/price-offers.service.ts";
 import { findWishers } from "../wishlists/wishlists.repository.ts";
 import { notifyListed, notifyPriceDrop } from "../wishlists/wishlists.service.ts";
 import {
@@ -152,6 +154,7 @@ function checkEditable(status: TradeState["status"]): void {
 
 // 남길 사진과 새 사진을 합쳐 1~5장을 둔다. 쓰지 않게 된 사진은 저장이 끝난 뒤에 지운다.
 // 가격을 내렸으면 희망 가격이 된 회원에게 알린다 (FR-SC-11).
+// 가격이 바뀌면 답을 기다리던 가격 제안은 만료한다 (FR-MK-17).
 export async function editProduct(
   userId: number,
   id: number,
@@ -161,7 +164,7 @@ export async function editProduct(
   checkImageCount(keepImageUrls.length + images.length);
   rejectContact(input.ownerNote, "한 줄에");
   const names = await saveImages(PRODUCT_IMAGES, images);
-  const { product, wishers } = await withTransaction(async (conn) => {
+  const { product, wishers, offers } = await withTransaction(async (conn) => {
     const product = await lockMyProduct(conn, userId, id);
     if (!product) throw productNotFound();
     checkEditable(product.status);
@@ -171,7 +174,11 @@ export async function editProduct(
     }
     const imageUrls = [...keepImageUrls, ...names.map(toUrl)];
     if (!(await updateMemberProduct(conn, id, { ...input, imageUrls }))) throw inTrade();
-    return { product, wishers: input.price < product.price ? await findWishers(conn, product.bookId) : [] };
+    return {
+      product,
+      wishers: input.price < product.price ? await findWishers(conn, product.bookId) : [],
+      offers: input.price === product.price ? [] : await expireWaitingOffers(conn, id),
+    };
   }).catch(async (error) => {
     await removeImages(PRODUCT_IMAGES, names);
     throw error;
@@ -182,6 +189,7 @@ export async function editProduct(
     { type: "MEMBER", bookId: product.bookId, title: product.title, grade: input.grade, price: input.price },
     product.price,
   );
+  await notifyPriceChanged(offers);
 }
 
 // 판매 중이거나 관리자가 숨긴 상품만 삭제한다.

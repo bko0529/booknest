@@ -9,6 +9,7 @@ import { confirmDeliveredItems } from "../modules/orders/order-confirm.service.t
 import { endRestrictions } from "../modules/orders/order-unshipped.repository.ts";
 import { cancelUnshippedDeliveries } from "../modules/orders/order-unshipped.service.ts";
 import { expireOrders } from "../modules/orders/orders.service.ts";
+import { expireOffers } from "../modules/price-offers/price-offers.service.ts";
 import { sendDueSettlements } from "../modules/settlements/settlements.service.ts";
 import { deleteExpiredSessions } from "../modules/users/auth.repository.ts";
 import { updateDormantUsers } from "../modules/users/dormant.service.ts";
@@ -28,6 +29,8 @@ function run(name: string, work: () => Promise<unknown>) {
 export function startJobs(): void {
   // 1분마다: 10분 안에 결제하지 않은 주문의 재고, 중고 상품, 적립금 되돌리기 (FR-OR-08, FR-OR-09)
   cron.schedule("* * * * *", run("결제 대기 주문 만료", expireOrders));
+  // 10분마다: 48시간 안에 답하지 않았거나 24시간 안에 사지 않은 가격 제안 만료 (FR-MK-17)
+  cron.schedule("*/10 * * * *", run("가격 제안 만료", () => expireOffers()));
   // 1시간마다: 만료된 본인인증 결과와 그 안의 개인정보 삭제 (FR-ES-01)
   cron.schedule("0 * * * *", run("본인인증 결과 삭제", deleteExpiredVerifications));
   // 1시간마다: 보낸 상품의 배송 상태를 배송사에서 조회 (FR-ES-05)

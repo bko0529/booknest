@@ -49,5 +49,10 @@ const PRIVATE_TABLES = [
 ];
 
 export async function deletePrivateData(conn: PoolConnection, userId: number): Promise<void> {
+  // 가격 제안은 판매 회원의 기록이기도 하므로 남기고, 끝나지 않은 것만 만료한다.
+  await conn.execute(
+    "UPDATE price_offers SET status = 'EXPIRED' WHERE buyer_id = ? AND status IN ('WAITING', 'ACCEPTED')",
+    [userId],
+  );
   for (const table of PRIVATE_TABLES) await conn.execute(`DELETE FROM ${table} WHERE user_id = ?`, [userId]);
 }

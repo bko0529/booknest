@@ -224,7 +224,8 @@ function Item({ item, checked, pending, error, onCheck, onQuantity, onRemove }: 
           <span className="font-bold">{won(item.price * item.quantity)}</span>
           {item.quantity > 1 && ` (${won(item.price)} × ${item.quantity}개)`}
         </p>
-        {item.price !== item.priceWhenAdded && (
+        {item.offered && <p className="text-green-700">수락된 가격 제안으로 삽니다.</p>}
+        {!item.offered && item.price !== item.priceWhenAdded && (
           <p className="text-amber-800">
             가격이 바뀌었습니다. {won(item.priceWhenAdded)} → {won(item.price)}
           </p>

@@ -125,7 +125,7 @@ describe("판매 등록 (FR-MK-01)", () => {
       {
         id: res.body.id, grade: "GOOD", price: 9000, shippingFee: 3000, description: basic.description,
         ownerNote: null, imageUrls: expect.any(Array), sellerId: me, sellerNickname: "책방주인", sellerRating: null,
-        questionCount: 0,
+        questionCount: 0, acceptsOffers: false,
       },
     ]);
     const [url] = body.memberProducts[0].imageUrls;

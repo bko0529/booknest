@@ -26,6 +26,9 @@ export default function MyShopPage({ searchParams }: Props) {
         <Link href="/my-shop/orders" className="underline">
           발송할 주문
         </Link>
+        <Link href="/my-shop/offers" className="underline">
+          받은 가격 제안
+        </Link>
         <Link href="/my-shop/sales" className="underline">
           판매 내역
         </Link>
@@ -86,6 +89,13 @@ function ProductRow({ product }: { product: ListedProduct }) {
             질문 {product.questionCount.toLocaleString("ko-KR")}개
             {product.waitingQuestionCount > 0 && ` (답변 대기 ${product.waitingQuestionCount.toLocaleString("ko-KR")}개)`}
           </Link>
+        )}
+        {product.waitingOfferCount > 0 && status === "ON_SALE" && (
+          <p className="mt-1">
+            <Link href="/my-shop/offers" aria-label={`${title} 가격 제안 보기`} className="break-keep text-green-700 underline">
+              답을 기다리는 가격 제안 {product.waitingOfferCount.toLocaleString("ko-KR")}개
+            </Link>
+          </p>
         )}
         {status === "HIDDEN" && (
           <p className="mt-1 break-words text-red-700">

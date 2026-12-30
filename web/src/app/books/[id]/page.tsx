@@ -5,7 +5,7 @@ import { won } from "@/components/book-card";
 import { BookCover } from "@/components/book-cover";
 import { TargetPrice } from "@/components/target-price";
 import { WishButton } from "@/components/wish-button";
-import { getBook, getMe, getWish } from "@/lib/api";
+import { getBook, getMe, getMyOffers, getWish } from "@/lib/api";
 import type { Viewer } from "./report-product";
 import { ReviewSection } from "./review-section";
 import { Reviews } from "./reviews";
@@ -76,7 +76,7 @@ async function Book({ params, searchParams }: Pick<Props, "params" | "searchPara
       <section className="mt-12">
         <h2 className="mb-1 text-xl font-bold">가격 비교</h2>
         <p className="mb-6 text-sm text-neutral-600">책등에는 유형마다 가장 싼 가격을 적었습니다. 배송비는 뺀 가격입니다.</p>
-        <SaleTabs book={book} viewer={getViewer()} />
+        <SaleTabs book={book} viewer={getViewer()} offers={getMyOffers(book.id)} />
       </section>
       <TextSection title="책 소개" text={book.description} />
       <TextSection title="목차" text={book.toc} />

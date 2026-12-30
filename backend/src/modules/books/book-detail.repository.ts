@@ -31,6 +31,7 @@ export type MemberProduct = BuybackProduct & {
   // 아직 평점을 받지 않은 판매자는 null
   sellerRating: number | null;
   questionCount: number;
+  acceptsOffers: boolean; // 가격 제안을 받을지
 };
 
 export async function findBookDetail(bookId: number): Promise<BookDetail | null> {
@@ -68,10 +69,11 @@ export async function findMemberProducts(bookId: number): Promise<MemberProduct[
     `SELECT p.id, p.grade, p.price, p.shipping_fee AS shippingFee, p.description, p.owner_note AS ownerNote,
             p.image_urls AS imageUrls, p.seller_id AS sellerId, u.nickname AS sellerNickname,
             ${sellerRating("p.seller_id")} AS sellerRating,
-            (SELECT COUNT(*) FROM product_questions WHERE product_id = p.id) AS questionCount
+            (SELECT COUNT(*) FROM product_questions WHERE product_id = p.id) AS questionCount,
+            p.accepts_offers AS acceptsOffers
        FROM products p JOIN users u ON u.id = p.seller_id
       WHERE p.book_id = ? AND p.type = 'MEMBER' AND p.status = 'ON_SALE' ORDER BY p.price, p.id`,
     [bookId],
   );
-  return rows as MemberProduct[];
+  return rows.map((row) => ({ ...row, acceptsOffers: row.acceptsOffers === 1 }) as MemberProduct);
 }

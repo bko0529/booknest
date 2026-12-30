@@ -9,6 +9,8 @@ import { findAddresses } from "../addresses/addresses.repository.ts";
 import { notify } from "../notifications/notifications.service.ts";
 import { findPointBalance } from "../points/points.repository.ts";
 import { allocatePoints, restorePoints, usePoints } from "../points/points.service.ts";
+import { markOffersUsed } from "../price-offers/price-offers.repository.ts";
+import { withOfferPrices } from "../price-offers/price-offers.service.ts";
 import { lockActiveUser } from "../users/account.service.ts";
 import { lockUser } from "../users/users.repository.ts";
 import { findOrderProducts } from "./order-preview.repository.ts";
@@ -69,10 +71,12 @@ export async function createOrder(userId: number, input: OrderInput): Promise<Or
     for (const order of replaced) await failOrder(conn, order);
 
     const current = await lockProducts(conn, productIds);
-    const products = details.flatMap((detail) => {
+    const merged = details.flatMap((detail) => {
       const now = current.find((product) => product.productId === detail.productId);
       return now ? { ...detail, ...now } : [];
     });
+    // 수락된 가격 제안이 있으면 그 가격으로 산다 (FR-MK-17).
+    const products = await withOfferPrices(userId, merged, conn);
     const quote = quoteOrder(userId, input.items, products, {
       amount: input.point,
       balance: await findPointBalance(userId, conn),
@@ -216,6 +220,7 @@ async function completeOrder(conn: PoolConnection, userId: number, id: number, m
   for (const item of order.items) {
     if (item.type !== "NEW" && !(await sellProduct(conn, item.productId, userId))) throw orderClosed();
   }
+  await markOffersUsed(conn, id);
   await deleteCartItems(conn, userId, order.items.map((item) => item.productId));
 }
 

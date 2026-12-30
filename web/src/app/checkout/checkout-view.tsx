@@ -47,6 +47,7 @@ export function CheckoutView({ items, path, initialPreview, initialAddresses }: 
                         {productTypes[item.type]}
                         {item.grade && ` · 등급 ${grades[item.grade]}`} · {item.quantity}개
                       </p>
+                      {item.offered && <p className="text-green-700">수락된 가격 제안으로 삽니다.</p>}
                     </div>
                     <p className="shrink-0 font-bold">{won(item.price * item.quantity)}</p>
                   </li>
