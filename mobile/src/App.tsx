@@ -6,8 +6,15 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from './lib/session';
 import { AccountScreen } from './screens/AccountScreen';
 import { BookScreen } from './screens/BookScreen';
+import { CancelItemScreen } from './screens/CancelItemScreen';
+import { CartScreen } from './screens/CartScreen';
+import { CheckoutScreen } from './screens/CheckoutScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LoginScreen } from './screens/LoginScreen';
+import { NotificationsScreen } from './screens/NotificationsScreen';
+import { OrderCompleteScreen } from './screens/OrderCompleteScreen';
+import { OrderScreen } from './screens/OrderScreen';
+import { OrdersScreen } from './screens/OrdersScreen';
 import { SearchScreen } from './screens/SearchScreen';
 import { colors } from './theme';
 
@@ -32,6 +39,7 @@ const Tabs = createBottomTabNavigator({
       screen: SearchScreen,
       options: { title: '도서 검색', tabBarLabel: '검색' },
     },
+    Cart: { screen: CartScreen, options: { title: '장바구니' } },
     Account: { screen: AccountScreen, options: { title: '내 정보' } },
   },
 });
@@ -41,6 +49,18 @@ const RootStack = createNativeStackNavigator({
   screens: {
     Tabs: { screen: Tabs, options: { headerShown: false } },
     Book: { screen: BookScreen, options: { title: '도서 상세' } },
+    Checkout: { screen: CheckoutScreen, options: { title: '구매' } },
+    OrderComplete: {
+      screen: OrderCompleteScreen,
+      options: { title: '주문 완료' },
+    },
+    Orders: { screen: OrdersScreen, options: { title: '주문 내역' } },
+    Order: { screen: OrderScreen, options: { title: '주문 상세' } },
+    CancelItem: { screen: CancelItemScreen, options: { title: '구매 취소' } },
+    Notifications: {
+      screen: NotificationsScreen,
+      options: { title: '알림함' },
+    },
     Login: { screen: LoginScreen, options: { title: '로그인' } },
   },
 });

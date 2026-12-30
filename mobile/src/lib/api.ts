@@ -40,7 +40,7 @@ export const setOnExpired = (callback: () => void) => {
 };
 
 async function send<T>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
 ): Promise<ApiResult<T>> {
@@ -75,6 +75,9 @@ async function send<T>(
 export const getJson = <T>(path: string) => send<T>('GET', path);
 export const postJson = <T>(path: string, body?: unknown) =>
   send<T>('POST', path, body);
+export const patchJson = <T>(path: string, body?: unknown) =>
+  send<T>('PATCH', path, body);
+export const deleteJson = <T>(path: string) => send<T>('DELETE', path);
 
 // [["types", "NEW"], ["types", "MEMBER"]] → "types=NEW&types=MEMBER". 빈 값은 뺀다.
 export const toQuery = (values: [string, string][]) =>
