@@ -33,7 +33,7 @@ export default function BookshelfPage({ searchParams }: Props) {
 async function Shelf({ searchParams }: Pick<Props, "searchParams">) {
   const params = await searchParams;
   const text = (value: string | string[] | undefined, other: string) => (typeof value === "string" ? value : other);
-  const { status, counts, items, page, pageSize } = await getShelf(text(params.status, "READING"), text(params.page, "1"), path);
+  const { status, counts, items, total, page, pageSize } = await getShelf(text(params.status, "READING"), text(params.page, "1"), path);
   return (
     <>
       <Tabs label="읽은 상태">
@@ -44,7 +44,7 @@ async function Shelf({ searchParams }: Pick<Props, "searchParams">) {
         ))}
       </Tabs>
       {items.length === 0 ? (
-        <p>{counts[status] === 0 ? `${readingStatuses[status]}으로 표시한 책이 없습니다.` : "이 페이지에는 책이 없습니다."}</p>
+        <p>{total === 0 ? `${readingStatuses[status]}으로 표시한 책이 없습니다.` : "이 페이지에는 책이 없습니다."}</p>
       ) : (
         <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
           {items.map((item) => (
@@ -52,7 +52,7 @@ async function Shelf({ searchParams }: Pick<Props, "searchParams">) {
           ))}
         </ul>
       )}
-      <Pagination page={page} pageSize={pageSize} total={counts[status]} href={(value) => `${path}?status=${status}&page=${value}`} />
+      <Pagination page={page} pageSize={pageSize} total={total} href={(value) => `${path}?status=${status}&page=${value}`} />
     </>
   );
 }

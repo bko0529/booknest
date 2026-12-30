@@ -66,6 +66,12 @@ export function AccountScreen() {
           onPress={() => navigation.navigate('MyShop')}
         />
       </Menu>
+      <Menu title="읽기">
+        <MenuItem
+          title="내 책장"
+          onPress={() => navigation.navigate('Bookshelf')}
+        />
+      </Menu>
       <Menu title="내 정보">
         <NotificationsItem key={user.id} />
         <MenuItem

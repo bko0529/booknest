@@ -437,3 +437,27 @@ export type Settlement = SoldItem & { status: SettlementStatus } & (
         settledAt: string | null;
       }
   );
+
+export type ShelfBook = {
+  bookId: number;
+  isbn: string;
+  title: string;
+  author: string;
+  coverUrl: string | null;
+};
+export type ReadingStatus = 'READING' | 'DONE';
+export type ShelfItem = ShelfBook & {
+  status: ReadingStatus;
+  // 예: 2026-12-22
+  startedOn: string | null;
+  finishedOn: string | null;
+  noteCount: number;
+};
+export type ReadingNote = {
+  id: number;
+  sentence: string | null;
+  page: number | null;
+  thought: string | null;
+  createdAt: string;
+};
+export type ShelfDetail = ShelfItem & { notes: ReadingNote[] };

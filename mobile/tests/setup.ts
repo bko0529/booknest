@@ -41,6 +41,15 @@ jest.mock('react-native-image-picker', () => ({
   })),
 }));
 
+// 문장 카드: 이미지로 만든 것처럼 파일 주소를 주고, 공유 창은 열지 않는다.
+jest.mock('react-native-view-shot', () => ({
+  captureRef: jest.fn(async () => 'file:///sentence-card.png'),
+}));
+jest.mock('react-native-share', () => ({
+  __esModule: true,
+  default: { open: jest.fn(async () => ({ success: true })) },
+}));
+
 // Node의 FormData는 휴대폰의 사진(uri)을 담지 못해서 React Native의 것을 쓴다.
 // eslint-disable-next-line @react-native/no-deep-imports
 const NativeForm = require('react-native/Libraries/Network/FormData').default;
