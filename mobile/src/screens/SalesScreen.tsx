@@ -1,7 +1,9 @@
+import { useNavigation } from '@react-navigation/native';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { BookCover } from '../components/books';
 import { ListFooter } from '../components/ListFooter';
 import { LoginRequired } from '../components/LoginRequired';
+import { LinkText } from '../components/ui';
 import { formatDate, won } from '../lib/format';
 import { grades, tradeStatuses } from '../lib/labels';
 import type { Sale } from '../lib/types';
@@ -16,6 +18,7 @@ export const SalesScreen = () => (
 
 // 판매한 상품과 배송 상태
 function Sales() {
+  const navigation = useNavigation();
   const pages = usePages<Sale>('/api/sales', 'sales');
   useReturn(pages.reload);
   return (
@@ -40,6 +43,18 @@ function Sales() {
               <Text style={styles.sub}>
                 {sale.carrier} {sale.trackingNo}
               </Text>
+            )}
+            {sale.disputeId !== null && (
+              <LinkText
+                label={`${sale.title} 분쟁 내용 보기`}
+                onPress={() => {
+                  if (sale.disputeId !== null) {
+                    navigation.navigate('Dispute', { id: sale.disputeId });
+                  }
+                }}
+              >
+                분쟁 내용 보기
+              </LinkText>
             )}
           </View>
         </View>

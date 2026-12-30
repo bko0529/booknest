@@ -45,6 +45,24 @@ export const returnStatuses = {
   REJECTED: '거절',
   COMPLETED: '완료',
 };
+export const returnReasons = {
+  CHANGE_OF_MIND: '단순 변심',
+  DEFECT: '상품 불량',
+  WRONG_ITEM: '오배송',
+  GRADE_MISMATCH: '등급 불일치',
+};
+export const disputeReasons = {
+  GRADE_MISMATCH: '등급 불일치',
+  WRONG_BOOK: '다른 도서 도착',
+  NOT_RECEIVED: '미수령',
+};
+export const disputeStatuses = {
+  REPLY_WAIT: '소명 대기',
+  JUDGE_WAIT: '판정 대기',
+  RETURN_WAIT: '반송 대기',
+  CLOSED_REFUND: '환불로 종료',
+  CLOSED_SETTLE: '정산으로 종료',
+};
 export const pointReasons = {
   SIGNUP: '가입 축하',
   PURCHASE: '구매확정 적립',

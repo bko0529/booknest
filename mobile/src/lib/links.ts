@@ -13,7 +13,8 @@ export function useOpenLink(): (path: string) => boolean {
       else if (name === 'my-page/orders') navigation.navigate('Order', { id });
       else if (name === 'my-page/buybacks') {
         navigation.navigate('Buyback', { id });
-      } else return false;
+      } else if (name === 'disputes') navigation.navigate('Dispute', { id });
+      else return false;
     }
     return true;
   };

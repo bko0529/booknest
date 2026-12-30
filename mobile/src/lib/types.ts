@@ -1,6 +1,8 @@
 import type {
   buybackStatuses,
   cartProblems,
+  disputeReasons,
+  disputeStatuses,
   grades,
   judgedGrades,
   orderStatuses,
@@ -87,6 +89,9 @@ export type Review = {
   imageUrls: string[];
   createdAt: string;
 };
+export type MyReview =
+  | { status: 'NOT_CONFIRMED' | 'WRITABLE' | 'REMOVED'; review: null }
+  | { status: 'WRITTEN'; review: Review };
 
 export type Address = {
   id: number;
@@ -204,6 +209,41 @@ export type Refund = {
   refundAmount: number;
 };
 export type CancelPreview = Refund & { title: string; quantity: number };
+export type ReturnPreview = {
+  title: string;
+  type: SaleType;
+  quantity: number;
+  changeOfMind: Refund;
+  sellerFault: Refund;
+};
+export type DisputePreview = {
+  title: string;
+  reasons: (keyof typeof disputeReasons)[];
+};
+export type Dispute = {
+  id: number;
+  role: 'BUYER' | 'SELLER';
+  status: keyof typeof disputeStatuses;
+  reason: keyof typeof disputeReasons;
+  openedAt: string;
+  title: string;
+  grade: Grade;
+  amount: number;
+  orderNo: string;
+  detail: string;
+  imageUrls: string[];
+  reply: string | null;
+  replyImageUrls: string[];
+  replyDeadline: string;
+  returnDeadline: string | null;
+  returnCarrier: string | null;
+  returnTrackingNo: string | null;
+  closedAt: string | null;
+  refundAmount: number | null; // 환불 금액은 구매 회원에게만 있다.
+  refundPoint: number | null;
+  canReply: boolean;
+  canSendBack: boolean;
+};
 
 export type Notification = {
   id: number;
