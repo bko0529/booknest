@@ -29,3 +29,9 @@ export const findBookInfo = defineExternal(
     return books.find((book) => book.isbn === isbn) ?? null;
   },
 );
+
+// 제목에 이 글자가 든 책을 찾는다. 띄어쓰기는 보지 않는다. 책장 사진에서 읽은 제목을 찾을 때 쓴다 (FR-MK-22).
+export const searchBookInfo = defineExternal("도서 정보", async (_signal, title: string): Promise<BookInfo[]> => {
+  const wanted = title.replace(/\s/g, "");
+  return books.filter((book) => book.title.replace(/\s/g, "").includes(wanted));
+});

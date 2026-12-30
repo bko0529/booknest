@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Card, Prices } from "@/components/book-card";
 import { Pagination } from "@/components/pagination";
@@ -16,7 +17,12 @@ const names = [
 export default function BooksPage({ searchParams }: PageProps<"/books">) {
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
-      <h1 className="mb-6 text-2xl font-bold">도서 검색</h1>
+      <h1 className="mb-2 text-2xl font-bold">도서 검색</h1>
+      <p className="mb-6 text-sm">
+        <Link href="/books/ai" className="font-medium text-green-700 underline">
+          제목을 모르면 AI로 책 찾기
+        </Link>
+      </p>
       <Suspense fallback={<p className="text-neutral-600">불러오는 중...</p>}>
         <Search searchParams={searchParams} />
       </Suspense>

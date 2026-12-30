@@ -23,6 +23,9 @@ export default function MyShopPage({ searchParams }: Props) {
         </Link>
       </div>
       <p className="mb-8 flex flex-wrap gap-x-4 gap-y-2 font-medium text-green-700">
+        <Link href="/my-shop/drafts" className="underline">
+          여러 권 판매 준비
+        </Link>
         <Link href="/my-shop/orders" className="underline">
           발송할 주문
         </Link>

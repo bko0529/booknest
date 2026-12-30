@@ -40,3 +40,41 @@ export const judgeGrade = defineExternal(
   },
   AI_TIMEOUT_MS,
 );
+
+export type SeenBook = { title: string; author: string | null };
+
+// 책장 사진의 책등에서 읽은 제목과 저자. 책을 찾지 못하면 빈 배열
+export const readShelf = defineExternal(
+  "AI",
+  async (_signal, photo: Photo): Promise<SeenBook[]> => {
+    if (photo.data.includes("AI-FAIL")) throw new Error("모의 연결 실패");
+    if (photo.data.length % 5 === 4) return [];
+    return [
+      { title: "달빛 서점의 고양이", author: "한서윤" },
+      { title: "골목길 경제학", author: "오지훈" },
+      { title: "느리게 걷는 연습", author: null },
+      { title: "아무도 모르는 책", author: "이름모를" },
+    ];
+  },
+  AI_TIMEOUT_MS,
+);
+
+export type BookChoice = { id: number; title: string; author: string; category: string | null; description: string | null };
+
+// 판매 중인 도서 목록에서 회원의 글에 맞는 책을 고른다. 목록에 없는 번호를 답할 수 있어 받는 쪽에서 다시 확인한다.
+// 모의 구현은 제목, 분류, 소개에 회원이 쓴 낱말이 든 책을 고른다. 글에 AI-FAIL이 있으면 API 연결 실패를 흉내 낸다.
+export const recommendBooks = defineExternal(
+  "AI",
+  async (_signal, wish: string, choices: BookChoice[], limit: number): Promise<{ id: number; reason: string }[]> => {
+    if (wish.includes("AI-FAIL")) throw new Error("모의 연결 실패");
+    const words = wish.split(/[\s,.!?]+/).filter((word) => word.length >= 2);
+    return choices
+      .flatMap((book) => {
+        const text = `${book.title} ${book.category ?? ""} ${book.description ?? ""}`;
+        const word = words.find((found) => text.includes(found));
+        return word ? [{ id: book.id, reason: `"${word}"에 어울리는 책입니다.` }] : [];
+      })
+      .slice(0, limit);
+  },
+  AI_TIMEOUT_MS,
+);
