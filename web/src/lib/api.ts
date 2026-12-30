@@ -7,6 +7,7 @@ import type {
   disputeStatuses,
   inquiryStatuses,
   memberProductStatuses,
+  offerStatuses,
   orderStatuses,
   payoutMethods,
   pointReasons,
@@ -268,6 +269,7 @@ export type MemberProduct = BuybackProduct & {
   sellerNickname: string;
   sellerRating: number | null;
   questionCount: number;
+  acceptsOffers: boolean;
 };
 export type BookDetail = {
   id: number;
@@ -394,6 +396,23 @@ export async function getMyReview(bookId: number): Promise<MyReview | null> {
   return res.json();
 }
 
+// 상품마다 내가 마지막으로 보낸 가격 제안과 지금까지 제안한 횟수
+export type MyOffer = {
+  productId: number;
+  price: number;
+  status: keyof typeof offerStatuses;
+  expiresAt: string; // 답을 기다리면 답변 기한, 수락됐으면 구매 기한
+  count: number;
+};
+
+// 로그인하지 않았으면 비어 있다.
+export async function getMyOffers(bookId: number): Promise<MyOffer[]> {
+  const res = await fetchWithSession(`/api/price-offers?${new URLSearchParams({ bookId: String(bookId) })}`);
+  if (!res) return [];
+  if (!res.ok) throw new Error(`가격 제안 조회 실패: ${res.status}`);
+  return (await res.json()).offers;
+}
+
 // 관심 도서인지 알려준다. 로그인하지 않았으면 null
 export async function getWish(bookId: number): Promise<{ wished: boolean; targetPrice: number | null } | null> {
   const res = await fetchWithSession(`/api/wishlists/${bookId}`);
@@ -419,6 +438,7 @@ export type CartItem = {
   type: "NEW" | "BUYBACK" | "MEMBER";
   grade: Grade | null;
   price: number;
+  offered: boolean; // 수락된 가격 제안으로 사는지. 그러면 price가 제안한 가격이다.
   priceWhenAdded: number;
   quantity: number;
   status: "AVAILABLE" | "NOT_ENOUGH_STOCK" | "SOLD_OUT" | "HELD" | "SOLD" | "STOPPED";
@@ -629,17 +649,43 @@ export type MyProduct = {
   ownerNote: string | null;
   price: number;
   shippingFee: number;
+  acceptsOffers: boolean;
   imageUrls: string[];
   hiddenReason: string | null;
   createdAt: string;
   status: keyof typeof tradeStatuses;
 };
-export type ListedProduct = MyProduct & { questionCount: number; waitingQuestionCount: number };
+export type ListedProduct = MyProduct & { questionCount: number; waitingQuestionCount: number; waitingOfferCount: number };
 export type MyProducts = { products: ListedProduct[]; total: number; page: number; pageSize: number };
 
 export async function getMyProducts(page: string, path: string): Promise<MyProducts> {
   const res = (await fetchWithSession(`/api/member-products?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
   if (!res.ok) throw new Error(`판매 상품 조회 실패: ${res.status}`);
+  return res.json();
+}
+
+export type ReceivedOffer = {
+  id: number;
+  productId: number;
+  bookId: number;
+  title: string;
+  coverUrl: string | null;
+  grade: Grade;
+  listedPrice: number;
+  price: number;
+  status: keyof typeof offerStatuses;
+  expiresAt: string;
+  createdAt: string;
+  buyerNickname: string;
+};
+
+export async function getReceivedOffers(
+  page: string,
+  path: string,
+): Promise<{ offers: ReceivedOffer[]; total: number; page: number; pageSize: number }> {
+  const res =
+    (await fetchWithSession(`/api/price-offers/received?${new URLSearchParams({ page })}`)) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`받은 가격 제안 조회 실패: ${res.status}`);
   return res.json();
 }
 

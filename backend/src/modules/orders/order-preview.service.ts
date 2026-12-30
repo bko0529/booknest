@@ -1,4 +1,5 @@
 import { findPointBalance } from "../points/points.repository.ts";
+import { withOfferPrices } from "../price-offers/price-offers.service.ts";
 import { findOrderProducts } from "./order-preview.repository.ts";
 import { type OrderLine, quoteOrder } from "./order-quote.ts";
 import { addOwnStock, findPendingOrders } from "./pending-orders.repository.ts";
@@ -10,7 +11,7 @@ export async function previewOrder(userId: number, lines: OrderLine[], pointAmou
   const pending = (await findPendingOrders(userId)).filter((order) =>
     order.items.some((item) => productIds.includes(item.productId)),
   );
-  const products = (await findOrderProducts(productIds)).map((product) => addOwnStock(product, pending));
+  const products = (await withOfferPrices(userId, await findOrderProducts(productIds))).map((product) => addOwnStock(product, pending));
   const balance = pending.reduce((sum, order) => sum + order.pointUsed, await findPointBalance(userId));
   return quoteOrder(userId, lines, products, { amount: pointAmount, balance });
 }

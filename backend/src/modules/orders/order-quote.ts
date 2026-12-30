@@ -42,8 +42,8 @@ export function quoteOrder(
     sellerNickname: bundle[0]!.sellerNickname,
     itemsAmount: sumAmount(bundle),
     shippingFee: calculateShippingFee(sellerId, bundle),
-    items: bundle.map(({ productId, bookId, title, coverUrl, type, grade, price, quantity }) => ({
-      productId, bookId, title, coverUrl, type, grade, price, quantity,
+    items: bundle.map(({ productId, bookId, title, coverUrl, type, grade, price, offered, quantity }) => ({
+      productId, bookId, title, coverUrl, type, grade, price, offered, quantity,
     })),
   }));
   const itemsAmount = groups.reduce((sum, group) => sum + group.itemsAmount, 0);

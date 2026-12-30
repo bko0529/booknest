@@ -5,16 +5,19 @@ import { type KeyboardEvent, type ReactNode, Suspense, useRef, useState } from "
 import { AddToCart } from "@/components/add-to-cart";
 import { won } from "@/components/book-card";
 import { OwnerNote } from "@/components/owner-note";
-import type { BookDetail } from "@/lib/api";
+import type { BookDetail, MyOffer } from "@/lib/api";
 import { grades, productTypes } from "@/lib/labels";
+import { OfferPrice } from "./offer-price";
 import { ReportProduct, type Viewer } from "./report-product";
 
 type SaleType = keyof typeof productTypes;
 const types: SaleType[] = ["NEW", "BUYBACK", "MEMBER"];
 const spineColors: Record<SaleType, string> = { NEW: "bg-green-800", BUYBACK: "bg-amber-900", MEMBER: "bg-sky-900" };
 
+type Props = { book: BookDetail; viewer: Promise<Viewer>; offers: Promise<MyOffer[]> };
+
 // 책 세 권을 나란히 꽂은 모양으로 가격을 비교한다. 책등을 누르면 그 유형의 판매 목록이 나온다.
-export function SaleTabs({ book, viewer }: { book: BookDetail; viewer: Promise<Viewer> }) {
+export function SaleTabs({ book, viewer, offers }: Props) {
   // 목록은 서버에서 낮은 가격순으로 온다. 지금 살 수 없으면 null
   const lowest: Record<SaleType, number | null> = {
     NEW: book.newProduct?.status === "ON_SALE" ? book.newProduct.price : null,
@@ -70,13 +73,13 @@ export function SaleTabs({ book, viewer }: { book: BookDetail; viewer: Promise<V
       </div>
       <div role="tabpanel" id="sale-panel" aria-labelledby={`tab-${selected}`} tabIndex={0} className="min-w-0 flex-1">
         <h3 className="mb-3 font-bold">{productTypes[selected]}</h3>
-        <SaleList type={selected} book={book} viewer={viewer} />
+        <SaleList type={selected} book={book} viewer={viewer} offers={offers} />
       </div>
     </div>
   );
 }
 
-function SaleList({ type, book, viewer }: { type: SaleType; book: BookDetail; viewer: Promise<Viewer> }) {
+function SaleList({ type, book, viewer, offers }: Props & { type: SaleType }) {
   if (type === "NEW") {
     if (!book.newProduct) return <Empty>지금 판매하는 새 책이 없습니다.</Empty>;
     const { id, price, status } = book.newProduct;
@@ -128,6 +131,9 @@ function SaleList({ type, book, viewer }: { type: SaleType; book: BookDetail; vi
                 productId={product.id}
                 title={`${book.title} ${product.sellerNickname}님의 중고 ${won(product.price)}`}
               />
+              <Suspense>
+                <OfferPrice bookId={book.id} product={product} viewer={viewer} offers={offers} />
+              </Suspense>
               <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-1">
                 <Link
                   href={`/products/${product.id}/questions`}

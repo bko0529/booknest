@@ -53,6 +53,7 @@ export function ProductForm({ listPrice, target, onSaved }: Props) {
     shippingFee: product ? String(product.shippingFee) : "",
   });
   const [savedUrls, setSavedUrls] = useState(product?.imageUrls ?? []);
+  const [acceptsOffers, setAcceptsOffers] = useState(product?.acceptsOffers ?? false);
   const [images, setImages] = useState<File[]>([]);
   const [errors, setErrors] = useState<Errors>({});
 
@@ -69,6 +70,7 @@ export function ProductForm({ listPrice, target, onSaved }: Props) {
     if (Object.keys(found).length > 0) return;
     const form = new FormData();
     for (const [name, value] of Object.entries(trimmed)) form.append(name, value);
+    form.append("acceptsOffers", String(acceptsOffers));
     if ("isbn" in target) form.append("isbn", target.isbn);
     for (const url of savedUrls) form.append("keepImageUrls", url);
     for (const image of images) form.append("images", image);
@@ -145,6 +147,23 @@ export function ProductForm({ listPrice, target, onSaved }: Props) {
         maxLength={5}
         onChange={change}
       />
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          checked={acceptsOffers}
+          onChange={(event) => setAcceptsOffers(event.target.checked)}
+          className="mt-1 size-4 shrink-0 accent-green-700"
+        />
+        <span>
+          가격 제안 받기
+          <span className="block text-sm break-keep text-neutral-600">
+            다른 회원이 판매가의 50% 이상으로 가격을 제안할 수 있습니다. 수락하거나 거절할 수 있습니다.
+          </span>
+          {product && product.acceptsOffers && (
+            <span className="block text-sm break-keep text-neutral-600">판매가를 바꾸면 답하지 않은 제안은 만료됩니다.</span>
+          )}
+        </span>
+      </label>
       <ErrorText>{errors.form}</ErrorText>
       <button
         type="submit"

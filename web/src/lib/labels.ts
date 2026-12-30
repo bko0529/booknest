@@ -42,6 +42,14 @@ export const tradeStatuses = {
   DISPUTED: "분쟁 중",
   CANCELED: "거래 취소",
 };
+// 판매 회원에게 보여주는 가격 제안 상태
+export const offerStatuses = {
+  WAITING: "답변 대기",
+  ACCEPTED: "수락 (구매 대기)",
+  REJECTED: "거절",
+  EXPIRED: "만료",
+  USED: "구매 완료",
+};
 export const settlementStatuses = { SCHEDULED: "정산 예정", DONE: "정산 완료", HOLD: "정산 보류" };
 export const returnReasons = {
   CHANGE_OF_MIND: "단순 변심",
