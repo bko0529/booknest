@@ -9,6 +9,7 @@ import * as bookInfo from "../src/external/book-info.ts";
 import { pickBook } from "../src/modules/ai/shelf-photos.service.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { addBook, addMemberBook, addNew, resetDb } from "./book-fixtures.ts";
+import { makeJpg } from "./photos.ts";
 
 vi.mock("../src/external/ai.ts", async (original) => {
   const real = await original<typeof ai>();
@@ -24,7 +25,7 @@ const searchBookInfo = vi.mocked(bookInfo.searchBookInfo);
 
 const password = "Test1234!";
 const passwordHash = await bcrypt.hash(password, 4);
-const photo = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(96, 1)]);
+const photo = makeJpg(100);
 // 모의 도서 정보 API에 있는 책
 const MOON = "9788900000015";
 let me: number;

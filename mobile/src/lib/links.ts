@@ -10,6 +10,9 @@ export function useOpenLink(): (path: string) => boolean {
     else if (path.startsWith('/my-shop/settlements')) {
       const status = path.endsWith('status=HOLD') ? 'HOLD' : 'DONE';
       navigation.navigate('Settlements', { status });
+    } else if (/^\/products\/\d+\/questions$/.test(path)) {
+      const productId = Number(path.split('/')[2]);
+      navigation.navigate('Questions', { productId });
     } else {
       const [, name, value] = path.match(/^\/([a-z/-]+)\/(\d+)$/) ?? [];
       const id = Number(value);
@@ -17,6 +20,8 @@ export function useOpenLink(): (path: string) => boolean {
       else if (name === 'my-page/orders') navigation.navigate('Order', { id });
       else if (name === 'my-page/buybacks') {
         navigation.navigate('Buyback', { id });
+      } else if (name === 'support/inquiries') {
+        navigation.navigate('Inquiry', { id });
       } else if (name === 'disputes') navigation.navigate('Dispute', { id });
       else return false;
     }

@@ -8,13 +8,12 @@ import { pool, withTransaction } from "../src/db.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { uploadFolder } from "../src/uploads.ts";
 import { addBook, addBuybackBook, addMemberBook, addNew, insert, resetDb } from "./book-fixtures.ts";
+import { jpg, makeJpg, png } from "./photos.ts";
 
 const password = "Test1234!";
 const passwordHash = await bcrypt.hash(password, 4);
 const folder = uploadFolder("reviews");
 const saved = () => (existsSync(folder) ? readdirSync(folder) : []);
-const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100, 1)]);
-const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(100, 1)]);
 
 let phone = 3000_0000;
 let count = 0;
@@ -150,7 +149,7 @@ describe("리뷰 등록 (FR-PO-07)", () => {
 
   it("사진은 3장, 한 장에 4MB까지, 사진 파일만 받는다", async () => {
     await buy(me);
-    const big = (size: number) => Buffer.concat([jpg, Buffer.alloc(size - jpg.length)]);
+    const big = (size: number) => makeJpg(size);
     const LIMIT = 4 * 1024 * 1024;
     expect((await write({ images: [jpg, jpg, jpg, jpg] })).status).toBe(400);
     expect((await write({ images: [big(LIMIT + 1)] })).status).toBe(400);

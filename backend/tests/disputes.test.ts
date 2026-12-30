@@ -13,6 +13,7 @@ import { confirmDeliveredItems } from "../src/modules/orders/order-confirm.servi
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { uploadFolder } from "../src/uploads.ts";
 import { addBook, addMemberBook, addNew, insert, resetDb } from "./book-fixtures.ts";
+import { jpg } from "./photos.ts";
 
 vi.mock("../src/external/payment.ts", async (original) => {
   const real = await original<typeof payment>();
@@ -29,7 +30,6 @@ const refund = vi.mocked(payment.refundPayment);
 const track = vi.mocked(courier.trackDelivery);
 const folder = uploadFolder("disputes");
 const saved = () => (existsSync(folder) ? readdirSync(folder) : []);
-const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100, 1)]);
 const HOUR = 1;
 const DAY = 24 * HOUR;
 

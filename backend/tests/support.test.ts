@@ -8,12 +8,12 @@ import { pool, withTransaction } from "../src/db.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { uploadFolder } from "../src/uploads.ts";
 import { addBook, addMemberBook, addNew, insert, resetDb } from "./book-fixtures.ts";
+import { jpg } from "./photos.ts";
 
 const password = "Test1234!";
 const passwordHash = await bcrypt.hash(password, 4);
 const folder = uploadFolder("inquiries");
 const saved = () => (existsSync(folder) ? readdirSync(folder) : []);
-const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100, 1)]);
 
 let count = 0;
 let me: number;

@@ -32,6 +32,7 @@ export function AccountScreen() {
           kind="line"
           onPress={() => navigation.navigate('Signup')}
         />
+        <SupportMenu />
       </FormScreen>
     );
   }
@@ -91,6 +92,7 @@ export function AccountScreen() {
           onPress={() => navigation.navigate('Profile')}
         />
       </Menu>
+      <SupportMenu />
       <Button
         title={pending ? '로그아웃하는 중...' : '로그아웃'}
         kind="line"
@@ -98,6 +100,19 @@ export function AccountScreen() {
         onPress={leave}
       />
     </FormScreen>
+  );
+}
+
+// 자주 묻는 질문은 로그인하지 않아도 볼 수 있다 (FR-CS-01).
+function SupportMenu() {
+  const navigation = useNavigation();
+  return (
+    <Menu title="도움">
+      <MenuItem
+        title="고객센터"
+        onPress={() => navigation.navigate('Support')}
+      />
+    </Menu>
   );
 }
 

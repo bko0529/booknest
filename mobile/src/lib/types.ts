@@ -4,6 +4,7 @@ import type {
   disputeReasons,
   disputeStatuses,
   grades,
+  inquiryStatuses,
   judgedGrades,
   offerStatuses,
   orderStatuses,
@@ -12,6 +13,7 @@ import type {
   productTypes,
   returnStatuses,
   settlementStatuses,
+  supportCategories,
   tradeStatuses,
 } from './labels';
 
@@ -61,6 +63,7 @@ export type MemberProduct = BuybackProduct & {
   sellerNickname: string;
   sellerRating: number | null;
   acceptsOffers: boolean;
+  questionCount: number;
 };
 export type BookDetail = {
   id: number;
@@ -503,3 +506,85 @@ export type ReadingNote = {
   createdAt: string;
 };
 export type ShelfDetail = ShelfItem & { notes: ReadingNote[] };
+
+// 제일 싼 조합 찾기
+export type Combination = Omit<
+  OrderPreview,
+  'pointUsed' | 'payAmount' | 'pointBalance'
+> & { totalAmount: number };
+type NamedBook = { bookId: number; title: string };
+export type FoundCombination = {
+  duplicated: NamedBook[]; // 2권 이상 담아 조합에서 뺀 도서
+  unmatched: NamedBook[]; // 조건에 맞는 상품이 없는 도서
+} & (
+  | { current: Combination; best: Combination; isBetter: boolean }
+  | { current: null; best: null; isBetter: false }
+);
+
+export type SellerProduct = Pick<
+  MyProduct,
+  'id' | 'bookId' | 'title' | 'coverUrl' | 'grade' | 'price' | 'shippingFee'
+>;
+export type Seller = {
+  nickname: string;
+  rating: number | null;
+  bundleDiscount: number | null;
+};
+
+export type Question = {
+  id: number;
+  nickname: string; // 일부를 가린 닉네임
+  question: string;
+  answer: string | null;
+  createdAt: string;
+  answeredAt: string | null;
+  isMine: boolean;
+};
+export type AskedProduct = SellerProduct & {
+  status: 'ON_SALE' | 'HELD' | 'SOLD';
+  sellerId: number;
+  sellerNickname: string;
+};
+
+export type SupportCategory = keyof typeof supportCategories;
+export type Faq = {
+  id: number;
+  category: SupportCategory;
+  question: string;
+  answer: string;
+};
+export type InquirySummary = {
+  id: number;
+  category: SupportCategory;
+  title: string;
+  status: keyof typeof inquiryStatuses;
+  createdAt: string;
+};
+export type Inquiry = InquirySummary & {
+  content: string;
+  imageUrls: string[];
+  answer: string | null;
+  answeredAt: string | null;
+  target:
+    | {
+        kind: 'ORDER_ITEM';
+        id: number;
+        orderId: number;
+        orderNo: string;
+        title: string;
+        bought: boolean;
+      }
+    | { kind: 'BUYBACK'; id: number; requestNo: string; title: string }
+    | null;
+};
+// 문의에 첨부할 수 있는 내 내역
+export type InquiryTargets = {
+  orderItems: {
+    id: number;
+    title: string;
+    orderedAt: string;
+    bought: boolean;
+    memberTrade: boolean;
+  }[];
+  buybacks: { id: number; title: string; createdAt: string }[];
+};

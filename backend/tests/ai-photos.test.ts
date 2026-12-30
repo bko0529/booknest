@@ -10,6 +10,7 @@ import { koreanDate } from "../src/format-date.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { uploadFolder } from "../src/uploads.ts";
 import { resetDb } from "./book-fixtures.ts";
+import { makeJpg } from "./photos.ts";
 
 // 모의 구현을 그대로 쓰면서, 무엇을 보냈는지 보고 답도 바꿀 수 있게 한다.
 vi.mock("../src/external/ai.ts", async (original) => {
@@ -22,12 +23,7 @@ const judgeGrade = vi.mocked(ai.judgeGrade);
 const password = "Test1234!";
 const passwordHash = await bcrypt.hash(password, 4);
 // 크기를 5로 나눈 나머지로 모의 답이 정해진다. 0 최상, 1 상, 2 중, 3 매입 불가, 4 판단하지 못함
-const jpg = (answer: number, text = "") => {
-  const data = Buffer.alloc(100 + answer, 1);
-  Buffer.from([0xff, 0xd8, 0xff, 0xe0]).copy(data);
-  data.write(text, 10);
-  return data;
-};
+const jpg = (answer: number, text = "") => makeJpg(100 + answer, text);
 let me: number;
 let cookie: string;
 let count = 0;

@@ -106,4 +106,19 @@ export const settlementStatuses = {
   DONE: '정산 완료',
   HOLD: '정산 보류',
 };
+export const reportReasons = {
+  NOT_BOOK: '책이 아닌 상품',
+  FALSE_INFO: '거짓 정보',
+  INAPPROPRIATE: '부적절한 사진이나 글',
+  ETC: '기타',
+};
+export const supportCategories = {
+  ORDER: '주문·배송',
+  RETURN: '취소·반품',
+  BUYBACK: '중고 매입',
+  MEMBER_TRADE: '회원 간 거래',
+  ACCOUNT: '계정',
+  ETC: '기타',
+};
+export const inquiryStatuses = { WAITING: '답변 대기', ANSWERED: '답변 완료' };
 export const readingStatuses = { READING: '읽는 중', DONE: '다 읽음' };

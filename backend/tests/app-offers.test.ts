@@ -5,13 +5,14 @@ import { app } from "../src/app.ts";
 import { pool, withTransaction } from "../src/db.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { addBook, addMemberBook, resetDb } from "./book-fixtures.ts";
+import { makeJpg } from "./photos.ts";
 
 // 앱 화면이 부르는 순서대로, 쿠키 없이 앱 토큰만으로 가격 제안과 AI 도우미를 쓴다.
 // 자세한 규칙은 price-offers, ai-photos, ai-books 테스트에서 확인한다.
 const password = "Test1234!";
 const passwordHash = await bcrypt.hash(password, 4);
 // 모의 AI는 크기를 5로 나눈 나머지가 1이면 등급을 '상'으로 답한다.
-const photo = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(97, 1)]);
+const photo = makeJpg(101);
 const MOON = "9788900000015";
 type User = { id: number; token: string };
 let count = 0;

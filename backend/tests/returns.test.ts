@@ -10,6 +10,7 @@ import * as payment from "../src/external/payment.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { uploadFolder } from "../src/uploads.ts";
 import { addBook, addBuybackBook, addMemberBook, addNew, insert, resetDb } from "./book-fixtures.ts";
+import { jpg, makeJpg, png, webp } from "./photos.ts";
 
 vi.mock("../src/external/payment.ts", async (original) => {
   const real = await original<typeof payment>();
@@ -26,9 +27,6 @@ const refund = vi.mocked(payment.refundPayment);
 const pickup = vi.mocked(courier.requestPickup);
 const folder = uploadFolder("returns");
 const saved = () => (existsSync(folder) ? readdirSync(folder) : []);
-const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100, 1)]);
-const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(100, 1)]);
-const webp = Buffer.from("RIFF0000WEBPVP8 ");
 
 let phone = 1000_0000;
 let me: number;
@@ -152,7 +150,7 @@ describe("반품 요청 (FR-PO-04)", () => {
 
   it("사진은 3장, 4MB, 정해진 형식까지만 받고, 잘못되면 저장하지 않는다", async () => {
     const [item] = await receive([[await addNew(book), 1]]);
-    const big = (bytes: number) => Buffer.concat([jpg, Buffer.alloc(bytes - jpg.length)]);
+    const big = (bytes: number) => makeJpg(bytes);
     const text = Buffer.from("<script>alert(1)</script>");
     for (const images of [[jpg, jpg, jpg, jpg], [big(4 * 1024 * 1024 + 1)], [text], [jpg, text]]) {
       const res = await ask(item!, { images });

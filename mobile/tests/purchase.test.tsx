@@ -334,8 +334,9 @@ test('알림을 누르면 읽음으로 바꾸고 관련 화면으로 간다', as
   const other = {
     ...notice,
     id: 2,
-    title: '문의 답변',
-    linkPath: '/support/inquiries/3',
+    title: '새 소식',
+    // 이 앱을 만든 뒤에 웹에만 생긴 화면
+    linkPath: '/events/3',
   };
   const paid = {
     ...notice,
@@ -351,7 +352,7 @@ test('알림을 누르면 읽음으로 바꾸고 관련 화면으로 간다', as
   answers['/api/notifications/3'] = ok;
   await press('마이페이지');
   await press('알림함 (읽지 않음 2)');
-  await press('문의 답변');
+  await press('새 소식');
   expect(text()).toContain('자세한 내용은 북네스트 웹에서 볼 수 있습니다.');
   await press('정산 완료');
   expect(lastCall('/api/settlements')?.path).toContain('status=DONE');
