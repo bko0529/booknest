@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { won } from "@/components/book-card";
 import { BookSearch, ChosenBook } from "@/components/book-search";
-import type { BuybackQuote, FoundBook } from "@/lib/api";
+import type { BuybackQuote, Chosen, FoundBook } from "@/lib/api";
 import { gradeGuides, grades } from "@/lib/labels";
 import { getJson } from "@/lib/post";
 
@@ -17,12 +17,12 @@ const reasons = {
 
 export const fetchQuote = (isbn: string) => getJson<BuybackQuote>(`/api/buyback-quotes?${new URLSearchParams({ isbn })}`);
 
-type AddProps = { full: boolean; onAdd: (grade: Grade, price: number) => void };
-type Props = { full: boolean; onAdd: (book: FoundBook, grade: Grade, price: number) => void };
+type AddProps = { initialGrade?: Grade; full: boolean; onAdd: (grade: Grade, price: number) => void };
+type Props = { initial?: Chosen; full: boolean; onAdd: (book: FoundBook, grade: Grade, price: number) => void };
 
 // 팔 도서를 고르면 등급별 예상 매입가를 보여주고, 등급을 골라 신청 목록에 담는다.
-export function FindQuote({ full, onAdd }: Props) {
-  const [book, setBook] = useState<FoundBook>();
+export function FindQuote({ initial, full, onAdd }: Props) {
+  const [book, setBook] = useState(initial?.book);
   if (!book) return <BookSearch label="팔 도서 찾기 (ISBN 또는 제목)" onSelect={setBook} />;
   return (
     <>
@@ -30,6 +30,7 @@ export function FindQuote({ full, onAdd }: Props) {
       <Prices
         key={book.isbn}
         isbn={book.isbn}
+        initialGrade={book.isbn === initial?.book.isbn ? initial.grade : undefined}
         full={full}
         onAdd={(grade, price) => {
           onAdd(book, grade, price);
@@ -74,8 +75,9 @@ function Prices({ isbn, ...props }: AddProps & { isbn: string }) {
   );
 }
 
-function GradeChoice({ prices, full, onAdd }: AddProps & { prices: BuybackQuote["prices"] }) {
-  const [grade, setGrade] = useState<Grade>();
+function GradeChoice({ prices, initialGrade, full, onAdd }: AddProps & { prices: BuybackQuote["prices"] }) {
+  // 고른 등급을 매입하지 않으면 다시 고르게 한다.
+  const [grade, setGrade] = useState(initialGrade && prices[initialGrade] !== null ? initialGrade : undefined);
   const price = grade && prices[grade];
   return (
     <>

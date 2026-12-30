@@ -3,24 +3,41 @@ import type { PoolConnection } from "mysql2/promise";
 import { pool } from "../../db.ts";
 import { type BookCard, CARD_COLUMNS, VISIBLE_NEW } from "../books/book-card.ts";
 
+// targetPrice는 희망 가격이고, 정하지 않았으면 null
+export type WishedBook = BookCard & { listPrice: number; targetPrice: number | null };
+export type Wisher = { userId: number; targetPrice: number | null };
+
 // 최근 등록한 순서. 지금 파는 상품이 없는 도서도 보여준다.
-export async function findWishlist(userId: number): Promise<BookCard[]> {
+export async function findWishlist(userId: number): Promise<WishedBook[]> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT ${CARD_COLUMNS}
+    `SELECT ${CARD_COLUMNS}, b.list_price AS listPrice, w.target_price AS targetPrice
        FROM wishlists w JOIN books b ON b.id = w.book_id
        LEFT JOIN products n ON ${VISIBLE_NEW}
       WHERE w.user_id = ? ORDER BY w.created_at DESC, b.id DESC`,
     [userId],
   );
-  return rows as BookCard[];
+  return rows as WishedBook[];
 }
 
-export async function isWished(userId: number, bookId: number): Promise<boolean> {
+// 관심 도서가 아니면 null
+export async function findWish(
+  userId: number,
+  bookId: number,
+): Promise<{ targetPrice: number | null; listPrice: number } | null> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    "SELECT 1 FROM wishlists WHERE user_id = ? AND book_id = ?",
+    `SELECT w.target_price AS targetPrice, b.list_price AS listPrice
+       FROM wishlists w JOIN books b ON b.id = w.book_id WHERE w.user_id = ? AND w.book_id = ?`,
     [userId, bookId],
   );
-  return rows.length > 0;
+  return (rows[0] as { targetPrice: number | null; listPrice: number } | undefined) ?? null;
+}
+
+export async function updateTargetPrice(userId: number, bookId: number, targetPrice: number | null): Promise<boolean> {
+  const [result] = await pool.execute<ResultSetHeader>(
+    "UPDATE wishlists SET target_price = ? WHERE user_id = ? AND book_id = ?",
+    [targetPrice, userId, bookId],
+  );
+  return result.affectedRows === 1;
 }
 
 export async function bookExists(bookId: number): Promise<boolean> {
@@ -33,10 +50,13 @@ export async function findWishedBookIds(conn: PoolConnection, userId: number): P
   return rows.map((row) => row.book_id);
 }
 
-// 이 도서를 관심 도서로 등록한 회원
-export async function findWisherIds(conn: PoolConnection, bookId: number): Promise<number[]> {
-  const [rows] = await conn.execute<RowDataPacket[]>("SELECT user_id FROM wishlists WHERE book_id = ?", [bookId]);
-  return rows.map((row) => row.user_id);
+// 이 도서를 관심 도서로 등록한 회원과 희망 가격
+export async function findWishers(conn: PoolConnection, bookId: number): Promise<Wisher[]> {
+  const [rows] = await conn.execute<RowDataPacket[]>(
+    "SELECT user_id AS userId, target_price AS targetPrice FROM wishlists WHERE book_id = ?",
+    [bookId],
+  );
+  return rows as Wisher[];
 }
 
 export async function insertWish(conn: PoolConnection, userId: number, bookId: number): Promise<void> {

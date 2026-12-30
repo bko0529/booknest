@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { won } from "@/components/book-card";
 import { BookCover } from "@/components/book-cover";
+import { TargetPrice } from "@/components/target-price";
 import { WishButton } from "@/components/wish-button";
-import { getBook, getMe, getWished } from "@/lib/api";
+import { getBook, getMe, getWish } from "@/lib/api";
 import type { Viewer } from "./report-product";
 import { ReviewSection } from "./review-section";
 import { Reviews } from "./reviews";
@@ -67,7 +68,7 @@ async function Book({ params, searchParams }: Pick<Props, "params" | "searchPara
           </dl>
           <div className="mt-6">
             <Suspense fallback={<p className="py-2 text-sm text-neutral-600">관심 도서 확인 중...</p>}>
-              <Wish bookId={book.id} title={book.title} />
+              <Wish bookId={book.id} title={book.title} listPrice={book.listPrice} />
             </Suspense>
           </div>
         </div>
@@ -94,8 +95,18 @@ async function getViewer(): Promise<Viewer> {
   return me && { id: me.id, isAdmin: me.role === "ADMIN" };
 }
 
-async function Wish({ bookId, title }: { bookId: number; title: string }) {
-  return <WishButton bookId={bookId} title={title} wished={await getWished(bookId)} />;
+async function Wish({ bookId, title, listPrice }: { bookId: number; title: string; listPrice: number }) {
+  const wish = await getWish(bookId);
+  return (
+    <>
+      <WishButton bookId={bookId} title={title} wished={wish && wish.wished} />
+      {wish?.wished && (
+        <div className="mt-3 text-sm">
+          <TargetPrice bookId={bookId} title={title} listPrice={listPrice} targetPrice={wish.targetPrice} />
+        </div>
+      )}
+    </>
+  );
 }
 
 function TextSection({ title, text }: { title: string; text: string | null }) {

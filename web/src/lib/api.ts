@@ -395,14 +395,17 @@ export async function getMyReview(bookId: number): Promise<MyReview | null> {
 }
 
 // 관심 도서인지 알려준다. 로그인하지 않았으면 null
-export async function getWished(bookId: number): Promise<boolean | null> {
+export async function getWish(bookId: number): Promise<{ wished: boolean; targetPrice: number | null } | null> {
   const res = await fetchWithSession(`/api/wishlists/${bookId}`);
   if (!res) return null;
   if (!res.ok) throw new Error(`관심 도서 확인 실패: ${res.status}`);
-  return (await res.json()).wished;
+  return res.json();
 }
 
-export async function getWishlist(): Promise<BookCard[]> {
+// targetPrice는 희망 가격. 정하지 않았으면 null
+export type WishedBook = BookCard & { listPrice: number; targetPrice: number | null };
+
+export async function getWishlist(): Promise<WishedBook[]> {
   const res = (await fetchWithSession("/api/wishlists")) ?? redirect("/login");
   if (!res.ok) throw new Error(`관심 도서 조회 실패: ${res.status}`);
   return (await res.json()).books;
@@ -499,6 +502,27 @@ export async function getBuybackQuote(isbn: string): Promise<BuybackQuote | null
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`매입가 조회 실패: ${res.status}`);
   return res.json();
+}
+
+// 팔 때 가격 비교. 매입 불가이면 까닭만, 최근 거래가 없으면 member가 null
+export type SellComparison = {
+  book: FoundBook;
+  grade: Grade;
+  booknest: { unavailable: "NO_PRICE" | "ENOUGH_STOCK" } | { unavailable: null; cash: number; point: number };
+  member: { averagePrice: number; count: number; fee: number; amount: number } | null;
+};
+
+// 가격 비교 화면에서 고른 도서와 등급
+export type Chosen = { book: FoundBook; grade?: Grade };
+
+// 주소에 담긴 도서와 등급을 읽는다. 없거나 잘못됐으면 undefined라서 처음부터 고르면 된다.
+export async function findChosen(params: Record<string, string | string[] | undefined>): Promise<Chosen | undefined> {
+  const { isbn, grade } = params;
+  if (typeof isbn !== "string" || !/^\d{13}$/.test(isbn)) return undefined;
+  const res = await fetchWithSession(`/api/book-lookups?${new URLSearchParams({ query: isbn })}`);
+  if (!res?.ok) return undefined;
+  const book = ((await res.json()).books as FoundBook[]).find((found) => found.isbn === isbn);
+  return book && { book, grade: grade === "BEST" || grade === "GOOD" || grade === "FAIR" ? grade : undefined };
 }
 
 export type PricedBook = FoundBook & { prices: GradePrices };

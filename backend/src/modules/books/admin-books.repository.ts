@@ -110,8 +110,13 @@ export async function markDeleted(conn: PoolConnection, productIds: number[]): P
 export type BookChanges = { price: number; coverUrl: string; description: string; toc: string | null };
 
 // 도서와 새 책 상품을 함께 바꾼다. 확인한 정가가 그대로이고 삭제되지 않았을 때만 바꾼다.
-export async function updateNewBook(bookId: number, listPrice: number, changes: BookChanges): Promise<boolean> {
-  const [result] = await pool.execute<ResultSetHeader>(
+export async function updateNewBook(
+  conn: PoolConnection,
+  bookId: number,
+  listPrice: number,
+  changes: BookChanges,
+): Promise<boolean> {
+  const [result] = await conn.execute<ResultSetHeader>(
     `UPDATE books b JOIN products p ON p.book_id = b.id AND p.type = 'NEW'
         SET p.price = ?, b.cover_url = ?, b.description = ?, b.toc = ?
       WHERE b.id = ? AND b.list_price = ? AND p.status <> 'DELETED'`,
@@ -120,13 +125,16 @@ export async function updateNewBook(bookId: number, listPrice: number, changes: 
   return result.affectedRows > 0;
 }
 
-// 입고하는 동안 상태가 바뀌지 않게 새 책 상품을 잠그고, 품절인지 알려준다.
-export async function lockSoldOut(conn: PoolConnection, bookId: number): Promise<boolean> {
+// 입고하거나 수정하는 동안 상태와 가격이 바뀌지 않게 새 책 상품을 잠근다.
+export async function lockNewProduct(
+  conn: PoolConnection,
+  bookId: number,
+): Promise<{ status: string; price: number } | null> {
   const [rows] = await conn.execute<RowDataPacket[]>(
-    "SELECT status FROM products WHERE book_id = ? AND type = 'NEW' FOR UPDATE",
+    "SELECT status, price FROM products WHERE book_id = ? AND type = 'NEW' FOR UPDATE",
     [bookId],
   );
-  return rows[0]?.status === "SOLD_OUT";
+  return (rows[0] as { status: string; price: number } | undefined) ?? null;
 }
 
 // 재고를 읽고 다시 쓰지 않고 한 SQL로 더해서, 동시에 입고하거나 주문해도 수량이 틀어지지 않는다.

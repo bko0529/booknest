@@ -8,8 +8,8 @@ import { removeImages, saveImages } from "../../uploads.ts";
 import { getBookByIsbn } from "../books/book-lookup.service.ts";
 import { insertBookIfMissing } from "../books/books.repository.ts";
 import { GRADES } from "../books/search-books.repository.ts";
-import { notify } from "../notifications/notifications.service.ts";
-import { findWisherIds } from "../wishlists/wishlists.repository.ts";
+import { findWishers } from "../wishlists/wishlists.repository.ts";
+import { notifyListed, notifyPriceDrop } from "../wishlists/wishlists.service.ts";
 import {
   findMyProduct,
   findMyProducts,
@@ -35,7 +35,6 @@ const IMAGE_PATH = "/api/product-images/";
 const toUrl = (name: string) => IMAGE_PATH + name;
 const toName = (url: string) => url.slice(IMAGE_PATH.length);
 
-const gradeNames = { BEST: "최상", GOOD: "상", FAIR: "중" };
 const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
 const productNotFound = () => new AppError(404, "PRODUCT_NOT_FOUND", "상품을 찾을 수 없습니다.");
 const inTrade = () =>
@@ -64,7 +63,7 @@ function checkImageCount(count: number): void {
   if (count > MAX_PRODUCT_IMAGES) throw tooManyImages(MAX_PRODUCT_IMAGES);
 }
 
-// 처음 보는 도서이면 도서 정보도 함께 저장하고, 관심 도서로 등록한 회원에게 알린다 (FR-SC-08).
+// 처음 보는 도서이면 도서 정보도 함께 저장하고, 관심 도서로 등록한 회원에게 알린다 (FR-SC-08, FR-SC-11).
 export async function registerProduct(
   sellerId: number,
   { isbn, ...input }: ProductInput & { isbn: string },
@@ -82,19 +81,18 @@ export async function registerProduct(
     const book = await insertBookIfMissing(conn, info);
     checkPrice(input.price, book.listPrice);
     const id = await insertMemberProduct(conn, { ...input, sellerId, bookId: book.id, imageUrls: names.map(toUrl) });
-    return { id, book, wisherIds: await findWisherIds(conn, book.id) };
+    return { id, book, wishers: await findWishers(conn, book.id) };
   }).catch(async (error) => {
     await removeImages(PRODUCT_IMAGES, names);
     throw error;
   });
 
   const { id, book } = saved;
-  await notify(saved.wisherIds.filter((userId) => userId !== sellerId), {
-    type: "WISHLIST",
-    title: "관심 도서 중고 등록",
-    content: `「${book.title}」 회원 중고(${gradeNames[input.grade]})가 ${won(input.price)}에 올라왔습니다.`,
-    linkPath: `/books/${book.id}`,
-  });
+  const { grade, price } = input;
+  await notifyListed(
+    saved.wishers.filter(({ userId }) => userId !== sellerId),
+    { type: "MEMBER", bookId: book.id, title: book.title, grade, price },
+  );
   return { id, bookId: book.id };
 }
 
@@ -153,6 +151,7 @@ function checkEditable(status: TradeState["status"]): void {
 }
 
 // 남길 사진과 새 사진을 합쳐 1~5장을 둔다. 쓰지 않게 된 사진은 저장이 끝난 뒤에 지운다.
+// 가격을 내렸으면 희망 가격이 된 회원에게 알린다 (FR-SC-11).
 export async function editProduct(
   userId: number,
   id: number,
@@ -162,7 +161,7 @@ export async function editProduct(
   checkImageCount(keepImageUrls.length + images.length);
   rejectContact(input.ownerNote, "한 줄에");
   const names = await saveImages(PRODUCT_IMAGES, images);
-  const unused = await withTransaction(async (conn) => {
+  const { product, wishers } = await withTransaction(async (conn) => {
     const product = await lockMyProduct(conn, userId, id);
     if (!product) throw productNotFound();
     checkEditable(product.status);
@@ -172,12 +171,17 @@ export async function editProduct(
     }
     const imageUrls = [...keepImageUrls, ...names.map(toUrl)];
     if (!(await updateMemberProduct(conn, id, { ...input, imageUrls }))) throw inTrade();
-    return product.imageUrls.filter((url) => !keepImageUrls.includes(url));
+    return { product, wishers: input.price < product.price ? await findWishers(conn, product.bookId) : [] };
   }).catch(async (error) => {
     await removeImages(PRODUCT_IMAGES, names);
     throw error;
   });
-  await removeImages(PRODUCT_IMAGES, unused.map(toName));
+  await removeImages(PRODUCT_IMAGES, product.imageUrls.filter((url) => !keepImageUrls.includes(url)).map(toName));
+  await notifyPriceDrop(
+    wishers.filter((wisher) => wisher.userId !== userId),
+    { type: "MEMBER", bookId: product.bookId, title: product.title, grade: input.grade, price: input.price },
+    product.price,
+  );
 }
 
 // 판매 중이거나 관리자가 숨긴 상품만 삭제한다.

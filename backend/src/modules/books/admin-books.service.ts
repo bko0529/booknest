@@ -1,7 +1,7 @@
 import { withTransaction } from "../../db.ts";
 import { AppError } from "../../middlewares/error.ts";
-import { notify } from "../notifications/notifications.service.ts";
-import { findWisherIds } from "../wishlists/wishlists.repository.ts";
+import { findWishers } from "../wishlists/wishlists.repository.ts";
+import { notifyPriceDrop, notifyRestocked } from "../wishlists/wishlists.service.ts";
 import {
   addStock,
   type AdminBookDetails,
@@ -9,8 +9,8 @@ import {
   findNewBook,
   findNewBooks,
   findTitlesInProgress,
+  lockNewProduct,
   lockNewProducts,
-  lockSoldOut,
   markDeleted,
   resumeSelling,
   type StockFilter,
@@ -76,31 +76,33 @@ export async function deleteBooks(bookIds: number[]): Promise<number> {
   });
 }
 
+// 판매 중인 새 책의 가격을 내렸으면 희망 가격이 된 회원에게 알린다 (FR-SC-11).
 export async function editBook(bookId: number, changes: BookChanges): Promise<void> {
-  const { listPrice } = await getBook(bookId);
+  const { title, listPrice } = await getBook(bookId);
   checkNewBookPrice(listPrice, changes.price);
-  if (!(await updateNewBook(bookId, listPrice, changes))) {
-    throw new AppError(409, "BOOK_CHANGED", "그사이 도서가 바뀌었습니다. 새로고침한 뒤 다시 시도해 주세요.");
-  }
+  const { previous, wishers } = await withTransaction(async (conn) => {
+    const previous = await lockNewProduct(conn, bookId);
+    if (!previous || !(await updateNewBook(conn, bookId, listPrice, changes))) {
+      throw new AppError(409, "BOOK_CHANGED", "그사이 도서가 바뀌었습니다. 새로고침한 뒤 다시 시도해 주세요.");
+    }
+    const lowered = previous.status === "ON_SALE" && changes.price < previous.price;
+    return { previous, wishers: lowered ? await findWishers(conn, bookId) : [] };
+  });
+  await notifyPriceDrop(wishers, { type: "NEW", bookId, title, price: changes.price }, previous.price);
 }
 
 // 품절이던 책이 들어오면 관심 도서로 등록한 회원에게 알린다 (FR-SC-08).
 // 알릴 회원은 재고와 함께 찾아 두고, 알림은 재고를 저장한 뒤에 보낸다.
 export async function restock(bookId: number, quantity: number) {
-  const { added, wisherIds } = await withTransaction(async (conn) => {
-    const soldOut = await lockSoldOut(conn, bookId);
+  const { added, wishers } = await withTransaction(async (conn) => {
+    const soldOut = (await lockNewProduct(conn, bookId))?.status === "SOLD_OUT";
     const added = await addStock(conn, bookId, quantity, MAX_STOCK);
-    return { added, wisherIds: added && soldOut ? await findWisherIds(conn, bookId) : [] };
+    return { added, wishers: added && soldOut ? await findWishers(conn, bookId) : [] };
   });
-  const { title, stock, status } = await getBook(bookId);
+  const { title, price, stock, status } = await getBook(bookId);
   if (!added) {
     throw new AppError(409, "STOCK_LIMIT_EXCEEDED", `재고는 ${MAX_STOCK.toLocaleString("ko-KR")}권까지 둘 수 있습니다.`);
   }
-  await notify(wisherIds, {
-    type: "WISHLIST",
-    title: "관심 도서 재입고",
-    content: `「${title}」 새 책이 다시 들어왔습니다.`,
-    linkPath: `/books/${bookId}`,
-  });
+  await notifyRestocked(wishers, { bookId, title, price });
   return { stock, status };
 }
