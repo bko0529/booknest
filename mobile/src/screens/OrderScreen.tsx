@@ -12,6 +12,7 @@ import {
   Chips,
   ErrorText,
   Heading,
+  LinkText,
   LoadError,
   Loading,
 } from '../components/ui';
@@ -174,6 +175,7 @@ type ItemProps = { item: Item; onChanged: () => void };
 
 function ItemDetail({ item, onChanged }: ItemProps) {
   const navigation = useNavigation();
+  const { id: itemId, disputeId } = item;
   const confirmed = item.status === 'CONFIRMED';
   return (
     <>
@@ -196,25 +198,48 @@ function ItemDetail({ item, onChanged }: ItemProps) {
         <Text style={styles.sub}>받은 적립금 {won(item.earnedPoint)}</Text>
       )}
       {item.canConfirm && <ConfirmButton item={item} onConfirmed={onChanged} />}
-      {(item.canReturn || item.canDispute || item.disputeId !== null) && (
-        <Text style={styles.sub}>
-          {item.disputeId !== null
-            ? '분쟁 내용은 북네스트 웹에서 볼 수 있습니다.'
-            : item.canReturn
-            ? '반품 요청은 북네스트 웹에서 할 수 있습니다.'
-            : '분쟁 신고는 북네스트 웹에서 할 수 있습니다.'}
-        </Text>
-      )}
-      {(item.status === 'READY' || item.status === 'PREPARING') && (
-        <Text
-          accessibilityRole="link"
-          accessibilityLabel={`${item.title} 구매 취소`}
-          onPress={() => navigation.navigate('CancelItem', { itemId: item.id })}
-          style={styles.link}
-        >
-          구매 취소
-        </Text>
-      )}
+      <View style={styles.links}>
+        {(item.status === 'READY' || item.status === 'PREPARING') && (
+          <LinkText
+            label={`${item.title} 구매 취소`}
+            onPress={() => navigation.navigate('CancelItem', { itemId })}
+          >
+            구매 취소
+          </LinkText>
+        )}
+        {item.canReturn && (
+          <LinkText
+            label={`${item.title} 반품 요청`}
+            onPress={() => navigation.navigate('ReturnItem', { itemId })}
+          >
+            반품 요청
+          </LinkText>
+        )}
+        {item.canDispute && (
+          <LinkText
+            label={`${item.title} 분쟁 신고`}
+            onPress={() => navigation.navigate('DisputeItem', { itemId })}
+          >
+            분쟁 신고
+          </LinkText>
+        )}
+        {disputeId !== null && (
+          <LinkText
+            label={`${item.title} 분쟁 내용 보기`}
+            onPress={() => navigation.navigate('Dispute', { id: disputeId })}
+          >
+            분쟁 내용 보기
+          </LinkText>
+        )}
+        {confirmed && (
+          <LinkText
+            label={`${item.title} 리뷰`}
+            onPress={() => navigation.navigate('Book', { id: item.bookId })}
+          >
+            리뷰
+          </LinkText>
+        )}
+      </View>
     </>
   );
 }
@@ -334,13 +359,7 @@ const styles = StyleSheet.create({
   text: { fontSize: 15, lineHeight: 22, color: colors.text },
   sub: { fontSize: 14, lineHeight: 20, color: colors.subText },
   note: { fontSize: 14, lineHeight: 20, color: colors.green },
-  link: {
-    alignSelf: 'flex-start',
-    paddingVertical: 8,
-    fontSize: 15,
-    textDecorationLine: 'underline',
-    color: colors.text,
-  },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: 20, marginTop: 4 },
   action: { gap: 6, marginTop: 4 },
   rating: {
     gap: 12,

@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AddToCart } from '../components/AddToCart';
 import { BookCover } from '../components/books';
+import { MyReview } from '../components/MyReview';
 import { Photos } from '../components/Photos';
 import { BookWish } from '../components/WishControls';
 import { Button, Heading, LoadError, Loading } from '../components/ui';
@@ -65,7 +66,7 @@ export function BookScreen({ route }: Props) {
       <Sales book={book} />
       <TextSection title="책 소개" text={book.description} />
       <TextSection title="목차" text={book.toc} />
-      <Reviews bookId={book.id} />
+      <Reviews bookId={book.id} onChanged={reload} />
     </ScrollView>
   );
 }
@@ -209,7 +210,9 @@ const Row = ({ price, note, children }: RowProps) => (
   </View>
 );
 
-function Reviews({ bookId }: { bookId: number }) {
+type ReviewsProps = { bookId: number; onChanged: () => void };
+
+function Reviews({ bookId, onChanged }: ReviewsProps) {
   const { items, hasMore, loading, error, reload, loadMore } = usePages<Review>(
     `/api/books/${bookId}/reviews`,
     'reviews',
@@ -217,6 +220,13 @@ function Reviews({ bookId }: { bookId: number }) {
   return (
     <View style={styles.section}>
       <Heading>리뷰</Heading>
+      <MyReview
+        bookId={bookId}
+        onChanged={() => {
+          reload();
+          onChanged();
+        }}
+      />
       {items.map(review => (
         <View key={review.id} style={styles.review}>
           <Text

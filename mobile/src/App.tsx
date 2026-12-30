@@ -14,6 +14,8 @@ import { BuybacksScreen } from './screens/BuybacksScreen';
 import { CancelItemScreen } from './screens/CancelItemScreen';
 import { CartScreen } from './screens/CartScreen';
 import { CheckoutScreen } from './screens/CheckoutScreen';
+import { DisputeItemScreen } from './screens/DisputeItemScreen';
+import { DisputeScreen } from './screens/DisputeScreen';
 import { EditProductScreen } from './screens/EditProductScreen';
 import { FindEmailScreen } from './screens/FindEmailScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -29,6 +31,7 @@ import { PhoneScreen } from './screens/PhoneScreen';
 import { PointsScreen } from './screens/PointsScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
+import { ReturnItemScreen } from './screens/ReturnItemScreen';
 import { SalesScreen } from './screens/SalesScreen';
 import { SearchScreen } from './screens/SearchScreen';
 import { SellCompareScreen } from './screens/SellCompareScreen';
@@ -79,6 +82,12 @@ const RootStack = createNativeStackNavigator({
     Orders: { screen: OrdersScreen, options: { title: '주문 내역' } },
     Order: { screen: OrderScreen, options: { title: '주문 상세' } },
     CancelItem: { screen: CancelItemScreen, options: { title: '구매 취소' } },
+    ReturnItem: { screen: ReturnItemScreen, options: { title: '반품 요청' } },
+    DisputeItem: {
+      screen: DisputeItemScreen,
+      options: { title: '분쟁 신고' },
+    },
+    Dispute: { screen: DisputeScreen, options: { title: '분쟁' } },
     Notifications: {
       screen: NotificationsScreen,
       options: { title: '알림함' },
