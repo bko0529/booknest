@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { BookItem, Prices } from '../components/books';
 import { SearchBox } from '../components/SearchBox';
-import { Heading, LoadError, Loading } from '../components/ui';
+import { Heading, LinkText, LoadError, Loading } from '../components/ui';
 import { won } from '../lib/format';
 import { grades, productTypes } from '../lib/labels';
 import type { BookCard, FeaturedBooks } from '../lib/types';
@@ -45,6 +45,9 @@ export function HomeScreen() {
         onSubmit={() => search(query)}
         onScan={search}
       />
+      <LinkText onPress={() => navigation.navigate('AiBooks')}>
+        제목을 모르면 AI로 책 찾기
+      </LinkText>
       {error && <LoadError message={error} onRetry={reload} />}
       {!data && loading && <Loading />}
       {data && (

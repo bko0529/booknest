@@ -6,7 +6,11 @@ export function useOpenLink(): (path: string) => boolean {
   return path => {
     if (path === '/my-shop') navigation.navigate('MyShop');
     else if (path === '/my-shop/orders') navigation.navigate('ShopOrders');
-    else {
+    else if (path === '/my-shop/offers') navigation.navigate('Offers');
+    else if (path.startsWith('/my-shop/settlements')) {
+      const status = path.endsWith('status=HOLD') ? 'HOLD' : 'DONE';
+      navigation.navigate('Settlements', { status });
+    } else {
       const [, name, value] = path.match(/^\/([a-z/-]+)\/(\d+)$/) ?? [];
       const id = Number(value);
       if (name === 'books') navigation.navigate('Book', { id });

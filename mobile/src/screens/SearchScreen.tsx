@@ -1,4 +1,7 @@
-import type { StaticScreenProps } from '@react-navigation/native';
+import {
+  type StaticScreenProps,
+  useNavigation,
+} from '@react-navigation/native';
 import { useState } from 'react';
 import {
   FlatList,
@@ -10,7 +13,14 @@ import {
 } from 'react-native';
 import { BookItem, Prices } from '../components/books';
 import { SearchBox } from '../components/SearchBox';
-import { Button, Chips, Field, LoadError, Loading } from '../components/ui';
+import {
+  Button,
+  Chips,
+  Field,
+  LinkText,
+  LoadError,
+  Loading,
+} from '../components/ui';
 import { toQuery } from '../lib/api';
 import { grades, productTypes, sorts } from '../lib/labels';
 import type { Category, SearchedBook } from '../lib/types';
@@ -52,6 +62,7 @@ const toPath = (query: string, filters: Filters) =>
 type Props = StaticScreenProps<{ query: string } | undefined>;
 
 export function SearchScreen({ route }: Props) {
+  const navigation = useNavigation();
   const [query, setQuery] = useState(route.params?.query ?? '');
   const [filters, setFilters] = useState(noFilters);
   const [open, setOpen] = useState(false);
@@ -107,6 +118,9 @@ export function SearchScreen({ route }: Props) {
               search(isbn, noFilters);
             }}
           />
+          <LinkText onPress={() => navigation.navigate('AiBooks')}>
+            제목을 모르면 AI로 책 찾기
+          </LinkText>
           <Button
             title={open ? '필터 접기' : '필터와 정렬'}
             kind="line"

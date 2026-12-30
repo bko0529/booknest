@@ -8,6 +8,8 @@ const PORT = 4000;
 const TIMEOUT_MS = 15_000;
 // 사진은 보내는 데 오래 걸린다.
 const UPLOAD_TIMEOUT_MS = 60_000;
+// 서버가 AI의 답을 25초까지 기다리므로 그보다 길게 둔다.
+export const AI_TIMEOUT_MS = 30_000;
 
 // 휴대폰에서 localhost는 휴대폰 자신을 뜻한다.
 // 그래서 개발 중에는 앱 코드를 내려받은 컴퓨터의 주소를 찾아 API 주소로 쓴다.
@@ -45,6 +47,7 @@ async function send<T>(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
+  timeoutMs = TIMEOUT_MS,
 ): Promise<ApiResult<T>> {
   const sentToken = token;
   // 사진이 들어 있으면 형식(Content-Type)은 휴대폰이 정한다.
@@ -52,7 +55,7 @@ async function send<T>(
   const controller = new AbortController();
   const timer = setTimeout(
     () => controller.abort(),
-    isForm ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS,
+    isForm ? UPLOAD_TIMEOUT_MS : timeoutMs,
   );
   try {
     const res = await fetch(`${apiUrl}${path}`, {
@@ -81,8 +84,8 @@ async function send<T>(
 }
 
 export const getJson = <T>(path: string) => send<T>('GET', path);
-export const postJson = <T>(path: string, body?: unknown) =>
-  send<T>('POST', path, body);
+export const postJson = <T>(path: string, body?: unknown, timeoutMs?: number) =>
+  send<T>('POST', path, body, timeoutMs);
 export const putJson = <T>(path: string, body?: unknown) =>
   send<T>('PUT', path, body);
 export const patchJson = <T>(path: string, body?: unknown) =>

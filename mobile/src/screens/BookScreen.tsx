@@ -4,13 +4,15 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AddToCart } from '../components/AddToCart';
 import { BookCover } from '../components/books';
 import { MyReview } from '../components/MyReview';
+import { OfferPrice, OffersError } from '../components/OfferPrice';
 import { Photos } from '../components/Photos';
 import { BookWish } from '../components/WishControls';
 import { Button, Heading, LoadError, Loading } from '../components/ui';
 import { formatDate, won } from '../lib/format';
 import { grades, productTypes } from '../lib/labels';
-import type { BookDetail, Review, SaleType } from '../lib/types';
-import { useLoad, usePages } from '../lib/use-load';
+import { useSession } from '../lib/session';
+import type { BookDetail, MyOffer, Review, SaleType } from '../lib/types';
+import { useLoad, usePages, useReturn } from '../lib/use-load';
 import { colors } from '../theme';
 
 type Props = StaticScreenProps<{ id: number }>;
@@ -162,10 +164,45 @@ function SaleList({ type, book }: { type: SaleType; book: BookDetail }) {
       ))
     );
   }
-  return book.memberProducts.length === 0 ? (
-    <Text style={styles.sub}>판매 중인 회원 중고가 없습니다.</Text>
+  return <MemberSales book={book} />;
+}
+
+function MemberSales({ book }: { book: BookDetail }) {
+  const { user } = useSession();
+  if (book.memberProducts.length === 0) {
+    return <Text style={styles.sub}>판매 중인 회원 중고가 없습니다.</Text>;
+  }
+  return user ? (
+    <MyOffers key={user.id} book={book} />
   ) : (
-    book.memberProducts.map(product => (
+    <MemberList book={book} offers={[]} />
+  );
+}
+
+// 내가 보낸 가격 제안을 함께 보여준다. 구매 화면에 다녀오면 다시 받는다.
+function MyOffers({ book }: { book: BookDetail }) {
+  const { data, error, reload } = useLoad<{ offers: MyOffer[] }>(
+    `/api/price-offers?bookId=${book.id}`,
+  );
+  useReturn(reload);
+  return (
+    <>
+      <OffersError message={error} />
+      <MemberList book={book} offers={data?.offers} onOffered={reload} />
+    </>
+  );
+}
+
+type MemberListProps = {
+  book: BookDetail;
+  // 아직 받지 못했으면 가격 제안만 빼고 보여준다.
+  offers?: MyOffer[];
+  onOffered?: () => void;
+};
+
+const MemberList = ({ book, offers, onOffered }: MemberListProps) => (
+  <>
+    {book.memberProducts.map(product => (
       <Row
         key={product.id}
         price={product.price}
@@ -173,6 +210,15 @@ function SaleList({ type, book }: { type: SaleType; book: BookDetail }) {
           product.shippingFee > 0
             ? `배송비 ${won(product.shippingFee)}`
             : '무료 배송'
+        }
+        footer={
+          offers && (
+            <OfferPrice
+              product={product}
+              offer={offers.find(({ productId }) => productId === product.id)}
+              onSent={() => onOffered?.()}
+            />
+          )
         }
       >
         <Text style={styles.text}>등급 {grades[product.grade]}</Text>
@@ -194,19 +240,28 @@ function SaleList({ type, book }: { type: SaleType; book: BookDetail }) {
         />
         <AddToCart productId={product.id} title={book.title} />
       </Row>
-    ))
-  );
-}
+    ))}
+  </>
+);
 
-type RowProps = { price: number; note?: string; children: ReactNode };
+type RowProps = {
+  price: number;
+  note?: string;
+  children: ReactNode;
+  // 가격 아래까지 넓게 쓰는 부분
+  footer?: ReactNode;
+};
 
-const Row = ({ price, note, children }: RowProps) => (
+const Row = ({ price, note, children, footer }: RowProps) => (
   <View style={styles.row}>
-    <View style={styles.rowText}>{children}</View>
-    <View style={styles.rowPrice}>
-      <Text style={styles.price}>{won(price)}</Text>
-      {note && <Text style={styles.sub}>{note}</Text>}
+    <View style={styles.rowTop}>
+      <View style={styles.rowText}>{children}</View>
+      <View style={styles.rowPrice}>
+        <Text style={styles.price}>{won(price)}</Text>
+        {note && <Text style={styles.sub}>{note}</Text>}
+      </View>
     </View>
+    {footer}
   </View>
 );
 
@@ -288,9 +343,8 @@ const styles = StyleSheet.create({
   price: { fontSize: 15, fontWeight: '700', color: colors.text },
   best: { fontSize: 12, fontWeight: '700', color: colors.green },
   soldOut: { fontSize: 15, color: colors.red },
+  rowTop: { flexDirection: 'row', gap: 12 },
   row: {
-    flexDirection: 'row',
-    gap: 12,
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.line,

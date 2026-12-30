@@ -5,6 +5,7 @@ import type {
   disputeStatuses,
   grades,
   judgedGrades,
+  offerStatuses,
   orderStatuses,
   payoutMethods,
   pointReasons,
@@ -59,6 +60,7 @@ export type MemberProduct = BuybackProduct & {
   sellerId: number;
   sellerNickname: string;
   sellerRating: number | null;
+  acceptsOffers: boolean;
 };
 export type BookDetail = {
   id: number;
@@ -302,12 +304,52 @@ export type FoundBook = {
   title: string;
   author: string;
   publisher: string;
-  publishedDate: string | null;
   listPrice: number;
   coverUrl: string | null;
 };
 // 다른 화면에서 미리 고른 도서와 등급
 export type Chosen = { book: FoundBook; grade?: Grade };
+
+// 판매 준비 목록에 담은 도서
+export type ListingDraft = FoundBook & { bookId: number };
+export type AiConsent = {
+  version: string;
+  title: string;
+  content: string;
+  agreed: boolean;
+};
+export type RecommendedBook = {
+  id: number;
+  title: string;
+  author: string;
+  publisher: string;
+  coverUrl: string | null;
+  lowestPrice: number;
+  reason: string;
+};
+
+type OfferStatus = keyof typeof offerStatuses;
+export type MyOffer = {
+  productId: number;
+  price: number;
+  status: OfferStatus;
+  expiresAt: string; // 답을 기다리면 답변 기한, 수락됐으면 구매 기한
+  count: number; // 이 상품에 지금까지 제안한 수
+};
+export type ReceivedOffer = {
+  id: number;
+  productId: number;
+  bookId: number;
+  title: string;
+  coverUrl: string | null;
+  grade: Grade;
+  listedPrice: number;
+  price: number;
+  status: OfferStatus;
+  expiresAt: string;
+  createdAt: string;
+  buyerNickname: string;
+};
 
 // 등급별 매입가. null인 등급은 매입하지 않는다.
 export type GradePrices = Record<Grade, number | null>;
