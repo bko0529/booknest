@@ -33,21 +33,23 @@ export function useLoad<T>(path: string) {
 }
 
 type Page = { total: number; page: number; pageSize: number };
-type Pages<Item> = {
+type Pages<Item, Extra> = {
   items: Item[];
   total: number;
   page: number;
   hasMore: boolean;
   loading: boolean;
   error?: string;
+  // 목록 밖의 값까지 담긴 마지막 응답
+  data?: Extra;
 };
 
 // 여러 쪽으로 나뉜 목록을 이어서 받는다. name은 응답에서 목록이 든 이름이다. 예: { books: [...], total, page, pageSize }
-export function usePages<Item extends { id: number }>(
+export function usePages<Item extends { id: number }, Extra = unknown>(
   path: string,
   name: string,
 ) {
-  const [state, setState] = useState<Pages<Item>>({
+  const [state, setState] = useState<Pages<Item, Extra>>({
     items: [],
     total: 0,
     page: 0,
@@ -64,7 +66,7 @@ export function usePages<Item extends { id: number }>(
       const request = ++last.current;
       setState(before => ({ ...before, loading: true, error: undefined }));
       const mark = path.includes('?') ? '&' : '?';
-      const result = await getJson<Page & Record<string, Item[]>>(
+      const result = await getJson<Page & Extra & Record<string, Item[]>>(
         `${path}${mark}page=${page}`,
       );
       if (request !== last.current) return;
@@ -90,6 +92,7 @@ export function usePages<Item extends { id: number }>(
           page,
           hasMore: page * pageSize < total,
           loading: false,
+          data: result.data,
         };
       });
     },

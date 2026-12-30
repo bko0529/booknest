@@ -111,6 +111,11 @@ export function Field({ label, hint, error, style, ...input }: FieldProps) {
   );
 }
 
+// 여러 줄을 쓰는 입력칸
+export const TextArea = (props: FieldProps) => (
+  <Field {...props} multiline style={styles.area} />
+);
+
 export const ErrorText = ({ children }: { children?: string }) =>
   children ? (
     <Text accessibilityRole="alert" style={styles.error}>
@@ -252,6 +257,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     backgroundColor: colors.background,
   },
+  area: { minHeight: 120, paddingVertical: 12, textAlignVertical: 'top' },
   inputError: { borderColor: colors.red },
   hint: { fontSize: 13, color: colors.subText },
   error: { fontSize: 14, color: colors.red },

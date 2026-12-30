@@ -6,6 +6,8 @@ interface SourceCode extends TurboModule {
 
 const PORT = 4000;
 const TIMEOUT_MS = 15_000;
+// 사진은 보내는 데 오래 걸린다.
+const UPLOAD_TIMEOUT_MS = 60_000;
 
 // 휴대폰에서 localhost는 휴대폰 자신을 뜻한다.
 // 그래서 개발 중에는 앱 코드를 내려받은 컴퓨터의 주소를 찾아 API 주소로 쓴다.
@@ -45,16 +47,22 @@ async function send<T>(
   body?: unknown,
 ): Promise<ApiResult<T>> {
   const sentToken = token;
+  // 사진이 들어 있으면 형식(Content-Type)은 휴대폰이 정한다.
+  const isForm = body instanceof FormData;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(
+    () => controller.abort(),
+    isForm ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS,
+  );
   try {
     const res = await fetch(`${apiUrl}${path}`, {
       method,
       headers: {
         ...(sentToken && { Authorization: `Bearer ${sentToken}` }),
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(body !== undefined &&
+          !isForm && { 'Content-Type': 'application/json' }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isForm ? body : JSON.stringify(body),
       signal: controller.signal,
     });
     const data = res.status === 204 ? null : await res.json();
@@ -79,6 +87,11 @@ export const putJson = <T>(path: string, body?: unknown) =>
   send<T>('PUT', path, body);
 export const patchJson = <T>(path: string, body?: unknown) =>
   send<T>('PATCH', path, body);
+// 글과 사진을 함께 보낸다. form은 lib/photos.ts의 toForm으로 만든다.
+export const postForm = <T>(path: string, form: FormData) =>
+  send<T>('POST', path, form);
+export const putForm = <T>(path: string, form: FormData) =>
+  send<T>('PUT', path, form);
 export const deleteJson = <T>(path: string) => send<T>('DELETE', path);
 
 // [["types", "NEW"], ["types", "MEMBER"]] → "types=NEW&types=MEMBER". 빈 값은 뺀다.
@@ -93,3 +106,9 @@ export function getImageUrl(url: string | null): string | null {
   if (url?.startsWith('/api/')) return `${apiUrl}${url}`;
   return url && /^https?:\/\//.test(url) ? url : null;
 }
+
+// 분쟁 사진처럼 본인만 볼 수 있는 사진도 있어서, 북네스트 서버의 사진에는 로그인 토큰을 함께 보낸다.
+export const imageSource = (uri: string) =>
+  token && uri.startsWith(`${apiUrl}/api/`)
+    ? { uri, headers: { Authorization: `Bearer ${token}` } }
+    : { uri };

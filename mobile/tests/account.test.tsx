@@ -1,12 +1,12 @@
 import { Alert } from 'react-native';
 import * as Keychain from 'react-native-keychain';
 import {
+  answerAlert,
   answers,
   calls,
   lastCall,
   open,
   press,
-  run,
   saveLogin,
   text,
   type,
@@ -52,14 +52,6 @@ async function typePerson(phoneLabel = '전화번호') {
   await type('생년월일', '20000102');
   await type(phoneLabel, '010-1234-5678');
 }
-// 확인 창에서 단추를 누른 것처럼 한다.
-async function answerAlert(button: string) {
-  const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2];
-  await run(() =>
-    buttons?.find(({ text: name }) => name === button)?.onPress?.(),
-  );
-}
-
 beforeEach(() => {
   answers['/api/users/me'] = { body: me };
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});

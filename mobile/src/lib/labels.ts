@@ -4,6 +4,13 @@ export const productTypes = {
   MEMBER: '회원 중고',
 };
 export const grades = { BEST: '최상', GOOD: '상', FAIR: '중' };
+// 북네스트가 책을 사들일 때의 등급 기준 (FR-BB-01)
+export const gradeGuides = {
+  BEST: '사용감이 거의 없음',
+  GOOD: '약간의 사용감이 있고 필기가 없음',
+  FAIR: '필기나 변색이 일부 있음',
+};
+export const judgedGrades = { ...grades, REJECT: '매입 불가' };
 export const sorts = {
   ACCURACY: '정확도순',
   SALES: '판매량순',
@@ -45,4 +52,32 @@ export const pointReasons = {
   USE: '주문에 사용',
   RESTORE: '사용한 적립금 돌려받음',
   EXPIRE: '탈퇴로 소멸',
+};
+export const buybackStatuses = {
+  PICKUP_WAIT: '수거 대기',
+  PICKED_UP: '수거 완료',
+  INSPECTING: '검수 중',
+  REPLY_WAIT: '회원 확인 대기',
+  CONFIRMED: '매입 확정',
+  COMPLETED: '정산 완료',
+  RETURNED: '반송',
+  CANCELED: '취소',
+};
+export const payoutMethods = { CASH: '계좌 입금', POINT: '적립금' };
+// 판매 회원에게 보여주는 상품 상태
+export const tradeStatuses = {
+  ON_SALE: '판매 중',
+  HIDDEN: '숨김',
+  HELD: '결제 대기',
+  READY: '발송 대기',
+  SHIPPING: '배송중',
+  DELIVERED: '배송완료',
+  CONFIRMED: '거래 완료',
+  DISPUTED: '분쟁 중',
+  CANCELED: '거래 취소',
+};
+export const settlementStatuses = {
+  SCHEDULED: '정산 예정',
+  DONE: '정산 완료',
+  HOLD: '정산 보류',
 };

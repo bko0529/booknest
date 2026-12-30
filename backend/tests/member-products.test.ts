@@ -270,6 +270,14 @@ describe("판매 상품 관리 (FR-MK-02)", () => {
     expect((await request(app).get(before.imageUrls[0])).status).toBe(404);
   });
 
+  it("사진 5장을 모두 남기고 다른 값만 고칠 수 있다", async () => {
+    const { id } = (await sell({ images: Array(5).fill(jpg) })).body;
+    const { imageUrls } = (await get(`/api/member-products/${id}`)).body;
+    const fields = { price: "5000", ownerNote: "즐겁게 읽었어요.", acceptsOffers: "true" };
+    expect((await edit(id, { fields, keep: imageUrls })).status).toBe(204);
+    expect((await get(`/api/member-products/${id}`)).body).toMatchObject({ price: 5000, imageUrls });
+  });
+
   it("고칠 때도 등록과 같은 규칙으로 검사하고, 실패하면 그대로 둔다", async () => {
     const { id } = (await sell()).body;
     const before = (await get(`/api/member-products/${id}`)).body;

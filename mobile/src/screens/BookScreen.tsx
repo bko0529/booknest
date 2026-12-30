@@ -1,18 +1,11 @@
 import type { StaticScreenProps } from '@react-navigation/native';
 import { type ReactNode, useState } from 'react';
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AddToCart } from '../components/AddToCart';
 import { BookCover } from '../components/books';
+import { Photos } from '../components/Photos';
 import { BookWish } from '../components/WishControls';
 import { Button, Heading, LoadError, Loading } from '../components/ui';
-import { getImageUrl } from '../lib/api';
 import { formatDate, won } from '../lib/format';
 import { grades, productTypes } from '../lib/labels';
 import type { BookDetail, Review, SaleType } from '../lib/types';
@@ -216,24 +209,6 @@ const Row = ({ price, note, children }: RowProps) => (
   </View>
 );
 
-function Photos({ urls, label }: { urls: string[]; label: string }) {
-  const images = urls.flatMap(url => getImageUrl(url) ?? []);
-  if (images.length === 0) return null;
-  return (
-    <View style={styles.photos}>
-      {images.map((uri, index) => (
-        <Image
-          key={uri}
-          accessible
-          accessibilityLabel={`${label} ${index + 1}`}
-          source={{ uri }}
-          style={styles.photo}
-        />
-      ))}
-    </View>
-  );
-}
-
 function Reviews({ bookId }: { bookId: number }) {
   const { items, hasMore, loading, error, reload, loadMore } = usePages<Review>(
     `/api/books/${bookId}/reviews`,
@@ -313,13 +288,6 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 4 },
   rowPrice: { alignItems: 'flex-end' },
   note: { fontSize: 15, lineHeight: 22, color: colors.green },
-  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  photo: {
-    width: 72,
-    height: 72,
-    borderRadius: 4,
-    backgroundColor: colors.soft,
-  },
   review: {
     gap: 4,
     paddingVertical: 12,

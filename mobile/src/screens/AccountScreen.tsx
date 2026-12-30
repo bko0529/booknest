@@ -1,6 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { Menu, MenuItem } from '../components/Menu';
 import { Button, FormScreen, Loading } from '../components/ui';
 import { useSession } from '../lib/session';
 import { useLoad, useReturn } from '../lib/use-load';
@@ -37,16 +38,36 @@ export function AccountScreen() {
   return (
     <FormScreen>
       <Text style={styles.text}>{user.nickname}님, 반갑습니다.</Text>
-      <View style={styles.menu}>
+      <Menu title="사기">
         <MenuItem
           title="주문 내역"
           onPress={() => navigation.navigate('Orders')}
         />
-        <NotificationsItem key={user.id} />
         <MenuItem
           title="관심 도서"
           onPress={() => navigation.navigate('Wishlist')}
         />
+      </Menu>
+      <Menu title="팔기">
+        <MenuItem
+          title="팔 때 가격 비교"
+          onPress={() => navigation.navigate('SellCompare')}
+        />
+        <MenuItem
+          title="북네스트에 팔기"
+          onPress={() => navigation.navigate('BuybackRequest')}
+        />
+        <MenuItem
+          title="매입 신청 내역"
+          onPress={() => navigation.navigate('Buybacks')}
+        />
+        <MenuItem
+          title="내 상점"
+          onPress={() => navigation.navigate('MyShop')}
+        />
+      </Menu>
+      <Menu title="내 정보">
+        <NotificationsItem key={user.id} />
         <MenuItem
           title="적립금 내역"
           onPress={() => navigation.navigate('Points')}
@@ -63,7 +84,7 @@ export function AccountScreen() {
           title="계정 정보"
           onPress={() => navigation.navigate('Profile')}
         />
-      </View>
+      </Menu>
       <Button
         title={pending ? '로그아웃하는 중...' : '로그아웃'}
         kind="line"
@@ -94,36 +115,6 @@ function NotificationsItem() {
   );
 }
 
-const MenuItem = ({
-  title,
-  onPress,
-}: {
-  title: string;
-  onPress: () => void;
-}) => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel={title}
-    onPress={onPress}
-    style={({ pressed }) => [styles.item, pressed && styles.pressed]}
-  >
-    <Text style={styles.itemText}>{title}</Text>
-    <Text style={styles.arrow}>›</Text>
-  </Pressable>
-);
-
 const styles = StyleSheet.create({
   text: { fontSize: 18, color: colors.text },
-  menu: { borderTopWidth: 1, borderTopColor: colors.line },
-  item: {
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  pressed: { backgroundColor: colors.soft },
-  itemText: { fontSize: 16, color: colors.text },
-  arrow: { fontSize: 22, color: colors.subText },
 });
