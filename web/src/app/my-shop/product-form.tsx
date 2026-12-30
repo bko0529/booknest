@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
+import { AiDescription, AiGrade } from "@/components/ai-photos";
 import { won } from "@/components/book-card";
 import { ErrorText, Field, Select, TextArea } from "@/components/field";
 import { ImageInput } from "@/components/image-input";
@@ -89,27 +90,6 @@ export function ProductForm({ listPrice, target, onSaved }: Props) {
 
   return (
     <form method="post" onSubmit={submit} noValidate className="space-y-5">
-      <Select name="grade" label="등급" value={values.grade} error={errors.grade} options={gradeOptions} onChange={change} />
-      <TextArea
-        name="description"
-        label="상태 설명"
-        value={values.description}
-        error={errors.description}
-        hint={`구매자에게 보입니다. 접힘, 낙서, 얼룩을 적어 주세요. ${values.description.length} / 500자`}
-        rows={5}
-        maxLength={500}
-        onChange={change}
-      />
-      <Field
-        name="ownerNote"
-        label="다음 주인에게 남기는 한 줄 (선택)"
-        value={values.ownerNote}
-        error={errors.ownerNote}
-        hint={`상품 목록에 보입니다. 연락처는 적을 수 없습니다. ${values.ownerNote.length} / 100자`}
-        autoComplete="off"
-        maxLength={100}
-        onChange={change}
-      />
       <ImageInput
         label="상품 사진"
         images={images}
@@ -124,6 +104,35 @@ export function ProductForm({ listPrice, target, onSaved }: Props) {
           setImages(next);
           setErrors((prev) => ({ ...prev, images: error }));
         }}
+      />
+      <Select name="grade" label="등급" value={values.grade} error={errors.grade} options={gradeOptions} onChange={change} />
+      {!product && <AiGrade images={images} />}
+      <TextArea
+        name="description"
+        label="상태 설명"
+        value={values.description}
+        error={errors.description}
+        hint={`구매자에게 보입니다. 접힘, 낙서, 얼룩을 적어 주세요. ${values.description.length} / 500자`}
+        rows={5}
+        maxLength={500}
+        onChange={change}
+      />
+      {!product && (
+        <AiDescription
+          images={images}
+          written={values.description.trim() !== ""}
+          onDraft={(description) => change("description", description)}
+        />
+      )}
+      <Field
+        name="ownerNote"
+        label="다음 주인에게 남기는 한 줄 (선택)"
+        value={values.ownerNote}
+        error={errors.ownerNote}
+        hint={`상품 목록에 보입니다. 연락처는 적을 수 없습니다. ${values.ownerNote.length} / 100자`}
+        autoComplete="off"
+        maxLength={100}
+        onChange={change}
       />
       <Field
         name="price"

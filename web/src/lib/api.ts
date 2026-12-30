@@ -562,6 +562,9 @@ export async function findChosen(params: Record<string, string | string[] | unde
   return book && { book, grade: grade === "BEST" || grade === "GOOD" || grade === "FAIR" ? grade : undefined };
 }
 
+// AI로 글과 사진을 보내는 데 동의하는 내용
+export type AiConsent = { version: string; title: string; content: string; agreed: boolean };
+
 type ShelfBook = { bookId: number; isbn: string; title: string; author: string; coverUrl: string | null };
 export type ShelfItem = ShelfBook & {
   status: keyof typeof readingStatuses;
