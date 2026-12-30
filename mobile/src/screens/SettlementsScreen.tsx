@@ -1,4 +1,7 @@
-import { useNavigation } from '@react-navigation/native';
+import {
+  type StaticScreenProps,
+  useNavigation,
+} from '@react-navigation/native';
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { Lines } from '../components/Lines';
@@ -11,8 +14,13 @@ import type { Settlement, SettlementStatus } from '../lib/types';
 import { usePages, useReturn } from '../lib/use-load';
 import { colors } from '../theme';
 
-export function SettlementsScreen() {
-  const [status, setStatus] = useState<SettlementStatus>('SCHEDULED');
+// 정산 알림에서 오면 그 상태의 목록부터 보여준다.
+type ScreenProps = StaticScreenProps<{ status: SettlementStatus } | undefined>;
+
+export function SettlementsScreen({ route }: ScreenProps) {
+  const [status, setStatus] = useState<SettlementStatus>(
+    route.params?.status ?? 'SCHEDULED',
+  );
   return (
     <LoginRequired>
       {/* 다른 상태를 고르면 목록을 처음부터 받는다. */}

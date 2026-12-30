@@ -334,18 +334,27 @@ test('알림을 누르면 읽음으로 바꾸고 관련 화면으로 간다', as
   const other = {
     ...notice,
     id: 2,
-    title: '새 가격 제안',
-    linkPath: '/my-shop/offers',
+    title: '문의 답변',
+    linkPath: '/support/inquiries/3',
+  };
+  const paid = {
+    ...notice,
+    id: 3,
+    title: '정산 완료',
+    linkPath: '/my-shop/settlements?status=DONE',
   };
   answers['/api/notifications'] = {
-    body: { ...page, total: 2, notifications: [notice, other] },
+    body: { ...page, total: 3, notifications: [notice, other, paid] },
   };
   answers['/api/notifications/1'] = ok;
   answers['/api/notifications/2'] = ok;
+  answers['/api/notifications/3'] = ok;
   await press('마이페이지');
   await press('알림함 (읽지 않음 2)');
-  await press('새 가격 제안');
+  await press('문의 답변');
   expect(text()).toContain('자세한 내용은 북네스트 웹에서 볼 수 있습니다.');
+  await press('정산 완료');
+  expect(lastCall('/api/settlements')?.path).toContain('status=DONE');
   await press('배송 출발');
   expect(lastCall('/api/notifications/1')?.method).toBe('PATCH');
   expect(text()).toContain('주문번호');

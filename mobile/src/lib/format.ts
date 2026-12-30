@@ -4,10 +4,15 @@ export const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
 // 2026-12-30T01:02:03.000Z → 2026. 12. 30. 휴대폰이 어느 나라에 있어도 한국 날짜로 보여준다.
 const KOREA_OFFSET = 9 * 60 * 60 * 1000;
-const koreanDate = (time: number) =>
-  new Date(time + KOREA_OFFSET).toISOString().slice(0, 10);
+const koreanTime = (time: number) =>
+  new Date(time + KOREA_OFFSET).toISOString();
+const koreanDate = (time: number) => koreanTime(time).slice(0, 10);
 export const formatDate = (value: string) =>
   koreanDate(new Date(value).getTime()).replaceAll('-', '. ');
+
+// 2026-12-30T01:02:03.000Z → 2026. 12. 30 10:02. 시간까지 알려야 하는 기한에 쓴다.
+export const formatDateTime = (value: string) =>
+  `${formatDate(value)} ${koreanTime(Date.parse(value)).slice(11, 16)}`;
 
 // 한국의 오늘 날짜. 예: 2026-12-30
 export const koreanToday = () => koreanDate(Date.now());

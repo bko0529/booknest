@@ -6,6 +6,7 @@ import { grades } from '../lib/labels';
 import { type Photo, toForm } from '../lib/photos';
 import type { Grade, MyProduct } from '../lib/types';
 import { colors } from '../theme';
+import { AiDescription, AiGrade } from './AiPhotos';
 import { PhotoInput } from './PhotoInput';
 import { Button, Checkbox, Chips, ErrorText, Field, TextArea } from './ui';
 
@@ -131,12 +132,20 @@ export function ProductForm({ listPrice, target, onSaved }: Props) {
         onPress={grade => change('grade', grade)}
       />
       <ErrorText>{errors.grade}</ErrorText>
+      {!product && <AiGrade photos={photos} />}
       <TextArea
         {...field('description')}
         label="상태 설명"
         hint={`구매자에게 보입니다. 접힘, 낙서, 얼룩을 적어 주세요. ${values.description.length} / 500자`}
         maxLength={500}
       />
+      {!product && (
+        <AiDescription
+          photos={photos}
+          written={values.description.trim() !== ''}
+          onDraft={description => change('description', description)}
+        />
+      )}
       <Field
         {...field('ownerNote')}
         label="다음 주인에게 남기는 한 줄 (선택)"

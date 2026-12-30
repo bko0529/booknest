@@ -37,8 +37,16 @@ function MyShop() {
           />
           <Menu>
             <MenuItem
+              title="여러 권 판매 준비"
+              onPress={() => navigation.navigate('Drafts')}
+            />
+            <MenuItem
               title="발송할 주문"
               onPress={() => navigation.navigate('ShopOrders')}
+            />
+            <MenuItem
+              title="받은 가격 제안"
+              onPress={() => navigation.navigate('Offers')}
             />
             <MenuItem
               title="묶음 할인"
@@ -127,6 +135,16 @@ function ProductRow({ product, onRemoved }: RowProps) {
               : '무료 배송'}
           </Text>
         </Text>
+        {status === 'ON_SALE' && product.waitingOfferCount > 0 && (
+          <View style={styles.offers}>
+            <LinkText
+              label={`${title} 가격 제안 보기`}
+              onPress={() => navigation.navigate('Offers')}
+            >
+              {`답을 기다리는 가격 제안 ${product.waitingOfferCount}개`}
+            </LinkText>
+          </View>
+        )}
         {status === 'HIDDEN' && (
           <Text style={styles.warning}>
             관리자가 숨긴 상품입니다. 삭제만 할 수 있습니다.
@@ -176,5 +194,6 @@ const styles = StyleSheet.create({
     color: colors.subText,
   },
   warning: { fontSize: 14, lineHeight: 20, color: colors.red },
+  offers: { marginVertical: 8 },
   actions: { flexDirection: 'row', gap: 24, marginTop: 6 },
 });

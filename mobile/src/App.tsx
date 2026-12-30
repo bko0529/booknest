@@ -7,6 +7,7 @@ import { SessionProvider } from './lib/session';
 import { AccountScreen } from './screens/AccountScreen';
 import { AddShelfBookScreen } from './screens/AddShelfBookScreen';
 import { AddressesScreen } from './screens/AddressesScreen';
+import { AiBooksScreen } from './screens/AiBooksScreen';
 import { BookScreen } from './screens/BookScreen';
 import { BookshelfScreen } from './screens/BookshelfScreen';
 import { BundleDiscountScreen } from './screens/BundleDiscountScreen';
@@ -18,6 +19,7 @@ import { CartScreen } from './screens/CartScreen';
 import { CheckoutScreen } from './screens/CheckoutScreen';
 import { DisputeItemScreen } from './screens/DisputeItemScreen';
 import { DisputeScreen } from './screens/DisputeScreen';
+import { DraftsScreen } from './screens/DraftsScreen';
 import { EditProductScreen } from './screens/EditProductScreen';
 import { FindEmailScreen } from './screens/FindEmailScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -27,6 +29,7 @@ import { NewProductScreen } from './screens/NewProductScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
 import { OrderCompleteScreen } from './screens/OrderCompleteScreen';
 import { OrderScreen } from './screens/OrderScreen';
+import { OffersScreen } from './screens/OffersScreen';
 import { OrdersScreen } from './screens/OrdersScreen';
 import { PasswordScreen } from './screens/PasswordScreen';
 import { PhoneScreen } from './screens/PhoneScreen';
@@ -78,6 +81,7 @@ const RootStack = createNativeStackNavigator({
   screens: {
     Tabs: { screen: Tabs, options: { headerShown: false } },
     Book: { screen: BookScreen, options: { title: '도서 상세' } },
+    AiBooks: { screen: AiBooksScreen, options: { title: 'AI로 책 찾기' } },
     Checkout: { screen: CheckoutScreen, options: { title: '구매' } },
     OrderComplete: {
       screen: OrderCompleteScreen,
@@ -119,6 +123,8 @@ const RootStack = createNativeStackNavigator({
       screen: EditProductScreen,
       options: { title: '판매 상품 수정' },
     },
+    Drafts: { screen: DraftsScreen, options: { title: '여러 권 판매 준비' } },
+    Offers: { screen: OffersScreen, options: { title: '받은 가격 제안' } },
     ShopOrders: { screen: ShopOrdersScreen, options: { title: '발송할 주문' } },
     BundleDiscount: {
       screen: BundleDiscountScreen,

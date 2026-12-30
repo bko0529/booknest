@@ -11,6 +11,13 @@ export const gradeGuides = {
   FAIR: '필기나 변색이 일부 있음',
 };
 export const judgedGrades = { ...grades, REJECT: '매입 불가' };
+export const offerStatuses = {
+  WAITING: '답변 대기',
+  ACCEPTED: '수락 (구매 대기)',
+  REJECTED: '거절',
+  EXPIRED: '만료',
+  USED: '구매 완료',
+};
 export const sorts = {
   ACCURACY: '정확도순',
   SALES: '판매량순',

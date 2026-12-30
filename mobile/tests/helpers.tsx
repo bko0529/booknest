@@ -103,19 +103,21 @@ const byLabel = (label: string, handler: string) => {
           typeof props[handler] === 'function' && props[name] === label,
       )
       .at(-1);
+  const byText = (matches: (read: string) => boolean) =>
+    screen.root
+      .findAll(
+        node =>
+          typeof node.props[handler] === 'function' && matches(textIn(node)),
+      )
+      .at(-1);
   const found =
     find('title') ??
     find('label') ??
     find('accessibilityLabel') ??
     find('aria-label') ??
-    // 이름이 따로 없으면 안에 적힌 글자로 찾는다.
-    screen.root
-      .findAll(
-        node =>
-          typeof node.props[handler] === 'function' &&
-          textIn(node).includes(label),
-      )
-      .at(-1);
+    // 이름이 따로 없으면 안에 적힌 글자로 찾는다. 글자가 똑같은 것이 먼저다.
+    byText(read => read === label) ??
+    byText(read => read.includes(label));
   if (!found) throw new Error(`화면에 없습니다: ${label}`);
   return found;
 };
