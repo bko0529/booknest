@@ -5,7 +5,7 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { won } from "@/components/book-card";
 import { BookSearch, ChosenBook } from "@/components/book-search";
-import type { FoundBook, SellComparison } from "@/lib/api";
+import type { Chosen, FoundBook, SellComparison } from "@/lib/api";
 import { chosenPath } from "@/lib/chosen-path";
 import { gradeGuides, grades } from "@/lib/labels";
 import { getJson } from "@/lib/post";
@@ -13,9 +13,10 @@ import { getJson } from "@/lib/post";
 const gradeKeys = ["BEST", "GOOD", "FAIR"] as const;
 type Grade = (typeof gradeKeys)[number];
 
-export function CompareForm() {
-  const [book, setBook] = useState<FoundBook>();
-  const [grade, setGrade] = useState<Grade>();
+// initial: 주소로 받은 도서와 등급 (책장에서 올 때)
+export function CompareForm({ initial }: { initial?: Chosen }) {
+  const [book, setBook] = useState<FoundBook | undefined>(initial?.book);
+  const [grade, setGrade] = useState<Grade | undefined>(initial?.grade);
   if (!book) return <BookSearch label="팔 도서 찾기 (ISBN 또는 제목)" onSelect={setBook} />;
   return (
     <>

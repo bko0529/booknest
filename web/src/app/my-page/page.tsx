@@ -26,6 +26,9 @@ export default function MyPage() {
           <Link href="/my-page/points" className="underline">
             적립금 내역
           </Link>
+          <Link href="/my-page/bookshelf" className="underline">
+            내 책장
+          </Link>
           <Link href="/my-page/wishlist" className="underline">
             관심 도서
           </Link>

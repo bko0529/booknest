@@ -28,6 +28,7 @@ import {
   questionsRouter,
 } from "./modules/product-questions/product-questions.routes.ts";
 import { adminProductReportsRouter, productReportsRouter } from "./modules/product-reports/product-reports.routes.ts";
+import { bookshelfRouter, confirmedBooksRouter, readingNotesRouter } from "./modules/reading/reading.routes.ts";
 import { adminReturnsRouter, itemReturnsRouter } from "./modules/returns/returns.routes.ts";
 import {
   adminReviewsRouter,
@@ -66,6 +67,9 @@ app.use("/api/auth", authRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/books", booksRouter, bookReviewsRouter);
 app.use("/api/book-lookups", bookLookupsRouter);
+app.use("/api/bookshelf-items", bookshelfRouter);
+app.use("/api/confirmed-books", confirmedBooksRouter);
+app.use("/api/reading-notes", readingNotesRouter);
 app.use("/api/buyback-quotes", buybackQuotesRouter);
 app.use("/api/buyback-requests", buybackRequestsRouter);
 app.use("/api/member-products", memberProductsRouter);
