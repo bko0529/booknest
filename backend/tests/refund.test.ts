@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { calculateCancelRefund, calculateReturnRefund, type ReturnReason } from "../src/modules/orders/refund.ts";
 
-const item = (price: number, pointUsed = 0, quantity = 1) => ({ price, pointUsed, quantity });
+const item = (price: number, pointUsed = 0, quantity = 1) => ({ price, pointUsed, quantity, discount: 0 });
 const booknest = (target: ReturnType<typeof item>, remaining: ReturnType<typeof item>[], shippingFee = 0, refundable = 1e9) =>
-  calculateCancelRefund(target, { sellerId: null, remaining, shippingFee, refundable });
+  calculateCancelRefund(target, { sellerId: null, remaining, shippingFee, discount: 0, refundable });
 
 describe("취소 환불 금액 (FR-PO-09)", () => {
   it("기술 정의서 예: 무료 배송이 풀리면 배송비 2,500원을 뺀다", () => {
     expect(booknest(item(16200, 1291), [item(8900, 709)])).toEqual({
-      itemsAmount: 16200, shippingRefund: 0, shippingDeduction: 2500, refundPoint: 1291, refundAmount: 12409,
-      shippingFee: 2500,
+      itemsAmount: 16200, discountDeduction: 0, shippingRefund: 0, shippingDeduction: 2500, refundPoint: 1291, refundAmount: 12409,
+      shippingFee: 2500, discount: 0,
     });
   });
 
@@ -43,7 +43,8 @@ describe("취소 환불 금액 (FR-PO-09)", () => {
 
   it("뺄 배송비가 상품 금액보다 커도 더 청구하지 않고, 실제로 받은 만큼만 배송비로 남긴다", () => {
     expect(booknest(item(1000, 100), [item(19500)])).toEqual({
-      itemsAmount: 1000, shippingRefund: 0, shippingDeduction: 1000, refundPoint: 0, refundAmount: 0, shippingFee: 1000,
+      itemsAmount: 1000, discountDeduction: 0, shippingRefund: 0, shippingDeduction: 1000, refundPoint: 0, refundAmount: 0,
+      shippingFee: 1000, discount: 0,
     });
   });
 
@@ -52,7 +53,7 @@ describe("취소 환불 금액 (FR-PO-09)", () => {
   });
 
   it("회원 중고는 일부만 취소하면 배송비가 그대로이고, 모두 취소하면 돌려준다", () => {
-    const member = { sellerId: 7, shippingFee: 3000, refundable: 1e9 };
+    const member = { sellerId: 7, shippingFee: 3000, discount: 0, refundable: 1e9 };
     expect(calculateCancelRefund(item(9000), { ...member, remaining: [item(100)] })).toMatchObject({
       shippingRefund: 0, shippingDeduction: 0, refundAmount: 9000, shippingFee: 3000,
     });
@@ -70,7 +71,7 @@ describe("반품 환불 금액 (FR-PO-04, FR-PO-09)", () => {
 
   it("단순 변심이면 무료 배송은 5,000원, 배송비를 낸 주문은 2,500원을 뺀다", () => {
     expect(back(item(20000, 1000))).toEqual({
-      itemsAmount: 20000, shippingRefund: 0, shippingDeduction: 5000, refundPoint: 1000, refundAmount: 14000,
+      itemsAmount: 20000, discountDeduction: 0, shippingRefund: 0, shippingDeduction: 5000, refundPoint: 1000, refundAmount: 14000,
       shippingFee: 2500,
     });
     expect(back(item(19999), { shippingFee: 2500 })).toMatchObject({

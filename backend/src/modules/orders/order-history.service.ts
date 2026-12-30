@@ -30,6 +30,7 @@ export async function getOrderDetail(userId: number, id: number) {
       sellerId,
       sellerNickname: items[0]!.sellerNickname,
       shippingFee: items[0]!.shippingFee,
+      discountAmount: items[0]!.discountAmount,
       carrier: items[0]!.carrier,
       trackingNo: items[0]!.trackingNo,
       // 회원 중고를 구매확정하면 이 주문의 판매자 평점을 한 번 남길 수 있다.

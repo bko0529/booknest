@@ -7,8 +7,8 @@ export const sellerRating = (sellerId: "p.seller_id" | "u.id") =>
   `(SELECT CAST(AVG(i.seller_rating) AS DOUBLE)
       FROM products s JOIN order_items i ON i.product_id = s.id WHERE s.seller_id = ${sellerId})`;
 
-// 아직 평점을 받지 않은 판매자의 rating은 null
-export type Seller = { id: number; nickname: string; rating: number | null };
+// 아직 평점을 받지 않은 판매자의 rating과 묶음 할인을 정하지 않은 판매자의 bundleDiscount는 null
+export type Seller = { id: number; nickname: string; rating: number | null; bundleDiscount: number | null };
 export type SellerProduct = {
   id: number;
   bookId: number;
@@ -22,7 +22,7 @@ export type SellerProduct = {
 // 판매 등록을 한 적이 있는 회원만 찾는다. 이름과 연락처는 꺼내지 않는다.
 export async function findSeller(id: number): Promise<Seller | null> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT u.id, u.nickname, ${sellerRating("u.id")} AS rating FROM users u
+    `SELECT u.id, u.nickname, ${sellerRating("u.id")} AS rating, u.bundle_discount AS bundleDiscount FROM users u
       WHERE u.id = ? AND u.status <> 'WITHDRAWN' AND EXISTS (SELECT 1 FROM products p WHERE p.seller_id = u.id)`,
     [id],
   );

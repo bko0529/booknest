@@ -17,6 +17,7 @@ export type CartRow = Product & {
   grade: "BEST" | "GOOD" | "FAIR" | null;
   shippingFee: number | null;
   sellerNickname: string | null;
+  bundleDiscount: number | null; // 판매 회원이 정한 묶음 할인 금액. 할인이 없으면 null
   bookId: number;
   title: string;
   coverUrl: string | null;
@@ -25,7 +26,8 @@ export type CartRow = Product & {
 const PRODUCT_COLUMNS = "p.type, p.status, p.stock, p.held_by AS heldBy, p.price, p.seller_id AS sellerId";
 // 장바구니와 구매 화면에 상품 한 줄을 보여줄 때 쓴다.
 export const PRODUCT_DETAIL_COLUMNS = `${PRODUCT_COLUMNS}, p.id AS productId, p.grade, p.shipping_fee AS shippingFee,
-  IF(u.status = 'WITHDRAWN', '탈퇴한 회원', u.nickname) AS sellerNickname, b.id AS bookId, b.title, b.cover_url AS coverUrl`;
+  IF(u.status = 'WITHDRAWN', '탈퇴한 회원', u.nickname) AS sellerNickname, u.bundle_discount AS bundleDiscount,
+  b.id AS bookId, b.title, b.cover_url AS coverUrl`;
 export const PRODUCT_DETAIL_TABLES =
   "products p JOIN books b ON b.id = p.book_id LEFT JOIN users u ON u.id = p.seller_id";
 

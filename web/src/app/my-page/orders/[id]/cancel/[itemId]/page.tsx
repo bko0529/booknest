@@ -35,7 +35,7 @@ async function Preview({ params }: { params: Props["params"] }) {
       </>
     );
   }
-  const { orderId, title, quantity, shippingDeduction } = preview;
+  const { orderId, title, quantity, discountDeduction, shippingDeduction } = preview;
   return (
     <>
       <p className="font-medium break-words">{title}</p>
@@ -43,6 +43,7 @@ async function Preview({ params }: { params: Props["params"] }) {
         {quantity}개{quantity > 1 && " (수량 전체를 함께 취소합니다)"}
       </p>
       <RefundSummary refund={preview}>
+        {discountDeduction > 0 && "남은 상품이 묶음 할인 조건에 맞지 않아 할인받은 금액을 뺍니다."}
         {shippingDeduction > 0 && "남은 상품이 20,000원 미만이 되어 무료였던 배송비를 뺍니다."}
       </RefundSummary>
       <CancelButton orderId={orderId} itemId={itemId} />

@@ -69,7 +69,7 @@ describe("판매자 페이지 (FR-SC-09)", () => {
     const res = await page(seller);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
-      id: seller, nickname: "책방주인", rating: null, total: 2, page: 1, pageSize: 20,
+      id: seller, nickname: "책방주인", rating: null, bundleDiscount: null, total: 2, page: 1, pageSize: 20,
       products: [
         { id: first, bookId: book, title: "달빛 서점", coverUrl: "/cover.jpg", grade: "GOOD", price: 9000, shippingFee: 3000 },
         { id: older, bookId: book, title: "달빛 서점", coverUrl: "/cover.jpg", grade: "BEST", price: 12000, shippingFee: 0 },

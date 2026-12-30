@@ -9,6 +9,10 @@ export const markItemCanceled = (conn: PoolConnection, id: number, refundAmount:
     [refundAmount, refundPoint, id],
   );
 
+export async function updateItemDiscount(conn: PoolConnection, id: number, discount: number): Promise<void> {
+  await conn.execute("UPDATE order_items SET discount_amount = ? WHERE id = ?", [discount, id]);
+}
+
 export const undoItemCancel = (conn: PoolConnection, id: number) =>
   changed(
     conn,

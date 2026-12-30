@@ -1,5 +1,6 @@
 import { withTransaction } from "../../db.ts";
 import { AppError } from "../../middlewares/error.ts";
+import { calculateBundleDiscount } from "../bundle-discounts/bundle-discount.ts";
 import { addOwnStock, findPendingOrders } from "../orders/pending-orders.repository.ts";
 import { withOfferPrices } from "../price-offers/price-offers.service.ts";
 import { lockUser } from "../users/users.repository.ts";
@@ -102,6 +103,8 @@ export async function getCart(userId: number, selected?: number[]) {
       sellerId,
       sellerNickname: rows[0]!.sellerNickname,
       itemsAmount: sumAmount(chosen),
+      bundleDiscount: rows[0]!.bundleDiscount,
+      discountAmount: calculateBundleDiscount(rows[0]!.bundleDiscount, chosen),
       shippingFee: calculateShippingFee(sellerId, chosen),
       items: items.map(({ row, status, selected }) => ({
         productId: row.productId,
@@ -121,6 +124,7 @@ export async function getCart(userId: number, selected?: number[]) {
   });
 
   const itemsAmount = groups.reduce((sum, group) => sum + group.itemsAmount, 0);
+  const discountAmount = groups.reduce((sum, group) => sum + group.discountAmount, 0);
   const shippingFee = groups.reduce((sum, group) => sum + group.shippingFee, 0);
-  return { groups, itemsAmount, shippingFee, totalAmount: itemsAmount + shippingFee };
+  return { groups, itemsAmount, discountAmount, shippingFee, totalAmount: itemsAmount - discountAmount + shippingFee };
 }

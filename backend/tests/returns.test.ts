@@ -110,8 +110,8 @@ describe("반품 요청 (FR-PO-04)", () => {
     const preview = (await get(`/api/order-items/${item}/return-preview`)).body;
     expect(preview).toEqual({
       orderId: expect.any(Number), title: "달빛 서점", type: "NEW", quantity: 2,
-      changeOfMind: { itemsAmount: 18000, shippingRefund: 0, shippingDeduction: 2500, refundPoint: 1000, refundAmount: 14500 },
-      sellerFault: { itemsAmount: 18000, shippingRefund: 2500, shippingDeduction: 0, refundPoint: 1000, refundAmount: 19500 },
+      changeOfMind: { itemsAmount: 18000, discountDeduction: 0, shippingRefund: 0, shippingDeduction: 2500, refundPoint: 1000, refundAmount: 14500 },
+      sellerFault: { itemsAmount: 18000, discountDeduction: 0, shippingRefund: 2500, shippingDeduction: 0, refundPoint: 1000, refundAmount: 19500 },
     });
     const before = (await get(`/api/orders/${preview.orderId}`)).body.groups[0].items[0];
     expect(before).toMatchObject({ status: "DELIVERED", canReturn: true, returnStatus: null });
