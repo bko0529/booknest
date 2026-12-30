@@ -103,7 +103,7 @@ describe("주문 상세 (FR-PO-01)", () => {
     const { body } = await get(`/api/orders/${id}`);
     const { groups, ...info } = body;
     expect(info).toEqual({
-      id, orderNo: expect.any(String), orderedAt: expect.any(String), itemsAmount: 25000, shippingFee: 5500,
+      id, orderNo: expect.any(String), orderedAt: expect.any(String), itemsAmount: 25000, discountAmount: 0, shippingFee: 5500,
       pointUsed: 2000, payAmount: 28500, paymentMethod: "신용카드", recipient: "이수령", phone: "01012345678",
       zipcode: "00101", address: "달빛로 1 101호", deliveryMessage: "문 앞",
     });

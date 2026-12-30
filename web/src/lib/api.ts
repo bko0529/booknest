@@ -343,6 +343,7 @@ export type SellerPage = {
   id: number;
   nickname: string;
   rating: number | null; // 아직 평점을 받지 않았으면 null
+  bundleDiscount: number | null; // 묶음 할인을 정하지 않았으면 null
   products: {
     id: number;
     bookId: number;
@@ -449,10 +450,18 @@ export type CartGroup = {
   sellerId: number | null;
   sellerNickname: string | null;
   itemsAmount: number;
+  bundleDiscount: number | null; // 판매 회원이 정한 묶음 할인 금액. 없으면 null
+  discountAmount: number; // 적용된 묶음 할인
   shippingFee: number;
   items: CartItem[];
 };
-export type Cart = { groups: CartGroup[]; itemsAmount: number; shippingFee: number; totalAmount: number };
+export type Cart = {
+  groups: CartGroup[];
+  itemsAmount: number;
+  discountAmount: number;
+  shippingFee: number;
+  totalAmount: number;
+};
 
 export async function getCart(): Promise<Cart> {
   const res = (await fetchWithSession("/api/cart-items")) ?? redirect(loginPath("/cart"));
@@ -484,6 +493,13 @@ export async function getSettlementAccount(path: string): Promise<SettlementAcco
   const res = (await fetchWithSession("/api/users/me/settlement-account")) ?? redirect(loginPath(path));
   if (!res.ok) throw new Error(`정산 계좌 조회 실패: ${res.status}`);
   return (await res.json()).account;
+}
+
+// 내가 정한 묶음 할인 금액. 할인하지 않으면 null
+export async function getBundleDiscount(path: string): Promise<number | null> {
+  const res = (await fetchWithSession("/api/users/me/bundle-discount")) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`묶음 할인 조회 실패: ${res.status}`);
+  return (await res.json()).amount;
 }
 
 export async function getBanks(): Promise<string[]> {
@@ -754,10 +770,13 @@ export type OrderPreview = {
     sellerId: number | null;
     sellerNickname: string | null;
     itemsAmount: number;
+    bundleDiscount: number | null;
+    discountAmount: number;
     shippingFee: number;
     items: Omit<CartItem, "priceWhenAdded" | "status" | "selected">[];
   }[];
   itemsAmount: number;
+  discountAmount: number;
   shippingFee: number;
   pointUsed: number;
   payAmount: number;
@@ -793,6 +812,7 @@ export type OrderHistory = {
 };
 export type OrderDetail = OrderSummary & {
   itemsAmount: number;
+  discountAmount: number;
   shippingFee: number;
   pointUsed: number;
   paymentMethod: string;
@@ -805,6 +825,7 @@ export type OrderDetail = OrderSummary & {
     sellerId: number | null;
     sellerNickname: string | null;
     shippingFee: number;
+    discountAmount: number; // 이 배송에 지금 적용된 묶음 할인
     carrier: string | null;
     trackingNo: string | null;
     sellerRating: number | null; // 이 주문에 남긴 판매자 평점
@@ -841,6 +862,7 @@ export async function getOrder(id: string, path: string): Promise<OrderDetail | 
 
 export type Refund = {
   itemsAmount: number;
+  discountDeduction: number; // 뺄 묶음 할인
   shippingRefund: number;
   shippingDeduction: number;
   refundPoint: number;

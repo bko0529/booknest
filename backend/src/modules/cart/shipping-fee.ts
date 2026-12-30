@@ -3,7 +3,7 @@ const BOOKNEST_SHIPPING_FEE = 2_500;
 
 export type ShippingItem = { price: number; quantity: number; shippingFee: number | null };
 
-export const sumAmount = (items: ShippingItem[]): number =>
+export const sumAmount = (items: Pick<ShippingItem, "price" | "quantity">[]): number =>
   items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
 // 보내는 사람별로 묶는다. 북네스트(null)가 맨 앞에 온다.

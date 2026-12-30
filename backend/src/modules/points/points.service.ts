@@ -16,7 +16,7 @@ const PAGE_SIZE = 20;
 const notEnough = () => new AppError(409, "POINT_NOT_ENOUGH", "보유한 적립금보다 많이 사용할 수 없습니다.");
 
 // 적립금을 쓸 수 있는 금액인지 확인한다 (FR-OR-07). 0원은 쓰지 않는 것이다.
-// itemsAmount는 배송비를 뺀 상품 금액이다. 적립금으로 배송비를 낼 수는 없다.
+// itemsAmount는 배송비를 넣지 않고 묶음 할인을 뺀 상품 금액이다. 적립금으로 배송비를 낼 수는 없다.
 export function checkPointUse(amount: number, { balance, itemsAmount }: { balance: number; itemsAmount: number }): void {
   if (amount === 0) return;
   if (amount < MIN_POINT || amount % POINT_UNIT !== 0) {
@@ -90,15 +90,4 @@ export async function expirePoints(conn: PoolConnection, userId: number): Promis
 export async function getPointHistories(userId: number, page: number) {
   const [balance, found] = await Promise.all([findPointBalance(userId), findPointHistories(userId, page, PAGE_SIZE)]);
   return { balance, ...found, page, pageSize: PAGE_SIZE };
-}
-
-// 사용한 적립금을 상품 금액의 비율로 나눈다. 1원 미만은 버리고, 남은 금액은 금액이 가장 큰 상품에 더한다.
-// 상품 하나만 취소해도 돌려줄 적립금을 알 수 있다.
-export function allocatePoints(point: number, amounts: number[]): number[] {
-  const total = amounts.reduce((sum, amount) => sum + amount, 0);
-  // 곱한 값이 매우 커질 수 있어 BigInt로 계산한다.
-  const shares = amounts.map((amount) => Number((BigInt(point) * BigInt(amount)) / BigInt(total)));
-  const rest = point - shares.reduce((sum, share) => sum + share, 0);
-  shares[amounts.indexOf(Math.max(...amounts))]! += rest;
-  return shares;
 }

@@ -29,6 +29,9 @@ export default function MyShopPage({ searchParams }: Props) {
         <Link href="/my-shop/offers" className="underline">
           받은 가격 제안
         </Link>
+        <Link href="/my-shop/bundle-discount" className="underline">
+          묶음 할인
+        </Link>
         <Link href="/my-shop/sales" className="underline">
           판매 내역
         </Link>

@@ -6,7 +6,7 @@ import { removeImages, saveImages } from "../../uploads.ts";
 import { notify } from "../notifications/notifications.service.ts";
 import {
   changeDelivery,
-  type DeliveryState,
+  deliveryState,
   findItemStates,
   findRefundTarget,
   markItemRefunded,
@@ -183,8 +183,8 @@ export async function completeReturn(id: number, resellable: boolean): Promise<v
     const ordered = await getOrderedItem(userId, itemId, conn);
     const { target, item } = ordered;
     const refund = quoteReturn(ordered, request.reason);
-    const before: DeliveryState = { status: target.deliveryStatus, shippingFee: target.shippingFee };
-    const after: DeliveryState = { ...before, shippingFee: refund.shippingFee };
+    const before = deliveryState(target);
+    const after = { ...before, shippingFee: refund.shippingFee };
     const saved =
       (await changeReturnStatus(id, "APPROVED", "COMPLETED", conn)) &&
       (await markItemRefunded(conn, itemId, "RETURN_REQUESTED", refund)) &&

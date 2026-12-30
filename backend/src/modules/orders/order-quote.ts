@@ -1,4 +1,5 @@
 import { AppError } from "../../middlewares/error.ts";
+import { calculateBundleDiscount } from "../bundle-discounts/bundle-discount.ts";
 import { type CartStatus, cartStatus } from "../cart/cart.service.ts";
 import { bundleBySeller, calculateShippingFee, sumAmount } from "../cart/shipping-fee.ts";
 import { checkPointUse } from "../points/points.service.ts";
@@ -41,24 +42,28 @@ export function quoteOrder(
     sellerId,
     sellerNickname: bundle[0]!.sellerNickname,
     itemsAmount: sumAmount(bundle),
+    bundleDiscount: bundle[0]!.bundleDiscount,
+    discountAmount: calculateBundleDiscount(bundle[0]!.bundleDiscount, bundle),
     shippingFee: calculateShippingFee(sellerId, bundle),
     items: bundle.map(({ productId, bookId, title, coverUrl, type, grade, price, offered, quantity }) => ({
       productId, bookId, title, coverUrl, type, grade, price, offered, quantity,
     })),
   }));
   const itemsAmount = groups.reduce((sum, group) => sum + group.itemsAmount, 0);
+  const discountAmount = groups.reduce((sum, group) => sum + group.discountAmount, 0);
   const shippingFee = groups.reduce((sum, group) => sum + group.shippingFee, 0);
   if (itemsAmount > MAX_AMOUNT) {
     throw new AppError(400, "AMOUNT_TOO_LARGE", "한 번에 10억 원까지 살 수 있습니다. 수량을 줄여 주세요.");
   }
-  checkPointUse(point.amount, { balance: point.balance, itemsAmount });
+  checkPointUse(point.amount, { balance: point.balance, itemsAmount: itemsAmount - discountAmount });
 
   return {
     groups,
     itemsAmount,
+    discountAmount,
     shippingFee,
     pointUsed: point.amount,
-    payAmount: itemsAmount + shippingFee - point.amount,
+    payAmount: itemsAmount - discountAmount + shippingFee - point.amount,
     pointBalance: point.balance,
   };
 }

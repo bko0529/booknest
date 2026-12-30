@@ -51,7 +51,8 @@ async function Order({ params }: { params: Props["params"] }) {
             <div key={group.sellerId ?? "booknest"}>
               <h3 className="mb-2 text-sm font-medium break-words">
                 {group.sellerId === null ? "북네스트 배송" : `${group.sellerNickname}님 배송`} (배송비{" "}
-                {won(group.shippingFee)})
+                {won(group.shippingFee)}
+                {group.discountAmount > 0 && `, 묶음 할인 -${won(group.discountAmount)}`})
               </h3>
               {group.trackingNo && (
                 <p className="mb-2 text-sm">
@@ -158,6 +159,9 @@ async function Order({ params }: { params: Props["params"] }) {
         <Lines
           rows={[
             ["상품 금액", won(order.itemsAmount)],
+            ...(order.discountAmount > 0
+              ? ([["묶음 할인", `-${won(order.discountAmount)}`]] satisfies [string, string][])
+              : []),
             ["배송비", won(order.shippingFee)],
             ["적립금 사용", order.pointUsed > 0 ? `-${won(order.pointUsed)}` : won(0)],
             ["결제 금액", won(order.payAmount)],

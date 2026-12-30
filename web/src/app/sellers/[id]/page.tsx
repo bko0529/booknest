@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Card, won } from "@/components/book-card";
+import { BundleDiscountNote } from "@/components/bundle-discount-note";
 import { Pagination } from "@/components/pagination";
 import { getSeller } from "@/lib/api";
 import { grades } from "@/lib/labels";
@@ -46,9 +47,10 @@ async function Seller(props: Pick<Props, "params" | "searchParams">) {
     <>
       <h1 className="text-2xl font-bold break-words">{seller.nickname}님의 책</h1>
       <p className="mt-2">{seller.rating === null ? "아직 판매자 평점이 없습니다." : `판매자 평점 ${seller.rating.toFixed(1)} / 5`}</p>
-      <p className="mt-4 mb-8 rounded-md bg-green-50 p-4 text-sm break-keep">
-        이 판매자의 책을 함께 구매하면 배송비를 한 번만 받습니다.
-      </p>
+      <div className="mt-4 mb-8 space-y-1 rounded-md bg-green-50 p-4 text-sm break-keep">
+        <p>이 판매자의 책을 함께 구매하면 배송비를 한 번만 받습니다.</p>
+        {seller.bundleDiscount !== null && <BundleDiscountNote amount={seller.bundleDiscount} />}
+      </div>
       <h2 className="mb-4 text-lg font-bold">판매 중인 책 {total.toLocaleString("ko-KR")}권</h2>
       {products.length === 0 ? (
         <p>{total === 0 ? "지금 판매 중인 책이 없습니다." : "이 페이지에는 책이 없습니다."}</p>

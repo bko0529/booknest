@@ -76,7 +76,8 @@ describe("구매 취소 (FR-PO-03)", () => {
     const { id } = await itemOf(orderId, a);
 
     const amounts = {
-      itemsAmount: 16200, shippingRefund: 0, shippingDeduction: 2500, refundPoint: 1291, refundAmount: 12409,
+      itemsAmount: 16200, discountDeduction: 0, shippingRefund: 0, shippingDeduction: 2500, refundPoint: 1291,
+      refundAmount: 12409,
     };
     expect((await preview(id)).body).toEqual({ orderId, title: "달빛 서점", quantity: 2, ...amounts });
     expect(refund).not.toHaveBeenCalled();

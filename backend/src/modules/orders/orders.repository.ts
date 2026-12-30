@@ -14,6 +14,7 @@ export type NewOrder = {
   orderNo: string;
   userId: number;
   itemsAmount: number;
+  discountAmount: number;
   shippingFee: number;
   pointUsed: number;
   payAmount: number;
@@ -31,11 +32,21 @@ async function changed(conn: Pick<PoolConnection, "execute">, sql: string, value
 }
 
 // 구매자를 잠그고, 판매자는 지워지지 않게만 잡아 둔다.
-// 서로의 책을 동시에 사도 멈추지 않게 회원 번호가 작은 것부터 잠근다.
-export async function lockBuyerAndSellers(conn: PoolConnection, buyerId: number, sellerIds: number[]): Promise<void> {
+// 서로의 책을 동시에 사도 멈추지 않게 회원 번호가 작은 것부터 잠근다. 회원마다 지금 정해 둔 묶음 할인 금액을 돌려준다.
+export async function lockBuyerAndSellers(
+  conn: PoolConnection,
+  buyerId: number,
+  sellerIds: number[],
+): Promise<Map<number, number | null>> {
+  const bundleDiscounts = new Map<number, number | null>();
   for (const id of [...new Set([buyerId, ...sellerIds])].sort((a, b) => a - b)) {
-    await conn.execute(`SELECT id FROM users WHERE id = ? FOR ${id === buyerId ? "UPDATE" : "SHARE"}`, [id]);
+    const [rows] = await conn.execute<RowDataPacket[]>(
+      `SELECT bundle_discount AS amount FROM users WHERE id = ? FOR ${id === buyerId ? "UPDATE" : "SHARE"}`,
+      [id],
+    );
+    bundleDiscounts.set(id, rows[0]?.amount ?? null);
   }
+  return bundleDiscounts;
 }
 
 // 상품 번호가 작은 것부터 잠그고 지금 값을 읽는다.
@@ -89,12 +100,12 @@ export const sellProduct = endHold("SOLD");
 
 export async function insertOrder(conn: PoolConnection, order: NewOrder): Promise<number> {
   const [result] = await conn.execute<ResultSetHeader>(
-    `INSERT INTO orders (order_no, user_id, items_amount, shipping_amount, point_used, pay_amount,
+    `INSERT INTO orders (order_no, user_id, items_amount, discount_amount, shipping_amount, point_used, pay_amount,
                          recipient, recipient_phone, zipcode, address, delivery_message, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW() + INTERVAL 10 MINUTE)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW() + INTERVAL 10 MINUTE)`,
     [
-      order.orderNo, order.userId, order.itemsAmount, order.shippingFee, order.pointUsed, order.payAmount,
-      order.recipient, order.phone, order.zipcode, order.address, order.deliveryMessage,
+      order.orderNo, order.userId, order.itemsAmount, order.discountAmount, order.shippingFee, order.pointUsed,
+      order.payAmount, order.recipient, order.phone, order.zipcode, order.address, order.deliveryMessage,
     ],
   );
   return result.insertId;
@@ -102,23 +113,31 @@ export async function insertOrder(conn: PoolConnection, order: NewOrder): Promis
 
 export async function insertDelivery(
   conn: PoolConnection,
-  delivery: { orderId: number; sellerId: number | null; shippingFee: number; shipDeadline: Date | null },
+  delivery: { orderId: number; sellerId: number | null; shippingFee: number; discount: number; shipDeadline: Date | null },
 ): Promise<number> {
   const [result] = await conn.execute<ResultSetHeader>(
-    "INSERT INTO deliveries (order_id, seller_id, shipping_fee, ship_deadline) VALUES (?, ?, ?, ?)",
-    [delivery.orderId, delivery.sellerId, delivery.shippingFee, delivery.shipDeadline],
+    "INSERT INTO deliveries (order_id, seller_id, shipping_fee, discount_amount, ship_deadline) VALUES (?, ?, ?, ?, ?)",
+    [delivery.orderId, delivery.sellerId, delivery.shippingFee, delivery.discount, delivery.shipDeadline],
   );
   return result.insertId;
 }
 
 export async function insertOrderItem(
   conn: PoolConnection,
-  item: { orderId: number; deliveryId: number; productId: number; quantity: number; price: number; pointUsed: number },
+  item: {
+    orderId: number;
+    deliveryId: number;
+    productId: number;
+    quantity: number;
+    price: number;
+    discount: number;
+    pointUsed: number;
+  },
 ): Promise<void> {
   await conn.execute(
-    `INSERT INTO order_items (order_id, delivery_id, product_id, quantity, unit_price, point_used)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [item.orderId, item.deliveryId, item.productId, item.quantity, item.price, item.pointUsed],
+    `INSERT INTO order_items (order_id, delivery_id, product_id, quantity, unit_price, discount_amount, point_used)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [item.orderId, item.deliveryId, item.productId, item.quantity, item.price, item.discount, item.pointUsed],
   );
 }
 

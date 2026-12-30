@@ -21,6 +21,7 @@ export type RefundTarget = {
   sellerId: number | null;
   deliveryStatus: DeliveryStatus;
   shippingFee: number;
+  discount: number; // 이 배송에 지금 적용된 묶음 할인
   returnable: 0 | 1; // 배송완료일로부터 7일이 지나지 않았으면 1
   overdue: 0 | 1; // 발송하고 14일이 지나도 도착하지 않았으면 1
 };
@@ -32,6 +33,7 @@ export type OrderItemState = {
   title: string;
   price: number;
   quantity: number;
+  discount: number;
   pointUsed: number;
   status: string;
   refundAmount: number | null;
@@ -52,6 +54,7 @@ export async function findRefundTarget(
   const [rows] = await (conn ?? pool).execute<RowDataPacket[]>(
     `SELECT o.id AS orderId, d.id AS deliveryId, o.pay_amount AS payAmount, o.payment_key AS paymentKey,
             d.seller_id AS sellerId, d.status AS deliveryStatus, d.shipping_fee AS shippingFee,
+            d.discount_amount AS discount,
             ${WITHIN_RETURN_PERIOD} AS returnable, ${OVERDUE} AS overdue
        FROM order_items oi JOIN orders o ON o.id = oi.order_id JOIN deliveries d ON d.id = oi.delivery_id
       WHERE oi.id = ? AND o.user_id = ? AND o.status = 'PAID'${conn ? " FOR UPDATE OF d" : ""}`,
@@ -63,7 +66,7 @@ export async function findRefundTarget(
 export async function findItemStates(orderId: number, conn?: PoolConnection): Promise<OrderItemState[]> {
   const [rows] = await (conn ?? pool).execute<RowDataPacket[]>(
     `SELECT oi.id, oi.delivery_id AS deliveryId, oi.product_id AS productId, p.type, b.title, oi.unit_price AS price,
-            oi.quantity, oi.point_used AS pointUsed, oi.status, oi.refund_amount AS refundAmount,
+            oi.quantity, oi.discount_amount AS discount, oi.point_used AS pointUsed, oi.status, oi.refund_amount AS refundAmount,
             (SELECT r.reason FROM return_requests r WHERE r.order_item_id = oi.id AND r.status = 'COMPLETED' LIMIT 1) AS returnReason
        FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN books b ON b.id = p.book_id
       WHERE oi.order_id = ? ORDER BY oi.id`,
@@ -72,16 +75,21 @@ export async function findItemStates(orderId: number, conn?: PoolConnection): Pr
   return rows as OrderItemState[];
 }
 
-// 배송의 상태와 배송비가 from과 같을 때만 to로 바꾼다.
-export type DeliveryState = { status: DeliveryStatus; shippingFee: number };
+// 배송의 상태, 배송비, 묶음 할인이 from과 같을 때만 to로 바꾼다.
+export type DeliveryState = { status: DeliveryStatus; shippingFee: number; discount: number };
 export const changeDelivery = (conn: PoolConnection, id: number, from: DeliveryState, to: DeliveryState) =>
-  changed(conn, "UPDATE deliveries SET status = ?, shipping_fee = ? WHERE id = ? AND status = ? AND shipping_fee = ?", [
-    to.status,
-    to.shippingFee,
-    id,
-    from.status,
-    from.shippingFee,
-  ]);
+  changed(
+    conn,
+    `UPDATE deliveries SET status = ?, shipping_fee = ?, discount_amount = ?
+      WHERE id = ? AND status = ? AND shipping_fee = ? AND discount_amount = ?`,
+    [to.status, to.shippingFee, to.discount, id, from.status, from.shippingFee, from.discount],
+  );
+
+export const deliveryState = ({ deliveryStatus, shippingFee, discount }: RefundTarget): DeliveryState => ({
+  status: deliveryStatus,
+  shippingFee,
+  discount,
+});
 
 // 판매 완료된 중고 상품을 다시 판다.
 export const resellProduct = (conn: PoolConnection, productId: number) =>

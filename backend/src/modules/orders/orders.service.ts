@@ -1,4 +1,5 @@
 import type { PoolConnection } from "mysql2/promise";
+import { allocate } from "../../allocate.ts";
 import { endOfBusinessDay } from "../../business-days.ts";
 import { withTransaction } from "../../db.ts";
 import { cancelPayment, confirmPayment } from "../../external/payment.ts";
@@ -8,7 +9,7 @@ import { newNumber } from "../../new-number.ts";
 import { findAddresses } from "../addresses/addresses.repository.ts";
 import { notify } from "../notifications/notifications.service.ts";
 import { findPointBalance } from "../points/points.repository.ts";
-import { allocatePoints, restorePoints, usePoints } from "../points/points.service.ts";
+import { restorePoints, usePoints } from "../points/points.service.ts";
 import { markOffersUsed } from "../price-offers/price-offers.repository.ts";
 import { withOfferPrices } from "../price-offers/price-offers.service.ts";
 import { lockActiveUser } from "../users/account.service.ts";
@@ -56,12 +57,12 @@ export async function createOrder(userId: number, input: OrderInput): Promise<Or
   const productIds = input.items.map((item) => item.productId);
   const address = (await findAddresses(userId)).find((found) => found.id === input.addressId);
   if (!address) throw new AppError(404, "ADDRESS_NOT_FOUND", "배송지를 다시 선택해 주세요.");
-  // 제목과 판매자처럼 바뀌지 않는 값만 여기서 쓴다. 가격과 상태는 잠근 뒤에 다시 읽는다.
+  // 제목과 판매자처럼 바뀌지 않는 값만 여기서 쓴다. 가격, 상태, 묶음 할인은 잠근 뒤에 다시 읽는다.
   const details = await findOrderProducts(productIds);
   const sellerIds = details.flatMap((product) => product.sellerId ?? []);
 
   const { id, replaced } = await withTransaction(async (conn) => {
-    await lockBuyerAndSellers(conn, userId, sellerIds);
+    const bundleDiscounts = await lockBuyerAndSellers(conn, userId, sellerIds);
     await lockActiveUser(conn, userId);
     // 같은 상품을 결제하다 만 주문이 있으면 되돌리고 새로 진행한다.
     const replaced = (await findPendingOrders(userId, conn)).filter((order) =>
@@ -73,7 +74,7 @@ export async function createOrder(userId: number, input: OrderInput): Promise<Or
     const current = await lockProducts(conn, productIds);
     const merged = details.flatMap((detail) => {
       const now = current.find((product) => product.productId === detail.productId);
-      return now ? { ...detail, ...now } : [];
+      return now ? { ...detail, ...now, bundleDiscount: bundleDiscounts.get(detail.sellerId ?? 0) ?? null } : [];
     });
     // 수락된 가격 제안이 있으면 그 가격으로 산다 (FR-MK-17).
     const products = await withOfferPrices(userId, merged, conn);
@@ -94,13 +95,19 @@ export async function createOrder(userId: number, input: OrderInput): Promise<Or
     });
     await usePoints(conn, userId, id, input.point);
 
-    const ordered = quote.groups.flatMap((group) => group.items);
-    const points = allocatePoints(input.point, ordered.map((item) => item.price * item.quantity));
+    // 묶음 할인은 판매자마다 나누고, 적립금은 할인을 뺀 금액의 비율로 주문 전체에 나눈다.
+    const paid = quote.groups.flatMap(({ items, discountAmount }) => {
+      const amounts = items.map((item) => item.price * item.quantity);
+      const discounts = allocate(discountAmount, amounts);
+      return items.map(({ productId }, i) => ({ productId, discount: discounts[i]!, amount: amounts[i]! - discounts[i]! }));
+    });
+    const points = allocate(input.point, paid.map((item) => item.amount));
     for (const group of quote.groups) {
       const deliveryId = await insertDelivery(conn, {
         orderId: id,
         sellerId: group.sellerId,
         shippingFee: group.shippingFee,
+        discount: group.discountAmount,
         shipDeadline: group.sellerId === null ? null : endOfBusinessDay(new Date(), SHIP_DAYS),
       });
       for (const item of group.items) {
@@ -109,7 +116,9 @@ export async function createOrder(userId: number, input: OrderInput): Promise<Or
             ? await takeStock(conn, item.productId, item.quantity)
             : await holdProduct(conn, item.productId, userId);
         if (!taken) throw new AppError(409, "NOT_PURCHASABLE", `${item.title}: 지금 살 수 없는 상품입니다.`);
-        await insertOrderItem(conn, { ...item, orderId: id, deliveryId, pointUsed: points[ordered.indexOf(item)]! });
+        const index = paid.findIndex((one) => one.productId === item.productId);
+        const shares = { discount: paid[index]!.discount, pointUsed: points[index]! };
+        await insertOrderItem(conn, { ...item, ...shares, orderId: id, deliveryId });
       }
     }
 

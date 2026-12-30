@@ -2,9 +2,10 @@ import bcrypt from "bcrypt";
 import type { RowDataPacket } from "mysql2";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { allocate } from "../src/allocate.ts";
 import { app } from "../src/app.ts";
 import { pool, withTransaction } from "../src/db.ts";
-import { allocatePoints, checkPointUse, restorePoints, usePoints } from "../src/modules/points/points.service.ts";
+import { checkPointUse, restorePoints, usePoints } from "../src/modules/points/points.service.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { addBook, addBuybackBook, addMemberBook, addNew, insert, resetDb } from "./book-fixtures.ts";
 
@@ -63,10 +64,10 @@ describe("적립금 사용 조건 (FR-OR-07)", () => {
 
 describe("적립금을 상품마다 나누기 (FR-PO-09)", () => {
   it("비율로 나누고 1원 미만은 버린 뒤, 남은 금액은 가장 큰 상품에 더한다", () => {
-    expect(allocatePoints(2000, [16200, 8900])).toEqual([1291, 709]);
-    expect(allocatePoints(1000, [100, 100, 100])).toEqual([334, 333, 333]);
-    expect(allocatePoints(0, [5000, 3000])).toEqual([0, 0]);
-    expect(allocatePoints(3000, [3000])).toEqual([3000]);
+    expect(allocate(2000, [16200, 8900])).toEqual([1291, 709]);
+    expect(allocate(1000, [100, 100, 100])).toEqual([334, 333, 333]);
+    expect(allocate(0, [5000, 3000])).toEqual([0, 0]);
+    expect(allocate(3000, [3000])).toEqual([3000]);
   });
 });
 
@@ -113,7 +114,7 @@ describe("결제 전 금액 (FR-OR-03, FR-OR-07)", () => {
     expect(res.status).toBe(200);
     const { groups, ...amounts } = res.body;
     expect(amounts).toEqual({
-      itemsAmount: 28900, shippingFee: 5500, pointUsed: 2000, payAmount: 32400, pointBalance: 5000,
+      itemsAmount: 28900, discountAmount: 0, shippingFee: 5500, pointUsed: 2000, payAmount: 32400, pointBalance: 5000,
     });
     expect(groups.map((g: { itemsAmount: number; shippingFee: number }) => [g.itemsAmount, g.shippingFee])).toEqual([
       [19900, 2500], [9000, 3000],

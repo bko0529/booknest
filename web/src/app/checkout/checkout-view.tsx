@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { won } from "@/components/book-card";
 import { BookCover } from "@/components/book-cover";
+import { BundleDiscountNote } from "@/components/bundle-discount-note";
 import type { Address, OrderPreview } from "@/lib/api";
 import { grades, productTypes } from "@/lib/labels";
 import { type Delivery, DeliverySection, fillDelivery } from "./delivery-section";
@@ -20,6 +21,7 @@ export function CheckoutView({ items, path, initialPreview, initialAddresses }: 
   });
   const amounts = [
     ["상품 금액", won(preview.itemsAmount)],
+    ["묶음 할인", preview.discountAmount > 0 ? `-${won(preview.discountAmount)}` : won(0)],
     ["배송비", won(preview.shippingFee)],
     ["적립금 사용", preview.pointUsed > 0 ? `-${won(preview.pointUsed)}` : won(0)],
   ];
@@ -53,6 +55,15 @@ export function CheckoutView({ items, path, initialPreview, initialAddresses }: 
                   </li>
                 ))}
               </ul>
+              {group.bundleDiscount !== null && (
+                <div className="mt-2">
+                  {group.discountAmount > 0 ? (
+                    <p className="font-medium text-green-700">2권 이상 묶음 할인 -{won(group.discountAmount)}</p>
+                  ) : (
+                    <BundleDiscountNote amount={group.bundleDiscount} />
+                  )}
+                </div>
+              )}
             </div>
           ))}
         </div>

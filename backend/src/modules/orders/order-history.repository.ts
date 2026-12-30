@@ -6,6 +6,7 @@ import { OVERDUE, WITHIN_RETURN_PERIOD } from "./order-refund.repository.ts";
 export type OrderSummary = { id: number; orderNo: string; orderedAt: Date; payAmount: number };
 export type OrderInfo = OrderSummary & {
   itemsAmount: number;
+  discountAmount: number;
   shippingFee: number;
   pointUsed: number;
   paymentMethod: string;
@@ -23,6 +24,7 @@ export type OrderedItem = Pick<CartRow, "productId" | "bookId" | "title" | "cove
   sellerId: number | null;
   sellerNickname: string | null;
   shippingFee: number;
+  discountAmount: number; // 이 배송에 지금 적용된 묶음 할인
   carrier: string | null;
   trackingNo: string | null;
   refundAmount: number | null;
@@ -58,7 +60,8 @@ export async function findOrders(
 // 내 주문이 아니거나 결제한 주문이 아니면 null
 export async function findOrderInfo(userId: number, id: number): Promise<OrderInfo | null> {
   const [rows] = await pool.execute<RowDataPacket[]>(
-    `SELECT ${SUMMARY_COLUMNS}, items_amount AS itemsAmount, shipping_amount AS shippingFee, point_used AS pointUsed,
+    `SELECT ${SUMMARY_COLUMNS}, items_amount AS itemsAmount, discount_amount AS discountAmount,
+            shipping_amount AS shippingFee, point_used AS pointUsed,
             payment_method AS paymentMethod, recipient, recipient_phone AS phone, zipcode, address,
             delivery_message AS deliveryMessage
        FROM orders WHERE id = ? AND user_id = ? AND status = 'PAID'`,
@@ -74,7 +77,7 @@ export async function findOrderedItems(orderIds: number[]): Promise<OrderedItem[
     `SELECT oi.id, oi.order_id AS orderId, oi.product_id AS productId, oi.quantity, oi.unit_price AS price,
             IF(oi.status = 'ORDERED', d.status, oi.status) AS status,
             d.seller_id AS sellerId, IF(u.status = 'WITHDRAWN', '탈퇴한 회원', u.nickname) AS sellerNickname,
-            d.shipping_fee AS shippingFee, d.carrier, d.tracking_no AS trackingNo,
+            d.shipping_fee AS shippingFee, d.discount_amount AS discountAmount, d.carrier, d.tracking_no AS trackingNo,
             oi.refund_amount AS refundAmount, oi.refund_point AS refundPoint,
             oi.status = 'ORDERED' AND d.seller_id IS NULL AND ${WITHIN_RETURN_PERIOD} AS canReturn,
             oi.point_used AS pointUsed, oi.status = 'ORDERED' AND d.status = 'DELIVERED' AS canConfirm,

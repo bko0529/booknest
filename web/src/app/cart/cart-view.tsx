@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { won } from "@/components/book-card";
 import { BookCover } from "@/components/book-cover";
+import { BundleDiscountNote } from "@/components/bundle-discount-note";
 import { ErrorText } from "@/components/field";
 import { QuantityForm } from "@/components/quantity-form";
 import type { Cart, CartItem } from "@/lib/api";
@@ -123,11 +124,14 @@ export function CartView({ initialCart }: { initialCart: Cart }) {
               </>
             )}
           </h2>
-          <p className="mt-1 mb-3 text-neutral-600">
-            {group.sellerId === null
-              ? "상품 금액이 20,000원 이상이면 무료 배송입니다."
-              : "같은 판매자의 상품은 배송비를 한 번만 받습니다."}
-          </p>
+          <div className="mt-1 mb-3 space-y-1 text-neutral-600">
+            <p>
+              {group.sellerId === null
+                ? "상품 금액이 20,000원 이상이면 무료 배송입니다."
+                : "같은 판매자의 상품은 배송비를 한 번만 받습니다."}
+            </p>
+            {group.bundleDiscount !== null && <BundleDiscountNote amount={group.bundleDiscount} />}
+          </div>
           <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
             {group.items.map((item) => (
               <Item
@@ -158,7 +162,8 @@ export function CartView({ initialCart }: { initialCart: Cart }) {
             ))}
           </ul>
           <p className="mt-3 text-right">
-            상품 {won(group.itemsAmount)} + 배송비 {won(group.shippingFee)}
+            상품 {won(group.itemsAmount)}
+            {group.discountAmount > 0 && ` - 묶음 할인 ${won(group.discountAmount)}`} + 배송비 {won(group.shippingFee)}
           </p>
         </section>
       ))}
@@ -168,6 +173,12 @@ export function CartView({ initialCart }: { initialCart: Cart }) {
         <dl className={`grid grid-cols-2 gap-y-2 ${loading ? "opacity-50" : ""}`}>
           <dt>상품 금액</dt>
           <dd className="text-right">{won(cart.itemsAmount)}</dd>
+          {cart.discountAmount > 0 && (
+            <>
+              <dt>묶음 할인</dt>
+              <dd className="text-right">-{won(cart.discountAmount)}</dd>
+            </>
+          )}
           <dt>배송비</dt>
           <dd className="text-right">{won(cart.shippingFee)}</dd>
           <dt className="text-base font-bold">합계 금액</dt>
