@@ -161,6 +161,14 @@ describe("로그아웃과 자동 로그아웃 (FR-UM-03)", () => {
     expect((await request(app).post("/api/auth/logout")).status).toBe(204);
   });
 
+  it("앱에서 로그아웃하면 같은 토큰을 다시 쓸 수 없다", async () => {
+    const authorization = `Bearer ${(await login({ client: "APP" })).body.token}`;
+    expect((await me().set("Authorization", authorization)).status).toBe(200);
+    const res = await request(app).post("/api/auth/logout").set("Authorization", authorization);
+    expect(res.status).toBe(204);
+    expect((await me().set("Authorization", authorization)).body.code).toBe("LOGIN_REQUIRED");
+  });
+
   it.each([
     ["WEB", 30],
     ["APP", 30 * 24 * 60],
