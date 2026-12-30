@@ -2,6 +2,7 @@ import type {
   cartProblems,
   grades,
   orderStatuses,
+  pointReasons,
   productTypes,
   returnStatuses,
 } from './labels';
@@ -206,4 +207,39 @@ export type Notification = {
   linkPath: string | null;
   read: boolean;
   createdAt: string;
+};
+
+export type Term = {
+  type: string;
+  version: string;
+  title: string;
+  content: string;
+};
+export type Profile = {
+  id: number;
+  nickname: string;
+  role: 'USER' | 'ADMIN';
+  email: string;
+  name: string;
+  birthDate: string;
+  phone: string;
+  pointBalance: number;
+};
+export type SettlementAccount = {
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+};
+export type PointHistory = {
+  id: number;
+  reason: keyof typeof pointReasons;
+  amount: number; // 쓰거나 사라진 적립금은 음수
+  orderId: number | null;
+  orderNo: string | null;
+  createdAt: string;
+};
+export type WithdrawalBlocker = {
+  code: string;
+  label: string;
+  count: number;
 };

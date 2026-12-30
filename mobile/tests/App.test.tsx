@@ -14,7 +14,7 @@ import {
 
 async function openLogin() {
   await open();
-  await press('내 정보');
+  await press('마이페이지');
   await press('로그인');
 }
 
@@ -73,7 +73,7 @@ test('로그인하면 토큰을 보안 저장소에 두고, 다시 켜도 유지
 
   await restart();
   expect(lastCall('/api/users/me')?.token).toBe('Bearer app-token');
-  await press('내 정보');
+  await press('마이페이지');
   expect(text()).toContain('책읽는이님, 반갑습니다.');
 });
 
@@ -114,7 +114,7 @@ test('로그인이 만료되면 저장한 토큰을 지운다', async () => {
   answers['/api/users/me'] = loginRequired;
   await open();
   expect(await Keychain.getGenericPassword()).toBe(false);
-  await press('내 정보');
+  await press('마이페이지');
   expect(text()).toContain('로그인하면 책을 사고팔 수 있습니다.');
 });
 
@@ -122,17 +122,17 @@ test('서버에 연결되지 않으면 로그인을 유지한다', async () => {
   await saveLogin();
   delete answers['/api/users/me'];
   await open();
-  await press('내 정보');
+  await press('마이페이지');
   expect(text()).toContain('책읽는이님, 반갑습니다.');
 });
 
 test('로그아웃하면 서버와 휴대폰에서 모두 지운다', async () => {
   await saveLogin();
   await open();
-  await press('내 정보');
+  await press('마이페이지');
   await press('로그아웃');
   expect(lastCall('/api/auth/logout')?.token).toBe('Bearer app-token');
   expect(await Keychain.getGenericPassword()).toBe(false);
-  await press('내 정보');
+  await press('마이페이지');
   expect(text()).toContain('로그인하면 책을 사고팔 수 있습니다.');
 });

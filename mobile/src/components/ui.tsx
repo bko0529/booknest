@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -12,13 +13,16 @@ import { colors } from '../theme';
 
 type ButtonProps = {
   title: string;
+  // 글자만으로 무엇을 누르는지 알 수 없을 때 화면 낭독기가 읽을 이름
+  label?: string;
   onPress: () => void;
   disabled?: boolean;
-  kind?: 'main' | 'line';
+  kind?: 'main' | 'line' | 'danger';
 };
 
 export function Button({
   title,
+  label,
   onPress,
   disabled = false,
   kind = 'main',
@@ -27,12 +31,14 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         line && styles.lineButton,
+        kind === 'danger' && styles.dangerButton,
         (pressed || disabled) && styles.dim,
       ]}
     >
@@ -43,19 +49,63 @@ export function Button({
   );
 }
 
-type FieldProps = TextInputProps & { label: string; error?: string };
+type LinkProps = {
+  children: string;
+  label?: string;
+  disabled?: boolean;
+  onPress: () => void;
+};
 
-export function Field({ label, error, style, ...input }: FieldProps) {
+// 밑줄 친 글자를 누르는 작은 버튼
+export const LinkText = ({
+  children,
+  label,
+  disabled = false,
+  onPress,
+}: LinkProps) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    accessibilityState={{ disabled }}
+    disabled={disabled}
+    hitSlop={10}
+    onPress={onPress}
+    style={disabled && styles.dim}
+  >
+    <Text style={styles.link}>{children}</Text>
+  </Pressable>
+);
+
+// 입력칸이 있는 화면. 키보드가 입력칸을 가리지 않게 화면을 올린다.
+export const FormScreen = ({ children }: { children: ReactNode }) => (
+  <ScrollView
+    automaticallyAdjustKeyboardInsets
+    keyboardShouldPersistTaps="handled"
+    keyboardDismissMode="on-drag"
+    contentContainerStyle={styles.screen}
+  >
+    {children}
+  </ScrollView>
+);
+
+type FieldProps = TextInputProps & {
+  label: string;
+  hint?: string;
+  error?: string;
+};
+
+export function Field({ label, hint, error, style, ...input }: FieldProps) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        accessibilityHint={error}
+        accessibilityHint={error ?? hint}
         placeholderTextColor={colors.subText}
         style={[styles.input, error ? styles.inputError : null, style]}
         {...input}
       />
+      {hint && <Text style={styles.hint}>{hint}</Text>}
       <ErrorText>{error}</ErrorText>
     </View>
   );
@@ -179,10 +229,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  dangerButton: { borderColor: colors.red, backgroundColor: colors.red },
   lineButton: { backgroundColor: colors.background },
   dim: { opacity: 0.6 },
   buttonText: { fontSize: 16, fontWeight: '600', color: '#fff' },
   lineButtonText: { color: colors.green },
+  link: {
+    fontSize: 15,
+    color: colors.green,
+    textDecorationLine: 'underline',
+  },
+  screen: { padding: 20, gap: 16 },
   field: { gap: 6 },
   label: { fontSize: 14, fontWeight: '600', color: colors.text },
   input: {
@@ -196,6 +253,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   inputError: { borderColor: colors.red },
+  hint: { fontSize: 13, color: colors.subText },
   error: { fontSize: 14, color: colors.red },
   loading: { padding: 32 },
   loadError: { gap: 12, paddingVertical: 24 },

@@ -38,3 +38,11 @@ export const returnStatuses = {
   REJECTED: '거절',
   COMPLETED: '완료',
 };
+export const pointReasons = {
+  SIGNUP: '가입 축하',
+  PURCHASE: '구매확정 적립',
+  BUYBACK: '책 매입 대금',
+  USE: '주문에 사용',
+  RESTORE: '사용한 적립금 돌려받음',
+  EXPIRE: '탈퇴로 소멸',
+};

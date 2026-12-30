@@ -52,7 +52,9 @@ function Orders() {
             <Button
               title="도서 검색하기"
               kind="line"
-              onPress={() => navigation.navigate('Tabs', { screen: 'Search' })}
+              onPress={() =>
+                navigation.navigate('Tabs', { screen: 'Search' }, { pop: true })
+              }
             />
           </View>
         ) : undefined

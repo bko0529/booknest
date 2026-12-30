@@ -63,7 +63,9 @@ export function AddToCart({ productId, title, withQuantity = false }: Props) {
           </Text>
           <Text
             accessibilityRole="link"
-            onPress={() => navigation.navigate('Tabs', { screen: 'Cart' })}
+            onPress={() =>
+              navigation.navigate('Tabs', { screen: 'Cart' }, { pop: true })
+            }
             style={styles.link}
           >
             장바구니 보기

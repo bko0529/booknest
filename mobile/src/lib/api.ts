@@ -40,7 +40,7 @@ export const setOnExpired = (callback: () => void) => {
 };
 
 async function send<T>(
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
 ): Promise<ApiResult<T>> {
@@ -75,6 +75,8 @@ async function send<T>(
 export const getJson = <T>(path: string) => send<T>('GET', path);
 export const postJson = <T>(path: string, body?: unknown) =>
   send<T>('POST', path, body);
+export const putJson = <T>(path: string, body?: unknown) =>
+  send<T>('PUT', path, body);
 export const patchJson = <T>(path: string, body?: unknown) =>
   send<T>('PATCH', path, body);
 export const deleteJson = <T>(path: string) => send<T>('DELETE', path);
