@@ -8,6 +8,7 @@ import { removeImages, saveImages } from "../../uploads.ts";
 import { getBookByIsbn } from "../books/book-lookup.service.ts";
 import { insertBookIfMissing } from "../books/books.repository.ts";
 import { GRADES } from "../books/search-books.repository.ts";
+import { deleteDraft } from "../listing-drafts/listing-drafts.repository.ts";
 import { expireWaitingOffers } from "../price-offers/price-offers.repository.ts";
 import { notifyPriceChanged } from "../price-offers/price-offers.service.ts";
 import { findWishers } from "../wishlists/wishlists.repository.ts";
@@ -83,6 +84,8 @@ export async function registerProduct(
     const book = await insertBookIfMissing(conn, info);
     checkPrice(input.price, book.listPrice);
     const id = await insertMemberProduct(conn, { ...input, sellerId, bookId: book.id, imageUrls: names.map(toUrl) });
+    // 판매 준비 목록에 담아 둔 도서이면 뺀다 (FR-MK-22).
+    await deleteDraft(conn, sellerId, book.id);
     return { id, book, wishers: await findWishers(conn, book.id) };
   }).catch(async (error) => {
     await removeImages(PRODUCT_IMAGES, names);

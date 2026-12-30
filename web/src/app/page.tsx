@@ -1,4 +1,5 @@
 import Form from "next/form";
+import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { Card, Prices, won } from "@/components/book-card";
 import { SearchBox } from "@/components/search-box";
@@ -10,9 +11,14 @@ export default function Home() {
     <main className="mx-auto max-w-3xl px-6 py-12">
       <h1 className="text-3xl font-bold">북네스트</h1>
       <p className="mt-2 mb-6 text-neutral-600">새 책과 중고 책을 한곳에서</p>
-      <Form action="/books" role="search" className="mb-12">
+      <Form action="/books" role="search">
         <SearchBox />
       </Form>
+      <p className="mt-3 mb-12 text-sm">
+        <Link href="/books/ai" className="font-medium text-green-700 underline">
+          제목을 모르면 AI로 책 찾기
+        </Link>
+      </p>
       <Suspense fallback={<p className="text-neutral-600">불러오는 중...</p>}>
         <FeaturedBooks />
       </Suspense>

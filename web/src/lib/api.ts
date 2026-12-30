@@ -565,6 +565,15 @@ export async function findChosen(params: Record<string, string | string[] | unde
 // AI로 글과 사진을 보내는 데 동의하는 내용
 export type AiConsent = { version: string; title: string; content: string; agreed: boolean };
 
+// 판매 준비 목록에 담은 도서
+type ListingDraft = Omit<FoundBook, "publishedDate"> & { bookId: number };
+
+export async function getListingDrafts(path: string): Promise<ListingDraft[]> {
+  const res = (await fetchWithSession("/api/listing-drafts")) ?? redirect(loginPath(path));
+  if (!res.ok) throw new Error(`판매 준비 목록 조회 실패: ${res.status}`);
+  return (await res.json()).books;
+}
+
 type ShelfBook = { bookId: number; isbn: string; title: string; author: string; coverUrl: string | null };
 export type ShelfItem = ShelfBook & {
   status: keyof typeof readingStatuses;

@@ -2,7 +2,12 @@ import express from "express";
 import { requireAdmin, requireLogin } from "./middlewares/auth.ts";
 import { errorHandler, notFound } from "./middlewares/error.ts";
 import { addressesRouter, addressLookupsRouter } from "./modules/addresses/addresses.routes.ts";
-import { aiDescriptionsRouter, aiGradesRouter } from "./modules/ai/ai.routes.ts";
+import {
+  aiDescriptionsRouter,
+  aiGradesRouter,
+  bookRecommendationsRouter,
+  shelfPhotosRouter,
+} from "./modules/ai/ai.routes.ts";
 import { adminBooksRouter, bookLookupsRouter, booksRouter, categoriesRouter } from "./modules/books/books.routes.ts";
 import { adminBuybacksRouter, buybackQuotesRouter, buybackRequestsRouter } from "./modules/buybacks/buybacks.routes.ts";
 import { cartRouter } from "./modules/cart/cart.routes.ts";
@@ -14,6 +19,7 @@ import {
   itemDisputesRouter,
 } from "./modules/disputes/disputes.routes.ts";
 import { healthRouter } from "./modules/health/health.routes.ts";
+import { listingDraftsRouter } from "./modules/listing-drafts/listing-drafts.routes.ts";
 import {
   memberProductsRouter,
   productImagesRouter,
@@ -88,6 +94,9 @@ app.use("/api/review-images", reviewImagesRouter);
 app.use("/api/wishlists", wishlistsRouter);
 app.use("/api/ai-descriptions", aiDescriptionsRouter);
 app.use("/api/ai-grades", aiGradesRouter);
+app.use("/api/shelf-photos", shelfPhotosRouter);
+app.use("/api/book-recommendations", bookRecommendationsRouter);
+app.use("/api/listing-drafts", listingDraftsRouter);
 app.use("/api/cart-items", cartRouter);
 app.use("/api/order-previews", orderPreviewsRouter);
 app.use("/api/orders", ordersRouter);
