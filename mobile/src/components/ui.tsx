@@ -136,6 +136,38 @@ export const Chips = ({
   </View>
 );
 
+type CheckboxProps = {
+  // 옆에 보여줄 글자. 없으면 accessibilityLabel로 무엇을 고르는지 알린다.
+  label?: string;
+  accessibilityLabel?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+};
+
+export const Checkbox = ({
+  label,
+  accessibilityLabel = label,
+  checked,
+  disabled = false,
+  onChange,
+}: CheckboxProps) => (
+  <Pressable
+    accessibilityRole="checkbox"
+    accessibilityLabel={accessibilityLabel}
+    accessibilityState={{ checked, disabled }}
+    disabled={disabled}
+    onPress={() => onChange(!checked)}
+    hitSlop={10}
+    style={[styles.checkbox, disabled && styles.dim]}
+  >
+    <View style={[styles.box, checked && styles.boxOn]}>
+      {checked && <Text style={styles.check}>✓</Text>}
+    </View>
+    {label && <Text style={styles.checkboxText}>{label}</Text>}
+  </Pressable>
+);
+
 const styles = StyleSheet.create({
   button: {
     minHeight: 48,
@@ -168,6 +200,19 @@ const styles = StyleSheet.create({
   loading: { padding: 32 },
   loadError: { gap: 12, paddingVertical: 24 },
   heading: { fontSize: 20, fontWeight: '700', color: colors.text },
+  checkbox: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  box: {
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.subText,
+  },
+  boxOn: { borderColor: colors.green, backgroundColor: colors.green },
+  check: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  checkboxText: { fontSize: 15, color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minHeight: 40,

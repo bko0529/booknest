@@ -6,3 +6,13 @@ export function formatDate(value: string): string {
   const date = new Date(new Date(value).getTime() + KOREA_OFFSET);
   return date.toISOString().slice(0, 10).replaceAll('-', '. ');
 }
+
+// 01012345678 → 010-1234-5678, 021234567 → 02-123-4567
+export const formatPhone = (phone: string) =>
+  phone.replace(/^(02|\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+
+// 묶음 할인의 조건
+export const bundleNote = (amount: number) =>
+  `이 판매자의 책을 2권 이상 함께 사면 ${won(
+    amount,
+  )}을 할인합니다. 상품 금액이 할인 금액보다 클 때 적용합니다.`;

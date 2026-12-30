@@ -8,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { AddToCart } from '../components/AddToCart';
 import { BookCover } from '../components/books';
 import { Button, Heading, LoadError, Loading } from '../components/ui';
 import { getImageUrl } from '../lib/api';
@@ -37,7 +38,12 @@ export function BookScreen({ route }: Props) {
     ['정가', won(book.listPrice)],
   ];
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={styles.content}
+    >
       <View style={styles.top}>
         <View style={styles.cover}>
           <BookCover url={book.coverUrl} />
@@ -134,11 +140,14 @@ function SaleList({ type, book }: { type: SaleType; book: BookDetail }) {
     if (!book.newProduct) {
       return <Text style={styles.sub}>지금 판매하는 새 책이 없습니다.</Text>;
     }
-    const { price, status } = book.newProduct;
+    const { id, price, status } = book.newProduct;
     return (
       <Row price={price}>
         {status === 'ON_SALE' ? (
-          <Text style={styles.text}>재고 있음</Text>
+          <>
+            <Text style={styles.text}>재고 있음</Text>
+            <AddToCart productId={id} title={book.title} withQuantity />
+          </>
         ) : (
           <Text style={styles.soldOut}>품절</Text>
         )}
@@ -152,6 +161,7 @@ function SaleList({ type, book }: { type: SaleType; book: BookDetail }) {
       book.buybackProducts.map(product => (
         <Row key={product.id} price={product.price}>
           <Text style={styles.text}>등급 {grades[product.grade]}</Text>
+          <AddToCart productId={product.id} title={book.title} />
         </Row>
       ))
     );
@@ -186,6 +196,7 @@ function SaleList({ type, book }: { type: SaleType; book: BookDetail }) {
           urls={product.imageUrls ?? []}
           label={`${product.sellerNickname}님의 상품 사진`}
         />
+        <AddToCart productId={product.id} title={book.title} />
       </Row>
     ))
   );

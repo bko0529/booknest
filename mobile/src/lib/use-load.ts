@@ -1,3 +1,4 @@
+import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getJson } from './api';
 
@@ -104,4 +105,21 @@ export function usePages<Item extends { id: number }>(
     reload: () => load(1),
     loadMore: () => load(state.page + 1),
   };
+}
+
+// 다른 화면에 갔다가 돌아왔을 때만 부른다. 처음 열 때는 부르지 않는다.
+export function useReturn(callback: () => void) {
+  const left = useRef(false);
+  const latest = useRef(callback);
+  useEffect(() => {
+    latest.current = callback;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      if (left.current) latest.current();
+      return () => {
+        left.current = true;
+      };
+    }, []),
+  );
 }
