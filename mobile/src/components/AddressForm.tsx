@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
-import { getJson, postJson, toQuery } from '../lib/api';
+import { getJson, postJson, putJson, toQuery } from '../lib/api';
+import { formatPhone } from '../lib/format';
+import type { Address } from '../lib/types';
 import { colors } from '../theme';
 import { Button, Checkbox, ErrorText, Field } from './ui';
+
+export const MAX_ADDRESSES = 5;
 
 const emptyValues = {
   recipient: '',
@@ -34,16 +38,34 @@ function check(values: Values): Errors {
 }
 
 type Props = {
+  // 있으면 수정하고, 없으면 새로 등록한다.
+  address?: Address;
   // 첫 배송지는 서버가 기본 배송지로 지정한다.
-  first: boolean;
-  onSaved: (id: number) => void;
+  first?: boolean;
+  // 새로 등록했으면 그 배송지 번호를 넘긴다.
+  onSaved: (newId?: number) => void;
   onCancel: () => void;
 };
 
-// 새 배송지를 등록한다 (FR-OR-05).
-export function AddressForm({ first, onSaved, onCancel }: Props) {
-  const [values, setValues] = useState(emptyValues);
-  const [isDefault, setIsDefault] = useState(first);
+// 배송지를 등록하거나 수정한다 (FR-OR-05).
+export function AddressForm({
+  address,
+  first = false,
+  onSaved,
+  onCancel,
+}: Props) {
+  const [values, setValues] = useState<Values>(() =>
+    address
+      ? {
+          recipient: address.recipient,
+          phone: formatPhone(address.phone),
+          zipcode: address.zipcode,
+          address: address.address,
+          addressDetail: address.addressDetail,
+        }
+      : emptyValues,
+  );
+  const [isDefault, setIsDefault] = useState(address?.isDefault ?? first);
   const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
 
@@ -60,12 +82,12 @@ export function AddressForm({ first, onSaved, onCancel }: Props) {
     setErrors(invalid);
     if (Object.keys(invalid).length > 0) return;
     setPending(true);
-    const result = await postJson<{ id: number }>('/api/addresses', {
-      ...values,
-      isDefault,
-    });
+    const body = { ...values, isDefault };
+    const result = address
+      ? await putJson<null>(`/api/addresses/${address.id}`, body)
+      : await postJson<{ id: number }>('/api/addresses', body);
     setPending(false);
-    if (result.ok) onSaved(result.data.id);
+    if (result.ok) onSaved(result.data?.id);
     else setErrors({ form: result.error.message });
   }
 
@@ -105,11 +127,15 @@ export function AddressForm({ first, onSaved, onCancel }: Props) {
       )}
       <ErrorText>{errors.form}</ErrorText>
       <Button
-        title={pending ? '저장하는 중...' : '등록'}
+        title={pending ? '저장하는 중...' : address ? '수정' : '등록'}
         disabled={pending}
         onPress={save}
       />
-      <Button title="등록 취소" kind="line" onPress={onCancel} />
+      <Button
+        title={address ? '수정 취소' : '등록 취소'}
+        kind="line"
+        onPress={onCancel}
+      />
     </View>
   );
 }

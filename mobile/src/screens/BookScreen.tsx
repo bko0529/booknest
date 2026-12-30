@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { AddToCart } from '../components/AddToCart';
 import { BookCover } from '../components/books';
+import { BookWish } from '../components/WishControls';
 import { Button, Heading, LoadError, Loading } from '../components/ui';
 import { getImageUrl } from '../lib/api';
 import { formatDate, won } from '../lib/format';
@@ -67,6 +68,7 @@ export function BookScreen({ route }: Props) {
           ))}
         </View>
       </View>
+      <BookWish book={book} />
       <Sales book={book} />
       <TextSection title="책 소개" text={book.description} />
       <TextSection title="목차" text={book.toc} />

@@ -1,44 +1,33 @@
 import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
-import { Button, ErrorText, Field, Heading } from '../components/ui';
-import { type ApiError, postJson } from '../lib/api';
+import { PersonFields } from '../components/PersonFields';
+import {
+  Button,
+  ErrorText,
+  Field,
+  FormScreen,
+  Heading,
+} from '../components/ui';
+import type { ApiError } from '../lib/api';
+import { emptyPerson, validatePerson, verifyPerson } from '../lib/identity';
 import { useSession } from '../lib/session';
-import { colors } from '../theme';
-
-const emptyValues = {
-  email: '',
-  password: '',
-  name: '',
-  birthDate: '',
-  phone: '',
-};
-type FieldName = keyof typeof emptyValues;
-type Errors = Partial<Record<FieldName | 'form', string>>;
 
 // 이 오류를 받으면 본인인증을 해야 로그인할 수 있다.
-const purposes: Record<string, string> = {
+const purposes: Record<string, 'UNLOCK_LOGIN' | 'REACTIVATE'> = {
   LOGIN_LOCKED: 'UNLOCK_LOGIN',
   ACCOUNT_DORMANT: 'REACTIVATE',
 };
 
-// 20000102 → 2000-01-02
-const toDate = (value: string) =>
-  value.replace(/\D/g, '').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3');
+const emptyValues = { email: '', password: '', ...emptyPerson };
+type Values = typeof emptyValues;
+type FieldName = keyof Values;
+type Errors = Partial<Record<FieldName | 'form', string>>;
 
 // 서버도 같은 규칙으로 다시 검사한다.
-function validate(values: typeof emptyValues, needsIdentity: boolean): Errors {
-  const errors: Errors = {};
+function validate(values: Values, needsIdentity: boolean): Errors {
+  const errors: Errors = needsIdentity ? validatePerson(values) : {};
   if (!values.email.trim()) errors.email = '이메일을 입력해 주세요.';
   if (!values.password) errors.password = '비밀번호를 입력해 주세요.';
-  if (!needsIdentity) return errors;
-  if (!values.name.trim()) errors.name = '이름을 입력해 주세요.';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(toDate(values.birthDate))) {
-    errors.birthDate = '생년월일을 숫자 8자리로 입력해 주세요.';
-  }
-  if (!/^01[016789]\d{7,8}$/.test(values.phone.replace(/[\s-]/g, ''))) {
-    errors.phone = '전화번호를 확인해 주세요. 예: 010-1234-5678';
-  }
   return errors;
 }
 
@@ -47,7 +36,9 @@ export function LoginScreen() {
   const { login } = useSession();
   const [values, setValues] = useState(emptyValues);
   const [errors, setErrors] = useState<Errors>({});
-  const [purpose, setPurpose] = useState<string | null>(null);
+  const [purpose, setPurpose] = useState<'UNLOCK_LOGIN' | 'REACTIVATE' | null>(
+    null,
+  );
   const [pending, setPending] = useState(false);
 
   function change(name: FieldName, value: string) {
@@ -58,12 +49,9 @@ export function LoginScreen() {
   }
 
   async function requestLogin(): Promise<ApiError | null> {
-    const { email, password, name, birthDate, phone } = values;
+    const { email, password } = values;
     if (!purpose) return login({ email, password });
-    const verified = await postJson<{ verificationToken: string }>(
-      '/api/identity-verifications',
-      { purpose, name, birthDate: toDate(birthDate), phone },
-    );
+    const verified = await verifyPerson(purpose, values);
     if (!verified.ok) return verified.error;
     return login({ email, password, ...verified.data });
   }
@@ -90,12 +78,7 @@ export function LoginScreen() {
   });
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      // 키보드가 입력칸을 가리지 않게 화면을 올린다.
-      automaticallyAdjustKeyboardInsets
-      contentContainerStyle={styles.content}
-    >
+    <FormScreen>
       <Field
         {...field('email')}
         label="이메일 (아이디)"
@@ -119,23 +102,7 @@ export function LoginScreen() {
       {purpose && (
         <>
           <Heading>본인인증</Heading>
-          <Field {...field('name')} label="이름" maxLength={50} />
-          <Field
-            {...field('birthDate')}
-            label="생년월일"
-            placeholder="예: 20000102"
-            keyboardType="number-pad"
-            maxLength={10}
-          />
-          <Field
-            {...field('phone')}
-            label="전화번호"
-            keyboardType="phone-pad"
-            maxLength={20}
-          />
-          <Text style={styles.sub}>
-            테스트용 인증입니다. 실제로 본인을 확인하지 않습니다.
-          </Text>
+          <PersonFields values={values} errors={errors} onChange={change} />
         </>
       )}
       <Button
@@ -149,14 +116,21 @@ export function LoginScreen() {
         disabled={pending}
         onPress={submit}
       />
-      <Text style={styles.sub}>
-        회원가입, 아이디 찾기, 비밀번호 재설정은 북네스트 웹에서 할 수 있습니다.
-      </Text>
-    </ScrollView>
+      <Button
+        title="회원가입"
+        kind="line"
+        onPress={() => navigation.navigate('Signup')}
+      />
+      <Button
+        title="아이디 찾기"
+        kind="line"
+        onPress={() => navigation.navigate('FindEmail')}
+      />
+      <Button
+        title="비밀번호 재설정"
+        kind="line"
+        onPress={() => navigation.navigate('ResetPassword')}
+      />
+    </FormScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: { padding: 20, gap: 16 },
-  sub: { fontSize: 14, lineHeight: 20, color: colors.subText },
-});

@@ -53,7 +53,9 @@ function OrderComplete({ id }: { id: number }) {
       <Button
         title="다른 책 보기"
         kind="line"
-        onPress={() => navigation.navigate('Tabs', { screen: 'Search' })}
+        onPress={() =>
+          navigation.navigate('Tabs', { screen: 'Search' }, { pop: true })
+        }
       />
     </View>
   );

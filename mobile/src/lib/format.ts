@@ -1,3 +1,5 @@
+import type { Address } from './types';
+
 export const won = (value: number) => `${value.toLocaleString('ko-KR')}원`;
 
 // 2026-12-30T01:02:03.000Z → 2026. 12. 30. 휴대폰이 어느 나라에 있어도 한국 날짜로 보여준다.
@@ -10,6 +12,9 @@ export function formatDate(value: string): string {
 // 01012345678 → 010-1234-5678, 021234567 → 02-123-4567
 export const formatPhone = (phone: string) =>
   phone.replace(/^(02|\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+
+export const fullAddress = ({ zipcode, address, addressDetail }: Address) =>
+  `(${zipcode}) ${address} ${addressDetail}`;
 
 // 묶음 할인의 조건
 export const bundleNote = (amount: number) =>

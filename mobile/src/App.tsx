@@ -5,17 +5,28 @@ import { StatusBar, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from './lib/session';
 import { AccountScreen } from './screens/AccountScreen';
+import { AddressesScreen } from './screens/AddressesScreen';
 import { BookScreen } from './screens/BookScreen';
 import { CancelItemScreen } from './screens/CancelItemScreen';
 import { CartScreen } from './screens/CartScreen';
 import { CheckoutScreen } from './screens/CheckoutScreen';
+import { FindEmailScreen } from './screens/FindEmailScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
 import { OrderCompleteScreen } from './screens/OrderCompleteScreen';
 import { OrderScreen } from './screens/OrderScreen';
 import { OrdersScreen } from './screens/OrdersScreen';
+import { PasswordScreen } from './screens/PasswordScreen';
+import { PhoneScreen } from './screens/PhoneScreen';
+import { PointsScreen } from './screens/PointsScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
+import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 import { SearchScreen } from './screens/SearchScreen';
+import { SettlementAccountScreen } from './screens/SettlementAccountScreen';
+import { SignupScreen } from './screens/SignupScreen';
+import { WishlistScreen } from './screens/WishlistScreen';
+import { WithdrawalScreen } from './screens/WithdrawalScreen';
 import { colors } from './theme';
 
 const styles = StyleSheet.create({
@@ -40,7 +51,7 @@ const Tabs = createBottomTabNavigator({
       options: { title: '도서 검색', tabBarLabel: '검색' },
     },
     Cart: { screen: CartScreen, options: { title: '장바구니' } },
-    Account: { screen: AccountScreen, options: { title: '내 정보' } },
+    Account: { screen: AccountScreen, options: { title: '마이페이지' } },
   },
 });
 
@@ -61,7 +72,24 @@ const RootStack = createNativeStackNavigator({
       screen: NotificationsScreen,
       options: { title: '알림함' },
     },
+    Wishlist: { screen: WishlistScreen, options: { title: '관심 도서' } },
+    Points: { screen: PointsScreen, options: { title: '적립금 내역' } },
+    Addresses: { screen: AddressesScreen, options: { title: '배송지 관리' } },
+    SettlementAccount: {
+      screen: SettlementAccountScreen,
+      options: { title: '정산 계좌' },
+    },
+    Profile: { screen: ProfileScreen, options: { title: '계정 정보' } },
+    Password: { screen: PasswordScreen, options: { title: '비밀번호 변경' } },
+    Phone: { screen: PhoneScreen, options: { title: '전화번호 변경' } },
+    Withdrawal: { screen: WithdrawalScreen, options: { title: '회원 탈퇴' } },
     Login: { screen: LoginScreen, options: { title: '로그인' } },
+    Signup: { screen: SignupScreen, options: { title: '회원가입' } },
+    FindEmail: { screen: FindEmailScreen, options: { title: '아이디 찾기' } },
+    ResetPassword: {
+      screen: ResetPasswordScreen,
+      options: { title: '비밀번호 재설정' },
+    },
   },
 });
 

@@ -152,7 +152,7 @@ const openOrder = async () => {
   answers['/api/orders'] = {
     body: { ...page, orders: [{ ...orderDetail(), items: [orderedItem] }] },
   };
-  await press('내 정보');
+  await press('마이페이지');
   await press('주문 내역');
   await press('주문 상세 보기');
 };
@@ -342,7 +342,7 @@ test('알림을 누르면 읽음으로 바꾸고 관련 화면으로 간다', as
   };
   answers['/api/notifications/1'] = ok;
   answers['/api/notifications/2'] = ok;
-  await press('내 정보');
+  await press('마이페이지');
   await press('알림함 (읽지 않음 2)');
   await press('새 가격 제안');
   expect(text()).toContain('자세한 내용은 북네스트 웹에서 볼 수 있습니다.');
@@ -363,7 +363,7 @@ test('모든 알림을 한 번에 읽음으로 바꾼다', async () => {
   answers['/api/notifications'] = {
     body: { ...page, notifications: [notice] },
   };
-  await press('내 정보');
+  await press('마이페이지');
   await press('알림함 (읽지 않음 2)');
   expect(text()).toContain('새 알림');
   answers['/api/notifications'] = {

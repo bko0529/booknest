@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getJson } from '../lib/api';
-import { formatPhone } from '../lib/format';
+import { formatPhone, fullAddress } from '../lib/format';
 import type { Address } from '../lib/types';
 import { colors } from '../theme';
-import { AddressForm } from './AddressForm';
+import { AddressForm, MAX_ADDRESSES } from './AddressForm';
 import { Button, ErrorText, Field, Heading } from './ui';
-
-const MAX_ADDRESSES = 5;
 
 export type Delivery = {
   addressId?: number;
@@ -46,7 +44,7 @@ export function DeliverySection({
   }
 
   // 새로 등록한 배송지를 바로 고른다.
-  async function saved(newId: number) {
+  async function saved(newId?: number) {
     setOpen(undefined);
     setError(undefined);
     const result = await getJson<{ addresses: Address[] }>('/api/addresses');
@@ -141,9 +139,6 @@ export function DeliverySection({
     </View>
   );
 }
-
-const fullAddress = ({ zipcode, address, addressDetail }: Address) =>
-  `(${zipcode}) ${address} ${addressDetail}`;
 
 const styles = StyleSheet.create({
   section: { gap: 12 },

@@ -26,6 +26,8 @@ type Session = {
   ready: boolean;
   login: (input: LoginInput) => Promise<ApiError | null>;
   logout: () => Promise<void>;
+  // 서버에서 이미 로그인이 풀렸을 때 이 휴대폰에 저장된 로그인만 지운다.
+  forget: () => Promise<void>;
 };
 
 const service = 'booknest.session';
@@ -93,13 +95,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   async function logout(): Promise<void> {
     // 서버에 연결되지 않아도 이 휴대폰에서는 로그아웃한다.
     await postJson('/api/auth/logout');
+    await forget();
+  }
+
+  async function forget(): Promise<void> {
     setToken(null);
     setUser(null);
     await removeSession().catch(() => {});
   }
 
   return (
-    <SessionContext value={{ user, ready, login, logout }}>
+    <SessionContext value={{ user, ready, login, logout, forget }}>
       {children}
     </SessionContext>
   );
