@@ -581,7 +581,7 @@ export type ShelfItem = ShelfBook & {
   finishedOn: string | null;
   noteCount: number;
 };
-export type Shelf = Omit<Page, "total"> & {
+export type Shelf = Page & {
   status: ShelfItem["status"];
   counts: Record<ShelfItem["status"], number>;
   items: ShelfItem[];

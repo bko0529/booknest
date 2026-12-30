@@ -44,8 +44,12 @@ type Pages<Item, Extra> = {
   data?: Extra;
 };
 
+// 책 목록처럼 id가 없으면 도서 번호로 같은 것인지 알아본다.
+type Keyed = { id: number } | { bookId: number };
+const keyOf = (item: Keyed) => ('id' in item ? item.id : item.bookId);
+
 // 여러 쪽으로 나뉜 목록을 이어서 받는다. name은 응답에서 목록이 든 이름이다. 예: { books: [...], total, page, pageSize }
-export function usePages<Item extends { id: number }, Extra = unknown>(
+export function usePages<Item extends Keyed, Extra = unknown>(
   path: string,
   name: string,
 ) {
@@ -84,7 +88,7 @@ export function usePages<Item extends { id: number }, Extra = unknown>(
         const { total, pageSize } = result.data;
         // 받는 사이에 목록이 밀려 같은 것이 또 오면 뺀다.
         const added = result.data[name].filter(
-          item => !old.some(({ id }) => id === item.id),
+          item => !old.some(other => keyOf(other) === keyOf(item)),
         );
         return {
           items: [...old, ...added],

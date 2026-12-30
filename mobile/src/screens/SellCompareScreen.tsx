@@ -1,4 +1,7 @@
-import { useNavigation } from '@react-navigation/native';
+import {
+  type StaticScreenProps,
+  useNavigation,
+} from '@react-navigation/native';
 import { type ReactNode, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BookPicker, ChosenBook } from '../components/BookPicker';
@@ -17,15 +20,30 @@ import type { FoundBook, Grade, SellComparison } from '../lib/types';
 import { useLoad } from '../lib/use-load';
 import { colors } from '../theme';
 
-export const SellCompareScreen = () => (
+// 내 책장에서 왔으면 도서가 정해져 있다.
+type Props = StaticScreenProps<{ isbn: string } | undefined>;
+
+export const SellCompareScreen = ({ route }: Props) => (
   <LoginRequired>
-    <Compare />
+    {route.params ? <CompareIsbn isbn={route.params.isbn} /> : <Compare />}
   </LoginRequired>
 );
 
+function CompareIsbn({ isbn }: { isbn: string }) {
+  const { data, error, reload } = useLoad<{ books: FoundBook[] }>(
+    `/api/book-lookups?${toQuery([['query', isbn]])}`,
+  );
+  if (data) return <Compare initial={data.books.find(b => b.isbn === isbn)} />;
+  return (
+    <FormScreen>
+      {error ? <LoadError message={error} onRetry={reload} /> : <Loading />}
+    </FormScreen>
+  );
+}
+
 // 북네스트에 팔 때와 회원에게 팔 때 받을 금액을 비교한다 (FR-MK-16).
-function Compare() {
-  const [book, setBook] = useState<FoundBook>();
+function Compare({ initial }: { initial?: FoundBook }) {
+  const [book, setBook] = useState(initial);
   const [grade, setGrade] = useState<Grade>();
   return (
     <FormScreen>

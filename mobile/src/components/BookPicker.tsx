@@ -33,12 +33,13 @@ export const ChosenBook = ({ book, onReset }: ChosenProps) => (
   </View>
 );
 
-// 팔 도서를 ISBN, 제목, 바코드로 찾아 하나를 고른다. 지금 팔지 않는 도서도 나온다.
+type PickerProps = { label?: string; onSelect: (book: FoundBook) => void };
+
+// 도서를 ISBN, 제목, 바코드로 찾아 하나를 고른다. 지금 팔지 않는 도서도 나온다.
 export function BookPicker({
+  label = '팔 도서 찾기 (ISBN 또는 제목)',
   onSelect,
-}: {
-  onSelect: (book: FoundBook) => void;
-}) {
+}: PickerProps) {
   const [query, setQuery] = useState('');
   const [books, setBooks] = useState<FoundBook[]>();
   const [error, setError] = useState<string>();
@@ -66,7 +67,7 @@ export function BookPicker({
   return (
     <View style={styles.picker}>
       <Field
-        label="팔 도서 찾기 (ISBN 또는 제목)"
+        label={label}
         hint="ISBN은 책 뒤표지 바코드 아래의 숫자 13자리입니다. 제목으로 나오지 않으면 ISBN으로 찾아 주세요."
         value={query}
         error={error}

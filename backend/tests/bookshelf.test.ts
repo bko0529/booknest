@@ -70,7 +70,7 @@ describe("내 책장 (FR-RD-01)", () => {
     expect((await add(isbn)).body).toEqual({ bookId: book });
     expect((await add(await isbnOf(done), "DONE")).status).toBe(201);
     expect(await shelf()).toEqual({
-      status: "READING", counts: { READING: 1, DONE: 1 }, page: 1, pageSize: 20,
+      status: "READING", counts: { READING: 1, DONE: 1 }, total: 1, page: 1, pageSize: 20,
       items: [
         {
           bookId: book, isbn, title: "달빛 서점", author: "한지우", coverUrl: "/cover.jpg", status: "READING",

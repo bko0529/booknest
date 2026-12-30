@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 문장 카드를 다른 앱에 보낼 수 있게, react-native-share가 읽는 폴더를 앱의 임시 폴더로 바꾼다.
+     이미지는 두 임시 폴더 중 빈 곳이 많은 쪽에 만들어진다. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="cache" path="/" />
+    <external-cache-path name="external_cache" path="/" />
+</paths>

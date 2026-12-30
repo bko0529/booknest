@@ -22,7 +22,7 @@ export const notOnShelf = () => new AppError(404, "SHELF_ITEM_NOT_FOUND", "ë‚´ ì
 
 export async function getShelf(userId: number, status: ReadingStatus, page: number) {
   const [counts, items] = await Promise.all([countShelf(userId), findShelf(userId, status, page, PAGE_SIZE)]);
-  return { status, counts, items, page, pageSize: PAGE_SIZE };
+  return { status, counts, items, total: counts[status], page, pageSize: PAGE_SIZE };
 }
 
 export async function getShelfItem(userId: number, bookId: number) {

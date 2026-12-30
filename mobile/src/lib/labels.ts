@@ -99,3 +99,4 @@ export const settlementStatuses = {
   DONE: '정산 완료',
   HOLD: '정산 보류',
 };
+export const readingStatuses = { READING: '읽는 중', DONE: '다 읽음' };

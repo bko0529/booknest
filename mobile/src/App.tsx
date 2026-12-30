@@ -5,8 +5,10 @@ import { StatusBar, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from './lib/session';
 import { AccountScreen } from './screens/AccountScreen';
+import { AddShelfBookScreen } from './screens/AddShelfBookScreen';
 import { AddressesScreen } from './screens/AddressesScreen';
 import { BookScreen } from './screens/BookScreen';
+import { BookshelfScreen } from './screens/BookshelfScreen';
 import { BundleDiscountScreen } from './screens/BundleDiscountScreen';
 import { BuybackRequestScreen } from './screens/BuybackRequestScreen';
 import { BuybackScreen } from './screens/BuybackScreen';
@@ -35,8 +37,10 @@ import { ReturnItemScreen } from './screens/ReturnItemScreen';
 import { SalesScreen } from './screens/SalesScreen';
 import { SearchScreen } from './screens/SearchScreen';
 import { SellCompareScreen } from './screens/SellCompareScreen';
+import { SentenceCardScreen } from './screens/SentenceCardScreen';
 import { SettlementAccountScreen } from './screens/SettlementAccountScreen';
 import { SettlementsScreen } from './screens/SettlementsScreen';
+import { ShelfBookScreen } from './screens/ShelfBookScreen';
 import { ShopOrdersScreen } from './screens/ShopOrdersScreen';
 import { SignupScreen } from './screens/SignupScreen';
 import { WishlistScreen } from './screens/WishlistScreen';
@@ -124,6 +128,13 @@ const RootStack = createNativeStackNavigator({
     Settlements: {
       screen: SettlementsScreen,
       options: { title: '정산 내역' },
+    },
+    Bookshelf: { screen: BookshelfScreen, options: { title: '내 책장' } },
+    AddShelfBook: { screen: AddShelfBookScreen, options: { title: '책 담기' } },
+    ShelfBook: { screen: ShelfBookScreen, options: { title: '독서 기록' } },
+    SentenceCard: {
+      screen: SentenceCardScreen,
+      options: { title: '문장 카드' },
     },
     Profile: { screen: ProfileScreen, options: { title: '계정 정보' } },
     Password: { screen: PasswordScreen, options: { title: '비밀번호 변경' } },
