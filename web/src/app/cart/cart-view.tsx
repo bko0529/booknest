@@ -192,6 +192,13 @@ export function CartView({ initialCart }: { initialCart: Cart }) {
         >
           선택 상품 구매
         </button>
+        {chosen.length >= 2 && (
+          <p className="mt-4 text-center">
+            <Link href={`/cart/combination?selected=${chosen.join(",")}`} className="font-medium text-green-700 underline">
+              선택한 책으로 제일 싼 조합 찾기
+            </Link>
+          </p>
+        )}
       </section>
       <ErrorText>{error && error.productId === undefined ? error.message : undefined}</ErrorText>
     </div>

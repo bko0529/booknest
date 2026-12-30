@@ -1,4 +1,4 @@
-const FREE_SHIPPING_AMOUNT = 20_000;
+export const FREE_SHIPPING_AMOUNT = 20_000;
 const BOOKNEST_SHIPPING_FEE = 2_500;
 
 export type ShippingItem = { price: number; quantity: number; shippingFee: number | null };

@@ -10,6 +10,7 @@ import {
 } from "./modules/ai/ai.routes.ts";
 import { adminBooksRouter, bookLookupsRouter, booksRouter, categoriesRouter } from "./modules/books/books.routes.ts";
 import { adminBuybacksRouter, buybackQuotesRouter, buybackRequestsRouter } from "./modules/buybacks/buybacks.routes.ts";
+import { cartCombinationsRouter } from "./modules/cart-combinations/cart-combinations.routes.ts";
 import { cartRouter } from "./modules/cart/cart.routes.ts";
 import { adminDeliveriesRouter, carriersRouter, deliveriesRouter } from "./modules/deliveries/deliveries.routes.ts";
 import {
@@ -98,6 +99,7 @@ app.use("/api/shelf-photos", shelfPhotosRouter);
 app.use("/api/book-recommendations", bookRecommendationsRouter);
 app.use("/api/listing-drafts", listingDraftsRouter);
 app.use("/api/cart-items", cartRouter);
+app.use("/api/cart-combinations", cartCombinationsRouter);
 app.use("/api/order-previews", orderPreviewsRouter);
 app.use("/api/orders", ordersRouter);
 app.use("/api/order-items", orderItemsRouter, itemReturnsRouter, itemDisputesRouter);
