@@ -36,7 +36,7 @@ function check(values: Values, imageCount: number, listPrice: number): Errors {
 type Props = {
   listPrice: number;
   // product가 있으면 수정, isbn이 있으면 등록
-  target: { product: MyProduct } | { isbn: string };
+  target: { product: MyProduct } | { isbn: string; grade?: MyProduct["grade"] };
   onSaved?: () => void;
 };
 
@@ -46,7 +46,7 @@ export function ProductForm({ listPrice, target, onSaved }: Props) {
   const ready = useReady();
   const [pending, startTransition] = useTransition();
   const [values, setValues] = useState<Values>({
-    grade: product?.grade ?? "",
+    grade: "isbn" in target ? (target.grade ?? "") : target.product.grade,
     description: product?.description ?? "",
     ownerNote: product?.ownerNote ?? "",
     price: product ? String(product.price) : "",

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Card, Prices } from "@/components/book-card";
+import { TargetPrice } from "@/components/target-price";
 import { WishButton } from "@/components/wish-button";
 import { getWishlist, requireMe } from "@/lib/api";
 
@@ -44,6 +45,9 @@ async function Wishlist() {
             {/* 칸 전체를 덮은 도서 링크보다 위에 두어 버튼이 눌리게 한다. */}
             <div className="relative z-10 mt-2 w-fit">
               <WishButton bookId={book.id} title={book.title} wished />
+              <div className="mt-2">
+                <TargetPrice bookId={book.id} title={book.title} listPrice={book.listPrice} targetPrice={book.targetPrice} />
+              </div>
             </div>
           </Card>
         ))}

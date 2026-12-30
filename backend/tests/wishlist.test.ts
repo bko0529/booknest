@@ -71,8 +71,8 @@ describe("관심 도서 등록 (FR-SC-07)", () => {
     await insert("wishlists", { user_id: me.id, book_id: old, created_at: "2024-01-01 00:00:00" });
     await add(recent);
     expect(await list()).toEqual([
-      { id: recent, title: "판매중", author: "저자", publisher: "출판사", coverUrl: null, newPrice: 18000, newStatus: "ON_SALE", usedLowestPrice: 7000 },
-      { id: old, title: "상품 없음", author: "저자", publisher: "출판사", coverUrl: null, newPrice: null, newStatus: null, usedLowestPrice: null },
+      { id: recent, title: "판매중", author: "저자", publisher: "출판사", coverUrl: null, newPrice: 18000, newStatus: "ON_SALE", usedLowestPrice: 7000, listPrice: 20000, targetPrice: null },
+      { id: old, title: "상품 없음", author: "저자", publisher: "출판사", coverUrl: null, newPrice: null, newStatus: null, usedLowestPrice: null, listPrice: 20000, targetPrice: null },
     ]);
   });
 

@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import { AddressPicker } from "@/components/address-picker";
 import { won } from "@/components/book-card";
 import { ErrorText } from "@/components/field";
-import type { Address, FoundBook, SettlementAccount } from "@/lib/api";
+import type { Address, Chosen, FoundBook, SettlementAccount } from "@/lib/api";
 import { grades } from "@/lib/labels";
 import { loginPath } from "@/lib/login-path";
 import { postJson } from "@/lib/post";
@@ -19,9 +19,9 @@ const MIN_AMOUNT = 10_000;
 // price가 null이면 담은 뒤에 매입하지 않게 된 책이다.
 type Line = { key: number; book: FoundBook; grade: Grade; price: number | null };
 type PayoutMethod = "CASH" | "POINT";
-type Props = { addresses: Address[]; account: SettlementAccount | null };
+type Props = { addresses: Address[]; account: SettlementAccount | null; initial?: Chosen };
 
-export function SellForm({ addresses, account }: Props) {
+export function SellForm({ addresses, account, initial }: Props) {
   const router = useRouter();
   const ready = useReady();
   const [lines, setLines] = useState<Line[]>([]);
@@ -75,7 +75,7 @@ export function SellForm({ addresses, account }: Props) {
   return (
     <div className="space-y-10">
       <div>
-        <FindQuote full={lines.length >= MAX_BOOKS} onAdd={add} />
+        <FindQuote key={initial && `${initial.book.isbn}-${initial.grade}`} initial={initial} full={lines.length >= MAX_BOOKS} onAdd={add} />
       </div>
 
       <section>
