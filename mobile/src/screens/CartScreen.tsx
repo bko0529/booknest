@@ -10,6 +10,7 @@ import {
   Checkbox,
   ErrorText,
   Heading,
+  LinkText,
   LoadError,
   Loading,
 } from '../components/ui';
@@ -121,6 +122,16 @@ function CartContent() {
               ? '북네스트 배송'
               : `${group.sellerNickname}님 배송`}
           </Heading>
+          {group.sellerId !== null && (
+            <LinkText
+              label={`${group.sellerNickname}님의 다른 책 보기`}
+              onPress={() =>
+                navigation.navigate('Seller', { id: group.sellerId! })
+              }
+            >
+              이 판매자의 다른 책 보기
+            </LinkText>
+          )}
           <Text style={styles.sub}>
             {group.sellerId === null
               ? '상품 금액이 20,000원 이상이면 무료 배송입니다.'
@@ -203,6 +214,19 @@ function CartContent() {
             })
           }
         />
+        {chosen.length >= 2 && (
+          <Button
+            title="제일 싼 조합 찾기"
+            kind="line"
+            disabled={busy}
+            onPress={() =>
+              navigation.navigate('Combination', {
+                productIds: chosenIds,
+                titles: [...new Set(chosen.map(item => item.title))],
+              })
+            }
+          />
+        )}
       </View>
       {error && <LoadError message={error} onRetry={reload} />}
     </ScrollView>

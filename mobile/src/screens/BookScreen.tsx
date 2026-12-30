@@ -1,4 +1,4 @@
-import type { StaticScreenProps } from '@react-navigation/native';
+import { type StaticScreenProps, useNavigation } from '@react-navigation/native';
 import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AddToCart } from '../components/AddToCart';
@@ -7,11 +7,23 @@ import { MyReview } from '../components/MyReview';
 import { OfferPrice, OffersError } from '../components/OfferPrice';
 import { Photos } from '../components/Photos';
 import { BookWish } from '../components/WishControls';
-import { Button, Heading, LoadError, Loading } from '../components/ui';
+import {
+  Button,
+  Heading,
+  LinkText,
+  LoadError,
+  Loading,
+} from '../components/ui';
 import { formatDate, won } from '../lib/format';
 import { grades, productTypes } from '../lib/labels';
 import { useSession } from '../lib/session';
-import type { BookDetail, MyOffer, Review, SaleType } from '../lib/types';
+import type {
+  BookDetail,
+  MemberProduct,
+  MyOffer,
+  Review,
+  SaleType,
+} from '../lib/types';
 import { useLoad, usePages, useReturn } from '../lib/use-load';
 import { colors } from '../theme';
 
@@ -20,6 +32,8 @@ type Props = StaticScreenProps<{ id: number }>;
 export function BookScreen({ route }: Props) {
   const { id } = route.params;
   const { data: book, error, reload } = useLoad<BookDetail>(`/api/books/${id}`);
+  // 질문하거나 사고 돌아오면 바뀐 내용을 보여준다.
+  useReturn(reload);
   if (!book) {
     return (
       <View style={styles.content}>
@@ -212,13 +226,16 @@ const MemberList = ({ book, offers, onOffered }: MemberListProps) => (
             : '무료 배송'
         }
         footer={
-          offers && (
-            <OfferPrice
-              product={product}
-              offer={offers.find(({ productId }) => productId === product.id)}
-              onSent={() => onOffered?.()}
-            />
-          )
+          <>
+            {offers && (
+              <OfferPrice
+                product={product}
+                offer={offers.find(({ productId }) => productId === product.id)}
+                onSent={() => onOffered?.()}
+              />
+            )}
+            <ProductLinks product={product} />
+          </>
         }
       >
         <Text style={styles.text}>등급 {grades[product.grade]}</Text>
@@ -243,6 +260,38 @@ const MemberList = ({ book, offers, onOffered }: MemberListProps) => (
     ))}
   </>
 );
+
+// 판매자의 다른 책, 상품 질문, 신고 (FR-SC-09, FR-MK-18, FR-MK-12)
+function ProductLinks({ product }: { product: MemberProduct }) {
+  const navigation = useNavigation();
+  const { user } = useSession();
+  const { id: productId, sellerId } = product;
+  const name = `${product.sellerNickname}님의 중고 ${won(product.price)}`;
+  return (
+    <View style={styles.links}>
+      <LinkText
+        label={`${name} 질문 ${product.questionCount}개 보기`}
+        onPress={() => navigation.navigate('Questions', { productId })}
+      >
+        {`질문 ${product.questionCount}개`}
+      </LinkText>
+      <LinkText
+        label={`${product.sellerNickname}님의 다른 책 보기`}
+        onPress={() => navigation.navigate('Seller', { id: sellerId })}
+      >
+        판매자의 다른 책
+      </LinkText>
+      {user?.id !== sellerId && (
+        <LinkText
+          label={`${name} 신고`}
+          onPress={() => navigation.navigate('Report', { productId, name })}
+        >
+          신고
+        </LinkText>
+      )}
+    </View>
+  );
+}
 
 type RowProps = {
   price: number;
@@ -343,6 +392,7 @@ const styles = StyleSheet.create({
   price: { fontSize: 15, fontWeight: '700', color: colors.text },
   best: { fontSize: 12, fontWeight: '700', color: colors.green },
   soldOut: { fontSize: 15, color: colors.red },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: 20, marginTop: 14 },
   rowTop: { flexDirection: 'row', gap: 12 },
   row: {
     paddingVertical: 12,

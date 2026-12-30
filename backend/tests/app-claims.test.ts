@@ -6,11 +6,11 @@ import { app } from "../src/app.ts";
 import { pool, withTransaction } from "../src/db.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { addBook, addMemberBook, addNew, insert, resetDb } from "./book-fixtures.ts";
+import { jpg } from "./photos.ts";
 
 // 앱 화면이 부르는 순서대로, 쿠키 없이 앱 토큰만으로 반품, 분쟁, 리뷰를 처리한다. 자세한 규칙은 기능마다 있는 테스트에서 확인한다.
 const password = "Test1234!";
 const passwordHash = await bcrypt.hash(password, 4);
-const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100)]);
 let count = 0;
 let buyer: string;
 let seller: string;

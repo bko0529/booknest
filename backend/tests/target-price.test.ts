@@ -8,11 +8,11 @@ import { pool, withTransaction } from "../src/db.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { uploadFolder } from "../src/uploads.ts";
 import { addBook, addMemberBook, addNew, insert, resetDb } from "./book-fixtures.ts";
+import { jpg } from "./photos.ts";
 
 const password = "Test1234!";
 const passwordHash = await bcrypt.hash(password, 4);
 const folder = uploadFolder("products");
-const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100, 1)]);
 // 모의 도서 정보 API에 있는 책
 const ISBN = "9788900000015";
 

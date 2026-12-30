@@ -10,10 +10,10 @@ import { checkOfferPrice, expireOffers } from "../src/modules/price-offers/price
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { uploadFolder } from "../src/uploads.ts";
 import { addBook, addMemberBook, addNew, insert, resetDb } from "./book-fixtures.ts";
+import { jpg } from "./photos.ts";
 
 const password = "Test1234!";
 const passwordHash = await bcrypt.hash(password, 4);
-const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100, 1)]);
 type User = { id: number; cookie: string; addressId: number };
 
 let count = 0;

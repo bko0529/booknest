@@ -1,7 +1,7 @@
 import { readShelf, type SeenBook } from "../../external/ai.ts";
 import { type BookInfo, searchBookInfo } from "../../external/book-info.ts";
 import { AppError } from "../../middlewares/error.ts";
-import { checkImageType } from "../../uploads.ts";
+import { checkImage } from "../../uploads.ts";
 import { findBooksByTerms } from "../books/book-lookup.repository.ts";
 import { withAi } from "./ai-usage.service.ts";
 
@@ -32,7 +32,7 @@ async function findBook(seen: SeenBook): Promise<BookInfo | null> {
 export async function findShelfBooks(userId: number, images: Buffer[]): Promise<{ candidates: BookInfo[]; notFound: string[] }> {
   const data = images[0];
   if (!data) throw new AppError(400, "IMAGE_REQUIRED", "책장 사진을 올려 주세요.");
-  const photo = { type: checkImageType(data), data };
+  const photo = checkImage(data);
   const seen = await withAi(userId, "SHELF", () => readShelf(photo));
   const candidates = new Map<string, BookInfo>();
   const notFound = new Set<string>();

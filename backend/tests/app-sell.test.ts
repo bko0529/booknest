@@ -5,12 +5,12 @@ import { app } from "../src/app.ts";
 import { pool, withTransaction } from "../src/db.ts";
 import { insertUser } from "../src/modules/users/users.repository.ts";
 import { addBook, insert, resetDb } from "./book-fixtures.ts";
+import { jpg } from "./photos.ts";
 
 // 앱 화면이 부르는 순서대로, 쿠키 없이 앱 토큰만으로 책을 판다. 자세한 규칙은 기능마다 있는 테스트에서 확인한다.
 const ISBN = "9788900000077";
 const password = "Test1234!";
 const passwordHash = await bcrypt.hash(password, 4);
-const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100)]);
 let count = 0;
 let seller: string;
 let buyer: string;

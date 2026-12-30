@@ -135,6 +135,22 @@ function ProductRow({ product, onRemoved }: RowProps) {
               : '무료 배송'}
           </Text>
         </Text>
+        {product.questionCount > 0 && status !== 'HIDDEN' && (
+          <View style={styles.offers}>
+            <LinkText
+              label={`${title} 질문 보기`}
+              onPress={() =>
+                navigation.navigate('Questions', { productId: id })
+              }
+            >
+              {`질문 ${product.questionCount}개${
+                product.waitingQuestionCount > 0
+                  ? ` (답변 대기 ${product.waitingQuestionCount}개)`
+                  : ''
+              }`}
+            </LinkText>
+          </View>
+        )}
         {status === 'ON_SALE' && product.waitingOfferCount > 0 && (
           <View style={styles.offers}>
             <LinkText

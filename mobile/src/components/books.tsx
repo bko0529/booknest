@@ -43,14 +43,14 @@ export function BookCover({ url }: { url: string | null }) {
 type Props = {
   bookId: number;
   title: string;
-  author: string;
+  author?: string;
   coverUrl: string | null;
   rank?: number;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 };
 
-// 홈과 검색 결과에서 책 한 권을 보여주는 칸. 누르면 도서 상세로 간다.
+// 홈, 검색 결과, 판매자 페이지에서 책 한 권을 보여주는 칸. 누르면 도서 상세로 간다.
 export function BookItem({
   bookId,
   title,
@@ -72,9 +72,11 @@ export function BookItem({
         {rank && <Text style={styles.rank}>{rank} </Text>}
         {title}
       </Text>
-      <Text numberOfLines={1} style={styles.sub}>
-        {author}
-      </Text>
+      {author && (
+        <Text numberOfLines={1} style={styles.sub}>
+          {author}
+        </Text>
+      )}
       {children}
     </Pressable>
   );
