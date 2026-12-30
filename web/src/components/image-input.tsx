@@ -6,6 +6,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 type Props = {
+  id?: string; // 한 화면에 여러 개를 둘 때만 넘긴다.
   label: string;
   images: File[];
   error?: string;
@@ -17,7 +18,7 @@ type Props = {
 };
 
 // 사진을 여러 번 나눠서 고를 수 있다. 서버도 개수, 용량, 형식을 다시 검사한다.
-export function ImageInput({ label, images, error, max = 3, onChange, savedUrls = [], onRemoveSaved }: Props) {
+export function ImageInput({ id = "images", label, images, error, max = 3, onChange, savedUrls = [], onRemoveSaved }: Props) {
   function add(event: ChangeEvent<HTMLInputElement>) {
     const picked = [...(event.target.files ?? [])];
     // 같은 사진을 지웠다가 다시 고를 수 있게 비운다.
@@ -34,21 +35,21 @@ export function ImageInput({ label, images, error, max = 3, onChange, savedUrls 
 
   return (
     <div>
-      <label htmlFor="images" className="mb-1 block text-sm font-medium">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium">
         {label}
       </label>
       <input
-        id="images"
+        id={id}
         type="file"
         // 고른 사진은 아래 목록에 보여주므로 브라우저의 "선택된 파일 없음" 글자는 숨긴다.
         accept={TYPES.join(",")}
         multiple
         aria-invalid={Boolean(error)}
-        aria-describedby="images-message"
+        aria-describedby={`${id}-message`}
         onChange={add}
         className="w-full text-sm text-transparent file:text-neutral-900 file:rounded-md file:border file:border-solid file:border-neutral-400 file:bg-white file:px-3 file:py-2 file:font-medium"
       />
-      <p id="images-message" className={`mt-1 text-sm ${error ? "text-red-700" : "text-neutral-600"}`}>
+      <p id={`${id}-message`} className={`mt-1 text-sm ${error ? "text-red-700" : "text-neutral-600"}`}>
         {error ?? `JPG, PNG, WebP 파일을 ${max}장까지, 한 장에 4MB까지 올릴 수 있습니다.`}
       </p>
       {savedUrls.length > 0 && (

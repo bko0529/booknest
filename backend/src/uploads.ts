@@ -17,13 +17,15 @@ function imageType(data: Buffer): "jpg" | "png" | "webp" | null {
   return null;
 }
 
+export function checkImageType(data: Buffer): "jpg" | "png" | "webp" {
+  const type = imageType(data);
+  if (!type) throw new AppError(400, "INVALID_IMAGE", "사진은 JPG, PNG, WebP 파일만 올릴 수 있습니다.");
+  return type;
+}
+
 // 저장한 파일 이름을 돌려준다. 사진이 아닌 파일이 하나라도 있으면 아무것도 저장하지 않는다.
 export async function saveImages(folder: string, images: Buffer[]): Promise<string[]> {
-  const files = images.map((data) => {
-    const type = imageType(data);
-    if (!type) throw new AppError(400, "INVALID_IMAGE", "사진은 JPG, PNG, WebP 파일만 올릴 수 있습니다.");
-    return { name: `${randomUUID()}.${type}`, data };
-  });
+  const files = images.map((data) => ({ name: `${randomUUID()}.${checkImageType(data)}`, data }));
   if (files.length === 0) return [];
   await mkdir(uploadFolder(folder), { recursive: true });
   const names = files.map(({ name }) => name);

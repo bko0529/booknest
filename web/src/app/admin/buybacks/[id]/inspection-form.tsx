@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
+import { AiGrade } from "@/components/ai-photos";
 import { ErrorText } from "@/components/field";
+import { ImageInput } from "@/components/image-input";
 import type { BuybackItem } from "@/lib/api";
 import { gradeGuides, grades, judgedGrades } from "@/lib/labels";
 import { postJson } from "@/lib/post";
@@ -37,6 +39,31 @@ export function StartInspection({ id }: { id: number }) {
       <p className="mt-2 text-sm text-neutral-600">책이 도착하면 눌러 주세요.</p>
       <ErrorText>{error}</ErrorText>
     </div>
+  );
+}
+
+// 검수하는 책의 사진으로 AI에게 등급을 물어본다 (FR-MK-21). 사진은 저장하지 않는다.
+function AiHelper({ item }: { item: BuybackItem }) {
+  const [images, setImages] = useState<File[]>([]);
+  const [error, setError] = useState<string>();
+  return (
+    <details className="mt-4">
+      <summary className="cursor-pointer font-medium text-green-700">AI 등급 도우미</summary>
+      <div className="mt-3 space-y-3">
+        <ImageInput
+          id={`ai-images-${item.id}`}
+          label="책 사진 (저장하지 않습니다)"
+          images={images}
+          error={error}
+          max={5}
+          onChange={(next, message) => {
+            setImages(next);
+            setError(message);
+          }}
+        />
+        <AiGrade images={images} />
+      </div>
+    </details>
   );
 }
 
@@ -88,6 +115,7 @@ export function InspectionForm({ id, items }: { id: number; items: BuybackItem[]
                 </label>
               ))}
             </div>
+            <AiHelper item={item} />
           </fieldset>
         ))}
       </div>
