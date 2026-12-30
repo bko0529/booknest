@@ -1,10 +1,15 @@
 import type {
+  buybackStatuses,
   cartProblems,
   grades,
+  judgedGrades,
   orderStatuses,
+  payoutMethods,
   pointReasons,
   productTypes,
   returnStatuses,
+  settlementStatuses,
+  tradeStatuses,
 } from './labels';
 
 export type SaleType = keyof typeof productTypes;
@@ -239,7 +244,156 @@ export type PointHistory = {
   createdAt: string;
 };
 export type WithdrawalBlocker = {
-  code: string;
+  code:
+    | 'ORDER'
+    | 'SALE'
+    | 'RETURN'
+    | 'DISPUTE'
+    | 'BUYBACK'
+    | 'PRODUCT'
+    | 'SETTLEMENT';
   label: string;
   count: number;
 };
+
+// 도서 정보 API나 북네스트에서 찾은 도서
+export type FoundBook = {
+  isbn: string;
+  title: string;
+  author: string;
+  publisher: string;
+  publishedDate: string | null;
+  listPrice: number;
+  coverUrl: string | null;
+};
+// 다른 화면에서 미리 고른 도서와 등급
+export type Chosen = { book: FoundBook; grade?: Grade };
+
+// 등급별 매입가. null인 등급은 매입하지 않는다.
+export type GradePrices = Record<Grade, number | null>;
+export type Unavailable = 'NO_PRICE' | 'ENOUGH_STOCK';
+export type BuybackQuote = {
+  prices: GradePrices;
+  unavailable: Unavailable | null;
+};
+// 매입 불가이면 까닭만, 최근 거래가 없으면 member가 null
+export type SellComparison = {
+  booknest:
+    | { unavailable: Unavailable }
+    | { unavailable: null; cash: number; point: number };
+  member: {
+    averagePrice: number;
+    count: number;
+    fee: number;
+    amount: number;
+  } | null;
+};
+export type PayoutMethod = keyof typeof payoutMethods;
+type BuybackBase = {
+  id: number;
+  requestNo: string;
+  status: keyof typeof buybackStatuses;
+  payoutMethod: PayoutMethod;
+  createdAt: string;
+  finalAmount: number | null;
+};
+export type BuybackSummary = BuybackBase & {
+  firstTitle: string;
+  itemCount: number;
+  expectedAmount: number;
+};
+export type BuybackDetail = BuybackBase & {
+  pickupNo: string | null;
+  pickupAddress: string;
+  returnFee: number;
+  replyDeadline: string | null;
+  canReply: boolean;
+  // 매입이 확정되기 전에는 null
+  payoutAmount: number | null;
+  payout: { status: SettlementStatus; date: string } | null;
+  items: {
+    id: number;
+    title: string;
+    coverUrl: string | null;
+    requestedGrade: Grade;
+    expectedPrice: number;
+    judgedGrade: keyof typeof judgedGrades | null;
+    finalPrice: number | null;
+    decision: 'PENDING' | 'ACCEPTED' | 'RETURNED';
+  }[];
+};
+
+export type SellerStatus = {
+  hasAccount: boolean;
+  restrictedUntil: string | null;
+};
+export type RecentTrades = {
+  grades: {
+    grade: Grade;
+    averagePrice: number;
+    trades: { price: number; completedAt: string }[];
+  }[];
+  newPrice: number | null;
+};
+export type MyProduct = {
+  id: number;
+  bookId: number;
+  title: string;
+  coverUrl: string | null;
+  listPrice: number;
+  grade: Grade;
+  description: string;
+  ownerNote: string | null;
+  price: number;
+  shippingFee: number;
+  acceptsOffers: boolean;
+  imageUrls: string[];
+  hiddenReason: string | null;
+  createdAt: string;
+  status: keyof typeof tradeStatuses;
+};
+export type ListedProduct = MyProduct & {
+  questionCount: number;
+  waitingQuestionCount: number;
+  waitingOfferCount: number;
+};
+export type WaitingDelivery = {
+  id: number;
+  orderNo: string;
+  orderedAt: string;
+  recipient: string;
+  phone: string;
+  zipcode: string;
+  address: string;
+  deliveryMessage: string | null;
+  shipDeadline: string | null;
+  items: (Pick<CartItem, 'title' | 'grade' | 'quantity'> & { id: number })[];
+};
+type SoldItem = {
+  id: number; // 주문 상품 번호
+  title: string;
+  coverUrl: string | null;
+  grade: Grade;
+  saleAmount: number;
+  orderNo: string;
+};
+export type Sale = SoldItem & {
+  status: keyof typeof tradeStatuses;
+  orderedAt: string;
+  carrier: string | null;
+  trackingNo: string | null;
+  disputeId: number | null;
+};
+export type SettlementStatus = keyof typeof settlementStatuses;
+// 분쟁 중인 상품은 아직 정산할 금액이 정해지지 않았다.
+export type Settlement = SoldItem & { status: SettlementStatus } & (
+    | { amount: null }
+    | {
+        amount: number;
+        fee: number;
+        shippingFee: number;
+        scheduledDate: string; // 예: 2026-12-22
+        confirmedAt: string;
+        settledAt: string | null;
+      }
+  );

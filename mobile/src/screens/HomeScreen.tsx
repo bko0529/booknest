@@ -22,6 +22,11 @@ export function HomeScreen() {
   const { data, error, loading, reload } = useLoad<FeaturedBooks>(
     '/api/books/featured',
   );
+  const search = (value: string) =>
+    navigation.navigate('Tabs', {
+      screen: 'Search',
+      params: { query: value },
+    });
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
@@ -37,9 +42,8 @@ export function HomeScreen() {
       <SearchBox
         value={query}
         onChange={setQuery}
-        onSubmit={() =>
-          navigation.navigate('Tabs', { screen: 'Search', params: { query } })
-        }
+        onSubmit={() => search(query)}
+        onScan={search}
       />
       {error && <LoadError message={error} onRetry={reload} />}
       {!data && loading && <Loading />}

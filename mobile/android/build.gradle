@@ -18,4 +18,13 @@ buildscript {
     }
 }
 
+// 낮은 SDK로 고정된 라이브러리(react-native-camera-kit 등)도 앱과 같은 버전으로 컴파일한다.
+subprojects {
+    plugins.withId("com.android.library") {
+        androidComponents.finalizeDsl { android ->
+            android.compileSdk = rootProject.ext.compileSdkVersion
+        }
+    }
+}
+
 apply plugin: "com.facebook.react.rootproject"

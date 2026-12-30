@@ -14,9 +14,10 @@ export const tooManyImages = (max: number) =>
 // 사진과 글을 함께 받는 주소에 넣는다. 로그인 확인 뒤에 둔다. 사진은 images라는 이름으로 받는다.
 export function receiveImages(max = MAX_IMAGES): RequestHandler {
   // 형식을 확인한 뒤 저장하도록 먼저 메모리에만 둔다.
+  // 수정할 때는 남길 사진의 주소도 글로 오므로, 받을 글의 개수에 사진 수를 더한다.
   const receive = multer({
     storage: multer.memoryStorage(),
-    limits: { files: max, fileSize: MAX_IMAGE_BYTES, fields: 10, fieldSize: 10 * 1024 },
+    limits: { files: max, fileSize: MAX_IMAGE_BYTES, fields: 10 + max, fieldSize: 10 * 1024 },
   }).array("images");
   return (req, res, next) => {
     receive(req, res, (error: unknown) => {

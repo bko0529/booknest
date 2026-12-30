@@ -238,7 +238,7 @@ describe("판매·정산 내역 조회 (FR-MK-11)", () => {
 
     const counts = { SCHEDULED: 1, DONE: 1, HOLD: 2 };
     expect(await list()).toEqual({
-      status: "SCHEDULED", counts, page: 1, pageSize: 20,
+      status: "SCHEDULED", counts, total: 1, page: 1, pageSize: 20,
       settlements: [
         {
           id: scheduled, title: "달빛 서점", coverUrl: null, grade: "GOOD", saleAmount: 7500, orderNo: expect.any(String),

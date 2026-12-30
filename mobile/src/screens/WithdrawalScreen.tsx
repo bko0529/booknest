@@ -19,6 +19,16 @@ import type { Profile, WithdrawalBlocker } from '../lib/types';
 import { useLoad, useReturn } from '../lib/use-load';
 import { colors } from '../theme';
 
+// 남은 일을 처리하는 화면
+const screens = {
+  ORDER: 'Orders',
+  RETURN: 'Orders',
+  SALE: 'ShopOrders',
+  BUYBACK: 'Buybacks',
+  PRODUCT: 'MyShop',
+  SETTLEMENT: 'Settlements',
+} as const;
+
 export const WithdrawalScreen = () => (
   <LoginRequired>
     <Withdrawal />
@@ -61,10 +71,10 @@ function Withdrawal() {
             <Text style={styles.text}>
               {label} {count.toLocaleString('ko-KR')}건
             </Text>
-            {(code === 'ORDER' || code === 'RETURN') && (
+            {code !== 'DISPUTE' && (
               <LinkText
                 label={`${label} 보기`}
-                onPress={() => navigation.navigate('Orders')}
+                onPress={() => navigation.navigate(screens[code])}
               >
                 보기
               </LinkText>

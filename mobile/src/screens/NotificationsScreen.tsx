@@ -1,10 +1,10 @@
-import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LoginRequired } from '../components/LoginRequired';
 import { Button, ErrorText, LoadError, Loading } from '../components/ui';
 import { patchJson } from '../lib/api';
 import { formatDate } from '../lib/format';
+import { useOpenLink } from '../lib/links';
 import type { Notification } from '../lib/types';
 import { usePages } from '../lib/use-load';
 import { colors } from '../theme';
@@ -16,7 +16,7 @@ export const NotificationsScreen = () => (
 );
 
 function Notifications() {
-  const navigation = useNavigation();
+  const openLink = useOpenLink();
   const { items, hasMore, loading, error, reload, loadMore } =
     usePages<Notification>('/api/notifications', 'notifications');
   // 이 화면에서 읽은 알림. 목록을 다시 받지 않고 읽음으로 보여준다.
@@ -36,15 +36,12 @@ function Notifications() {
     setNotice(undefined);
     if (!read && !readIds.includes(id)) markRead(id);
     if (!linkPath) return;
-    const [, name, value] =
-      linkPath.match(/^\/(books|my-page\/orders)\/(\d+)$/) ?? [];
-    if (name === 'books') navigation.navigate('Book', { id: Number(value) });
-    else if (name) navigation.navigate('Order', { id: Number(value) });
-    else
+    if (!openLink(linkPath)) {
       setNotice({
         id,
         message: '자세한 내용은 북네스트 웹에서 볼 수 있습니다.',
       });
+    }
   }
 
   async function readAll() {

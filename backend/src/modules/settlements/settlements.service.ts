@@ -90,7 +90,7 @@ export async function getSettlements(userId: number, status: SettlementStatus, p
     countSettlements(userId),
     findSettlements(userId, status, page, PAGE_SIZE),
   ]);
-  return { settlements, status, counts, page, pageSize: PAGE_SIZE };
+  return { settlements, status, counts, total: counts[status], page, pageSize: PAGE_SIZE };
 }
 
 export async function getSales(userId: number, page: number) {

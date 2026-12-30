@@ -7,12 +7,19 @@ import { SessionProvider } from './lib/session';
 import { AccountScreen } from './screens/AccountScreen';
 import { AddressesScreen } from './screens/AddressesScreen';
 import { BookScreen } from './screens/BookScreen';
+import { BundleDiscountScreen } from './screens/BundleDiscountScreen';
+import { BuybackRequestScreen } from './screens/BuybackRequestScreen';
+import { BuybackScreen } from './screens/BuybackScreen';
+import { BuybacksScreen } from './screens/BuybacksScreen';
 import { CancelItemScreen } from './screens/CancelItemScreen';
 import { CartScreen } from './screens/CartScreen';
 import { CheckoutScreen } from './screens/CheckoutScreen';
+import { EditProductScreen } from './screens/EditProductScreen';
 import { FindEmailScreen } from './screens/FindEmailScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LoginScreen } from './screens/LoginScreen';
+import { MyShopScreen } from './screens/MyShopScreen';
+import { NewProductScreen } from './screens/NewProductScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
 import { OrderCompleteScreen } from './screens/OrderCompleteScreen';
 import { OrderScreen } from './screens/OrderScreen';
@@ -22,8 +29,12 @@ import { PhoneScreen } from './screens/PhoneScreen';
 import { PointsScreen } from './screens/PointsScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
+import { SalesScreen } from './screens/SalesScreen';
 import { SearchScreen } from './screens/SearchScreen';
+import { SellCompareScreen } from './screens/SellCompareScreen';
 import { SettlementAccountScreen } from './screens/SettlementAccountScreen';
+import { SettlementsScreen } from './screens/SettlementsScreen';
+import { ShopOrdersScreen } from './screens/ShopOrdersScreen';
 import { SignupScreen } from './screens/SignupScreen';
 import { WishlistScreen } from './screens/WishlistScreen';
 import { WithdrawalScreen } from './screens/WithdrawalScreen';
@@ -78,6 +89,32 @@ const RootStack = createNativeStackNavigator({
     SettlementAccount: {
       screen: SettlementAccountScreen,
       options: { title: '정산 계좌' },
+    },
+    SellCompare: {
+      screen: SellCompareScreen,
+      options: { title: '팔 때 가격 비교' },
+    },
+    BuybackRequest: {
+      screen: BuybackRequestScreen,
+      options: { title: '북네스트에 팔기' },
+    },
+    Buybacks: { screen: BuybacksScreen, options: { title: '매입 신청 내역' } },
+    Buyback: { screen: BuybackScreen, options: { title: '매입 신청 상세' } },
+    MyShop: { screen: MyShopScreen, options: { title: '내 상점' } },
+    NewProduct: { screen: NewProductScreen, options: { title: '판매 등록' } },
+    EditProduct: {
+      screen: EditProductScreen,
+      options: { title: '판매 상품 수정' },
+    },
+    ShopOrders: { screen: ShopOrdersScreen, options: { title: '발송할 주문' } },
+    BundleDiscount: {
+      screen: BundleDiscountScreen,
+      options: { title: '묶음 할인' },
+    },
+    Sales: { screen: SalesScreen, options: { title: '판매 내역' } },
+    Settlements: {
+      screen: SettlementsScreen,
+      options: { title: '정산 내역' },
     },
     Profile: { screen: ProfileScreen, options: { title: '계정 정보' } },
     Password: { screen: PasswordScreen, options: { title: '비밀번호 변경' } },

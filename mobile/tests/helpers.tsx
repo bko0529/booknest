@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import * as Keychain from 'react-native-keychain';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../src/App';
@@ -31,6 +32,10 @@ export const loginRequired: Answer = {
   body: { code: 'LOGIN_REQUIRED', message: '로그인이 필요합니다.' },
 };
 
+// 사진과 함께 보낸 값은 [이름, 값] 목록으로 바꾼다.
+const readBody = (body: any) =>
+  body instanceof FormData ? (body as any)._parts : body && JSON.parse(body);
+
 export let answers: Record<string, Answer>;
 export let calls: Call[];
 let screen: ReactTestRenderer.ReactTestRenderer;
@@ -55,7 +60,7 @@ beforeEach(async () => {
     calls.push({
       method: options.method,
       path,
-      body: options.body && JSON.parse(options.body),
+      body: readBody(options.body),
       token: options.headers.Authorization,
     });
     const answer = answers[path.split('?')[0]];
@@ -114,10 +119,25 @@ const byLabel = (label: string, handler: string) => {
   if (!found) throw new Error(`화면에 없습니다: ${label}`);
   return found;
 };
+// 카메라가 바코드를 읽은 것처럼 한다.
+export const scan = (code: string) =>
+  run(() =>
+    screen.root
+      .findAll(({ props }) => typeof props.onReadCode === 'function')
+      .at(-1)!
+      .props.onReadCode({ nativeEvent: { codeStringValue: code } }),
+  );
 // 화면 밖의 창(Alert)에서 버튼을 누른 것처럼 callback을 부른다.
 export async function run(callback: () => void) {
   await ReactTestRenderer.act(async () => callback());
   await wait();
+}
+// 확인 창에서 단추를 누른 것처럼 한다. Alert.alert을 가짜로 바꾼 테스트에서 쓴다.
+export async function answerAlert(button: string) {
+  const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2];
+  await run(() =>
+    buttons?.find(({ text: name }) => name === button)?.onPress?.(),
+  );
 }
 export async function press(label: string) {
   await ReactTestRenderer.act(async () =>

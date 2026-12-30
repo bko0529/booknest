@@ -74,10 +74,10 @@ export function SearchScreen({ route }: Props) {
   const { width } = useWindowDimensions();
   const itemWidth = (width - 20 * 2 - 14) / 2;
 
-  function search() {
+  function search(value = query, conditions = filters) {
     Keyboard.dismiss();
     setOpen(false);
-    const next = toPath(query, filters);
+    const next = toPath(value, conditions);
     // 조건이 그대로이면 같은 조건으로 다시 받는다.
     if (next === path) reload();
     else setPath(next);
@@ -96,7 +96,17 @@ export function SearchScreen({ route }: Props) {
       keyboardDismissMode="on-drag"
       ListHeaderComponent={
         <View style={styles.header}>
-          <SearchBox value={query} onChange={setQuery} onSubmit={search} />
+          <SearchBox
+            value={query}
+            onChange={setQuery}
+            onSubmit={() => search()}
+            onScan={isbn => {
+              // 전에 고른 필터 때문에 찍은 책이 빠지지 않게 비운다.
+              setQuery(isbn);
+              setFilters(noFilters);
+              search(isbn, noFilters);
+            }}
+          />
           <Button
             title={open ? '필터 접기' : '필터와 정렬'}
             kind="line"
@@ -106,7 +116,7 @@ export function SearchScreen({ route }: Props) {
             <FilterForm
               filters={filters}
               onChange={setFilters}
-              onApply={search}
+              onApply={() => search()}
             />
           )}
           {!loading && !error && (
